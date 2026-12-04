@@ -11,7 +11,7 @@ python -m data_pipeline.run
 
 cd backend
 pip install -r requirements.txt
-python -m app.cargar                                     # 1.122 municipios, paquetes y centros
+python -m app.cargar                                     # 1.122 municipios, paquetes, centros y casos 2022–2024 (caso_semana)
 python -m app.cargar --usuario admin@demo.co "<clave de 10+>" admin
 uvicorn app.main:app --reload                            # http://localhost:8000/docs
 python -m pytest -q

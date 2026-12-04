@@ -176,6 +176,8 @@ python scripts/download_data.py --force               # volver a descargar todo
 | `oni.csv` | C4 | 922 |
 | `altitud.csv` | Open-Meteo Elevation en el centroide de B1 | 1.122 |
 | `centros_osm.csv` | Hospitales y clínicas con coordenadas de OpenStreetMap (ODbL) en Cali, Tuluá y Bucaramanga | 513 |
+| `poblacion_grilla.csv` | G3 sumada en el servidor: personas y viviendas (Censo 2018) por municipio y `degurba_l1` (3 = ciudad, 2 = intermedio, 1 = rural). Reemplaza al paso manual de B2 | 1.794 |
+| `geo/geo_grilla_comunas.geojson` | G3: centroides de las celdas de 1 km pobladas de los 53 municipios con comunas | 12.949 |
 | `clima_nasa_power.csv` | C2, diario por municipio desde 2007 | ~6.580 por municipio |
 | `geo/geo_departamentos.geojson` | G1, polígonos WGS84 | 33 |
 | `geo/geo_municipios.geojson` | G1, polígonos WGS84 | 1.122 |

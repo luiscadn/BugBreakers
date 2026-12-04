@@ -15,7 +15,7 @@ Generado por `python -m data_pipeline.run --solo serie` el 04-12-2026. No editar
 - `cod_mun_o` con 4 dígitos (perdió el cero inicial): 7,255 filas; se corrige con `zfill(5)`.
 - Casos en el exterior (códigos `01xxx`): 478 filas, 1,012 casos; se excluyen.
 - Códigos que no existen en DIVIPOLA 2025: `27086` (73 casos), `94663` (1 casos); se excluyen (municipios que cambiaron en la DIVIPOLA).
-- 2022 en las dos fuentes: OpenDengue 66,736 frente a SIVIGILA 66,736 (+0.0%). Se usa SIVIGILA.
+- 2022 en las dos fuentes: OpenDengue 66,736 frente a SIVIGILA 66,736 (+0.0%), tras excluir los mismos códigos. OpenDengue toma 2022 del INS, así que coincidir confirma el cruce por nombre y la alineación de semanas. Se usa SIVIGILA.
 
 ## Serie
 
@@ -33,7 +33,7 @@ Generado por `python -m data_pipeline.run --solo serie` el 04-12-2026. No editar
 - Altitud: Open-Meteo Elevation en el centroide DIVIPOLA (1.122 de 1.122).
 - ONI: trimestre centrado 2 meses antes de la semana (el último publicado entonces).
 - IRCA: del año anterior (se publica anual). Filas sin IRCA: 12.9%.
-- **Pendiente:** población y `pct_urbano` (Excel manual del DANE). Sin ellos no hay incidencia; `casos_hist_semana` usa casos, no tasa.
+- Población y `pct_urbano`: Censo 2018 sumado desde la grilla de 1 km del DANE (degurba 3 y 2 = urbano). Es el conteo del censo, no la proyección de cada año: la incidencia de 2024 queda algo alta. Sin población: `27493` (municipio creado después del censo).
 
 ## Etiqueta `brote`
 
