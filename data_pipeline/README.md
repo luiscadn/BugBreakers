@@ -11,6 +11,7 @@ python -m pytest -q data_pipeline/tests
 | --- | --- | --- |
 | `geo` | GeoJSON livianos y `municipios_coords.json` en `frontend/*/public/` (sí se versionan; contrato 7) | Panel, app |
 | `serie` | `data/processed/municipio_semana.csv` y `reporte_calidad.md` | Carol (Modelo A) |
+| `calidad` | Sección "Validaciones" de `reporte_calidad.md`: totales frente a SIVIGILA 2017–2021, NASA POWER frente a Open-Meteo en Cali, Tuluá y Bucaramanga, y chequeos básicos | Presentación (C2) |
 | `paquetes` | `data/processed/paquetes/paquete_{cod}.json` (contrato 2). La API los carga con `python -m app.cargar` | API, app offline |
 
 ## `municipio_semana.csv` · para entrenar el Modelo A
