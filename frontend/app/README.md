@@ -10,7 +10,7 @@ frontend/app/
     manifest.webmanifest       Manifiesto PWA (display: standalone)
     _redirects                 Regla SPA para Render Static Site (/* /index.html 200)
     municipios_coords.json     Catálogo de 1.122 municipios (lat/lon) para GPS offline
-    icons/                     icon-192.svg e icon-512.svg
+    icons/                     icon-192/512 (.png y .svg), maskable y apple-touch-icon.png
     geo/                       departamentos.geojson y municipios.geojson
   src/
     api/                       Cliente HTTP compartido (esqueleto app)
@@ -61,7 +61,7 @@ Adicionalmente, `verificarManifiestoModelos` guarda en `localStorage` (clave `al
 
 - **Precache estático** (`globPatterns: ['**/*.{html,js,mjs,css,svg,png,ico,json,onnx,wasm}']`, límite ampliado a `25 MiB` en `MAX_PRECACHE_FILE_SIZE_BYTES` para cubrir el WASM de ~11 MB y los `.onnx`):
   - Shell de la aplicación (`index.html`, JS, CSS, íconos).
-  - `public/manifest.webmanifest`, `public/icons/icon-192.svg`, `public/icons/icon-512.svg`, `public/_redirects`.
+  - `public/manifest.webmanifest`, íconos PNG/SVG en `public/icons/` (`icon-192`, `icon-512`, `icon-512-maskable`, `apple-touch-icon`) y `public/_redirects`.
   - `public/municipios_coords.json`.
   - JSON de reglas OPS y precauciones, modelos `.onnx` y binarios `.wasm` de `onnxruntime-web` presentes en el build.
 - **Runtime caching:**
@@ -117,12 +117,17 @@ Cuando esté disponible el esqueleto de `frontend/app/` en `develop`:
    npm install -D vite-plugin-pwa vitest
    ```
 
-2. Enlazar el manifiesto y metadatos en `frontend/app/index.html` dentro de `<head>`:
+2. Enlazar el manifiesto y metadatos (incluidos los de Safari iOS) en `frontend/app/index.html` dentro de `<head>`:
 
    ```html
    <meta name="theme-color" content="#0f766e" />
+   <meta name="apple-mobile-web-app-capable" content="yes" />
+   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+   <meta name="apple-mobile-web-app-title" content="Alerta Dengue" />
    <link rel="manifest" href="/manifest.webmanifest" />
+   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
    <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg" />
+   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
    ```
 
 3. Conectar `pwaConfig` en `frontend/app/vite.config.ts`:
@@ -169,7 +174,10 @@ npx vitest run src/offline/__tests__/offline.test.ts
 
 Para validar la app desplegada por HTTPS (Render Static Site, con `public/_redirects` activo):
 
-1. **Preparación con internet:** abrir la URL desplegada en Chrome (Android) o Safari (iPhone), seleccionar o detectar el municipio (para descargar su paquete a IndexedDB) y verificar que la app abre e instala como PWA.
+1. **Preparación con internet (sin App Store ni Play Store):** abrir la URL HTTPS desplegada en Render:
+   - En **iPhone (Safari):** pulsar **Compartir → "Agregar a pantalla de inicio"**. Se instala gratis, sin cuenta de desarrollador ni cable, y funciona en modo avión tras la primera carga.
+   - En **Android (Chrome):** aceptar el aviso de **"Instalar aplicación"** o menú → **"Agregar a pantalla de inicio"**.
+   - Seleccionar o detectar el municipio para descargar su paquete a IndexedDB.
 2. **Activar modo avión real** (sin Wi-Fi ni datos móviles; el GPS sigue funcionando sin datos).
 3. **Recorrido completo offline:**
    - Completar un cuestionario de lugar (confirmando que carga paquete y Modelo A/reglas sin red).
