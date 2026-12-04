@@ -16,6 +16,19 @@ Cada dueño llena su sección antes de las **17:00 del viernes 4-dic**. Cambiar 
 
 Por modelo: nombre, tipo, unidad, rango y orden exacto. Formato del JSON de metadatos en el documento de solución.
 
+### Modelo B · `modelo_sintomas.onnx` (definido el 4-dic)
+
+- Entrada: `float32`, forma `[1, 10]`, al input cuyo nombre está en `entrada_onnx` de `modelo_sintomas.json`. Orden según el campo `variables` del JSON: `fiebre, cefalea, dolrretroo, malgias, artralgia, erupcionr, diarrea, dias_enfermedad, edad, sexo_f`.
+- Síntomas en 1 o 0. `dias_enfermedad` de 0 a 30. `edad` en años (6 meses = 0.5). `sexo_f`: 1 mujer, 0 hombre. **"No sé" = `NaN`** (el modelo lo rellena).
+- Salida: arreglo de probabilidades; se usa la columna 1 (evolucionar a dengue con signos de alarma o grave).
+- `umbrales.prioridad_hoy` del JSON separa "consulta hoy" de "consulta y vigila".
+- Paridad contra `casos_prueba_sintomas.json`: diferencia menor a 0,0001.
+- Vómito, dolor abdominal y sangrado no entran al modelo: son signos de alarma (contrato 5).
+
+### Modelo A
+
+Pendiente (Carol). Las columnas disponibles están en `data/processed/municipio_semana.csv`; ver `data_pipeline/reporte_calidad.md`.
+
 ## 2. Paquete del municipio · José David
 
 **Estado: borrador (4-dic, 17:00).** Los nombres de `variables_fijas` y `percentiles_clima` se ajustan al contrato 1 cuando Carol lo cierre.
@@ -91,7 +104,7 @@ Swagger (`/docs`) es la fuente definitiva una vez desplegado. Base: `https://<ap
 | `GET /v1/modelos/manifiesto` | — | `{"riesgo": {"version": "1.0.0", "onnx": "/static/modelos/modelo_riesgo.onnx", "meta": "/static/modelos/modelo_riesgo.json"}, "sintomas": {...}, "reglas": {"version": "ops-2026.1", "url": "..."}}` |
 | `GET /v1/clima/{cod}/reciente` | `cod` | `{"cod_divipola": "76001", "hasta": "2026-12-03", "lluvia_2s": 41.2, "lluvia_4s": 95.0, "temp_2s": 24.6, "humedad_2s": 81.0, "percentiles": {"lluvia_2s": 64, "lluvia_4s": 70, "temp_2s": 58, "humedad_2s": 61}, "fuente": "open-meteo"}` (caché de 24 h) |
 | `POST /v1/riesgo/evaluar` | `{"cod_divipola": "76001", "respuestas": {...cuestionario del lugar...}, "usar_clima_real": true}` | `{"probabilidad": 0.41, "nivel": "medio", "frecuencia": "4 de cada 10", "factores": [...], "ajustes_reglas": ["entorno_3_factores"], "version_modelo": "1.0.0"}` |
-| `POST /v1/sintomas/evaluar` | `{"cod_divipola": "76001", "rango_edad": "15-44", "sintomas": {"fiebre": "si", "dolor_abdominal_intenso": "no_se"}, "dias_fiebre": 2}` | `{"nivel": "urgente" \| "alta" \| "media" \| "baja", "probabilidad": 0.62 \| null, "signo_alarma": true, "mensajes": ["..."], "version_modelo": "1.0.0", "version_reglas": "ops-2026.1"}`. Con signo de alarma, `probabilidad` = `null`: no se consulta el modelo |
+| `POST /v1/sintomas/evaluar` | `{"cod_divipola": "76001", "alarma": {"dolor_abdominal_intenso": "no", "vomito_persistente": "no", "sangrado": "no", "somnolencia": "no", "mareo_al_pararse": "no_se", "dificultad_respirar": "no"}, "variables": {"fiebre": 1, "cefalea": 1, "dolrretroo": null, "malgias": 1, "artralgia": 0, "erupcionr": 0, "diarrea": 0, "dias_enfermedad": 2, "edad": 34, "sexo_f": 1}, "embarazo": false}`. `null` = "no sé" | `{"nivel": "urgencias" \| "consulta_hoy" \| "consulta_vigila", "recomienda_prueba": true, "probabilidad": 0.27 \| null, "ajuste_regla": "embarazo" \| "menor_1" \| "mayor_65" \| null, "mensajes": ["..."], "version_modelo": "1.0.0", "version_reglas": "ops-2026.1"}`. Con signo de alarma (o "no sé" en uno), `nivel` = `urgencias` y `probabilidad` = `null`: no se consulta el modelo |
 | `GET /v1/centros?lat=&lon=&radio_km=10` | Coordenadas y radio (máximo 50 km) | `[{"id": "...", "nombre": "...", "direccion": "...", "telefono": "...", "lat": 3.45, "lon": -76.53, "distancia_km": 1.8, "tiene_urgencias": true}]`, ordenado por distancia |
 | `POST /v1/sync` | Lote del contrato 4 | Respuesta del contrato 4 |
 | `POST /v1/auth/login` | `{"email": "...", "clave": "..."}` | `{"token": "<JWT>", "rol": "entidad", "municipios": ["76001"], "expira_en": "..."}`. El token va en `Authorization: Bearer <JWT>` |
@@ -119,9 +132,9 @@ Pendiente: `/v1/mapa/riesgo`, `/v1/panel/*`.
      "probabilidad": 0.41, "nivel": "medio", "version_modelo": "1.0.0", "version_reglas": "ops-2026.1"},
     {"tipo": "test_sintomas", "id": "6f1c2d7e-...", "creado_en": "2026-12-05T01:12:00-05:00",
      "cod_divipola": "76001", "celda_geo": "3.45,-76.53", "rango_edad": "15-44",
-     "sintomas": {"fiebre": "si", "cefalea": "si", "erupcion": "no", "dolor_abdominal_intenso": "no_se"},
-     "dias_fiebre": 2, "signo_alarma": true, "nivel": "urgente", "probabilidad": null,
-     "version_modelo": "1.0.0", "version_reglas": "ops-2026.1"},
+     "sintomas": {"fiebre": "si", "cefalea": "si", "erupcionr": "no", "dolor_abdominal_intenso": "no_se"},
+     "dias_enfermedad": 2, "signo_alarma": true, "recomienda_prueba": true, "nivel": "urgencias",
+     "probabilidad": null, "version_modelo": "1.0.0", "version_reglas": "ops-2026.1"},
     {"tipo": "reporte", "id": "a9d24f10-...", "creado_en": "2026-12-05T01:15:00-05:00",
      "cod_divipola": "76001", "celda_geo": "3.45,-76.53", "tipo_reporte": "criadero",
      "descripcion": "Llantas con agua en el lote de la esquina"}
@@ -141,8 +154,8 @@ Reglas:
 - `celda_geo`: `"lat,lon"` con exactamente 2 decimales (unos 1 km). Más decimales se rechazan, para no recibir ubicaciones exactas.
 - `cod_divipola`: 5 dígitos y debe existir.
 - Valores permitidos:
-  - `rango_edad`: `0-4`, `5-14`, `15-44`, `45-64`, `65+`.
-  - `nivel` de síntomas: `urgente`, `alta`, `media`, `baja`.
+  - `rango_edad`: `<1`, `1-4`, `5-14`, `15-44`, `45-64`, `65+` (la edad exacta y el sexo se usan en el teléfono para el modelo, pero no se envían).
+  - `nivel` de síntomas: `urgencias`, `consulta_hoy`, `consulta_vigila`.
   - `nivel` de lugar: `bajo`, `medio`, `alto`.
   - `tipo_reporte`: `casos_en_zona`, `criadero`, `fumigacion_pendiente`.
   - Respuestas de síntomas: `si`, `no`, `no_se`.

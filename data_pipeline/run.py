@@ -12,14 +12,13 @@ from __future__ import annotations
 import argparse
 import sys
 
-from . import geo
+from . import geo, serie
 
 # Orden de ejecución. Pasos pendientes (docs/tareas.md, José David):
-#   serie   -> data/processed/municipio_semana.csv (dengue + clima + variables)  [entrega a Carol 20:00]
 #   paquetes -> paquete_{cod}.json (contrato 2)
-#   calidad -> data_pipeline/reporte_calidad.md
 PASOS = {
     "geo": geo.run,
+    "serie": serie.run,  # municipio_semana.csv + reporte_calidad.md
 }
 
 

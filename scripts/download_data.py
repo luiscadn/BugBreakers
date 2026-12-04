@@ -143,6 +143,21 @@ def oni(out: Path) -> pd.DataFrame:
     return pd.read_csv(io.StringIO(txt), sep=r"\s+")
 
 
+def altitud(out: Path) -> pd.DataFrame:
+    """Altitud (m) del centroide de cada municipio con Open-Meteo Elevation (Copernicus DEM 90 m), 100 por petición."""
+    div_path = RAW / "divipola.csv"
+    if not div_path.exists():
+        save("divipola", divipola(div_path), div_path)
+    muns = pd.read_csv(div_path, dtype={"cod_mpio": str}).dropna(subset=["latitud", "longitud"])
+    alts = []
+    for i in range(0, len(muns), 100):
+        g = muns.iloc[i:i + 100]
+        params = {"latitude": ",".join(g.latitud.round(4).astype(str)),
+                  "longitude": ",".join(g.longitud.round(4).astype(str))}
+        alts += _get("https://api.open-meteo.com/v1/elevation", params=params).json()["elevation"]
+    return pd.DataFrame({"cod_mpio": muns.cod_mpio.values, "altitud_m": alts})
+
+
 def clima_nasa_power(out: Path, max_municipios: int | None = None, desde: str = "20070101",
                      force: bool = False) -> pd.DataFrame:
     """Lluvia, temperatura y humedad diarias por centroide de municipio (NASA POWER, MERRA-2 0.5°).
@@ -240,6 +255,7 @@ SOURCES = {
     "reps_sedes": (reps, {"codigohabilitacionsede", "municipiosede"}),
     "emergencias_ungrd": (emergencias_ungrd, {"fecha", "evento", "codificaci_n_segun_divipola"}),
     "oni": (oni, {"SEAS", "YR", "ANOM"}),
+    "altitud": (altitud, {"cod_mpio", "altitud_m"}),
     "clima_nasa_power": (clima_nasa_power, {"cod_mpio", "YEAR", "DOY", "PRECTOTCORR", "T2M", "RH2M"}),
     "geo_departamentos": (geo_departamentos, {"DPTO_CCDGO", "DPTO_CNMBRE"}),
     "geo_municipios": (geo_municipios, {"MPIO_CDPMP", "MPIO_CNMBRE", "DPTO_CCDGO"}),
