@@ -25,6 +25,10 @@ Por modelo: nombre, tipo, unidad, rango y orden exacto. Formato del JSON de meta
 - Paridad contra `casos_prueba_sintomas.json`: diferencia menor a 0,0001.
 - Vómito, dolor abdominal y sangrado no entran al modelo: son signos de alarma (contrato 5).
 
+#### Cambio en el Modelo B (4-dic, noche)
+
+El modelo elegido es una red neuronal (ver `modelo` en `modelo_sintomas.json`, versión 2.0.0): el ONNX tiene **una sola salida** `probabilidades` y la entrada se llama `X`. El resto del contrato no cambia: leer siempre el nombre de `entrada_onnx` y usar la columna 1 de la salida de probabilidades.
+
 ### Modelo A
 
 Pendiente (Carol). Las columnas disponibles están en `data/processed/municipio_semana.csv`; ver `data_pipeline/reporte_calidad.md`.
