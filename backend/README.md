@@ -44,4 +44,12 @@ app/
 tests/          pytest (base SQLite temporal, modelos falsos)
 ```
 
+## Decisiones
+
+- **Supabase por el Session pooler** (IPv4): el host directo `db.<ref>.supabase.co` solo tiene IPv6.
+- **RLS activado sin políticas en todas las tablas** (`crear_tablas`): la API de datos de Supabase (claves anon/authenticated) no ve nada. El backend entra como `postgres`, que se salta RLS.
+- **La carga reemplaza paquetes y centros, pero no borra municipios**, porque `PrediccionRiesgo` apunta a ellos.
+- Las pruebas activan las llaves foráneas en SQLite para fallar igual que PostgreSQL.
+- Probado contra Supabase (4-dic): salud, municipios, paquete, centros, `/v1/sync` dos veces sin duplicar (rama `ON CONFLICT` de PostgreSQL) y login.
+
 Para el panel: proteger rutas con `Depends(requiere_rol("entidad", "admin"))` de `app.seguridad`.
