@@ -1,0 +1,304 @@
+"""Descarga los datos crudos del proyecto a data/raw/ desde APIs públicas.
+
+Uso:
+    python scripts/download_data.py                 # todo lo que falte
+    python scripts/download_data.py --only sivigila_2022_2024,divipola
+    python scripts/download_data.py --force         # vuelve a descargar aunque exista
+    python scripts/download_data.py --list          # lista las fuentes
+    python scripts/download_data.py --max-municipios 20   # clima solo para 20 municipios (prueba rápida)
+
+Las fuentes, columnas y problemas conocidos están documentados en AGENTS.md.
+Token opcional: SOCRATA_APP_TOKEN en el entorno o en .env (evita límites de datos.gov.co).
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import os
+import sys
+import time
+import zipfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+ROOT = Path(__file__).resolve().parents[1]
+RAW = ROOT / "data" / "raw"
+SOCRATA = "https://www.datos.gov.co/resource"
+
+# Eventos SIVIGILA: dengue, dengue grave, mortalidad por dengue, chikungunya, zika
+EVENTOS = "('210','220','580','217','895')"
+
+
+def _load_dotenv() -> None:
+    env = ROOT / ".env"
+    if env.exists():
+        for line in env.read_text(encoding="utf-8").splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"'))
+
+
+def _get(url: str, *, params=None, headers=None, timeout=180, retries=4) -> requests.Response:
+    for attempt in range(retries):
+        try:
+            r = requests.get(url, params=params, headers=headers, timeout=timeout)
+            if r.status_code < 500 and r.status_code != 429:
+                r.raise_for_status()
+                return r
+        except requests.ConnectionError:
+            pass
+        except requests.Timeout:
+            pass
+        time.sleep(2 ** attempt * 3)
+    r = requests.get(url, params=params, headers=headers, timeout=timeout)
+    r.raise_for_status()
+    return r
+
+
+def socrata(dataset_id: str, page: int = 50_000, **soql) -> pd.DataFrame:
+    """Descarga un dataset de datos.gov.co paginando. soql: where, select, order (sin '$')."""
+    headers = {"X-App-Token": os.environ["SOCRATA_APP_TOKEN"]} if os.getenv("SOCRATA_APP_TOKEN") else {}
+    soql.setdefault("order", ":id")  # orden estable para que la paginación no repita filas
+    rows, offset = [], 0
+    while True:
+        params = {f"${k}": v for k, v in soql.items()} | {"$limit": page, "$offset": offset}
+        batch = _get(f"{SOCRATA}/{dataset_id}.json", params=params, headers=headers).json()
+        rows += batch
+        print(f"    {dataset_id}: {len(rows):,} filas", end="\r")
+        if len(batch) < page:
+            print()
+            return pd.DataFrame(rows)
+        offset += page
+
+
+# ---------------------------------------------------------------- fuentes
+
+def sivigila_hist(out: Path) -> pd.DataFrame:
+    """SIVIGILA INS, conteo semanal por municipio: 2017, 2018, 2019, 2021 (2020 no está publicado)."""
+    parts = []
+    for ds in ("84d4-vfax", "xd2n-cu8j", "qvnt-2igj", "fhc4-jjti"):
+        df = socrata(ds, where=f"cod_eve in {EVENTOS}")
+        df["dataset_id"] = ds
+        parts.append(df)
+    # Columnas distintas por año; se dejan crudas y se normalizan en el pipeline.
+    return pd.concat(parts, ignore_index=True)
+
+
+def sivigila_2022_2024(out: Path) -> pd.DataFrame:
+    return socrata("wns8-p38i", where=f"cod_eve in {EVENTOS}")
+
+
+def casos_bucaramanga(out: Path) -> pd.DataFrame:
+    return socrata("qzc7-jbg3")
+
+
+def casos_tulua(out: Path) -> pd.DataFrame:
+    return socrata("dq2k-gub9")
+
+
+def casos_casanare(out: Path) -> pd.DataFrame:
+    return socrata("3kuf-t86h")
+
+
+def divipola(out: Path) -> pd.DataFrame:
+    df = socrata("gdxc-w37w")
+    for c in ("latitud", "longitud"):  # vienen con coma decimal
+        df[c] = pd.to_numeric(df[c].str.replace(",", ".", regex=False), errors="coerce")
+    return df
+
+
+def irca(out: Path) -> pd.DataFrame:
+    return socrata("nxt2-39c3")
+
+
+def reps(out: Path) -> pd.DataFrame:
+    # Sin cédula, correos ni teléfonos: muchos prestadores son personas naturales.
+    cols = ("codigoprestador,nombreprestador,codigohabilitacionsede,nombresede,naturalezajuridica,ese,"
+            "municipiosede,municipiosededesc,departamentodededesc,direcci_nsede,claseprestador,fecha_corte_reps")
+    return socrata("c36g-9fc2", select=cols)
+
+
+def emergencias_ungrd(out: Path) -> pd.DataFrame:
+    cols = "fecha,departamento,municipio,evento,codificaci_n_segun_divipola,personas,familias"
+    a = socrata("rgre-6ak4", select=cols)  # 2023-2024
+    b = socrata("2343-nuqp", select=cols)  # 2025
+    return pd.concat([a, b], ignore_index=True)
+
+
+def opendengue(out: Path) -> pd.DataFrame:
+    url = "https://raw.githubusercontent.com/OpenDengue/master-repo/main/data/releases/V1.3/Spatial_extract_V1_3.zip"
+    z = zipfile.ZipFile(io.BytesIO(_get(url, timeout=600).content))
+    df = pd.read_csv(z.open("Spatial_extract_V1_3.csv"), low_memory=False)
+    return df[df["adm_0_name"] == "COLOMBIA"].reset_index(drop=True)
+
+
+def oni(out: Path) -> pd.DataFrame:
+    txt = _get("https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt").text
+    return pd.read_csv(io.StringIO(txt), sep=r"\s+")
+
+
+def clima_nasa_power(out: Path, max_municipios: int | None = None, desde: str = "20070101") -> pd.DataFrame:
+    """Lluvia, temperatura y humedad diarias por centroide de municipio (NASA POWER, MERRA-2 0.5°).
+
+    Cachea un CSV por municipio en data/raw/clima_nasa_power/ para poder reanudar.
+    shortcut: resolución 0.5° (~55 km) sesga la temperatura en zonas de montaña; usar Open-Meteo para validar.
+    """
+    div_path = RAW / "divipola.csv"
+    if not div_path.exists():
+        save("divipola", divipola(div_path), div_path)
+    muns = pd.read_csv(div_path, dtype={"cod_mpio": str}).dropna(subset=["latitud", "longitud"])
+    if max_municipios:
+        muns = muns.head(max_municipios)
+    cache = RAW / "clima_nasa_power"
+    cache.mkdir(parents=True, exist_ok=True)
+    hasta = (pd.Timestamp.today() - pd.Timedelta(days=7)).strftime("%Y%m%d")
+
+    def one(row) -> Path:
+        f = cache / f"{row.cod_mpio}.csv"
+        if f.exists():
+            return f
+        params = {"parameters": "PRECTOTCORR,T2M,RH2M", "community": "AG", "format": "CSV",
+                  "latitude": round(row.latitud, 4), "longitude": round(row.longitud, 4),
+                  "start": desde, "end": hasta, "time-standard": "LST"}
+        txt = _get("https://power.larc.nasa.gov/api/temporal/daily/point", params=params).text
+        body = txt.split("-END HEADER-", 1)[-1].strip()
+        d = pd.read_csv(io.StringIO(body)).replace(-999, pd.NA)
+        d.insert(0, "cod_mpio", row.cod_mpio)
+        d.to_csv(f, index=False)
+        return f
+
+    files, fails = [], []
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futs = {pool.submit(one, r): r.cod_mpio for r in muns.itertuples()}
+        for i, fut in enumerate(as_completed(futs), 1):
+            try:
+                files.append(fut.result())
+            except Exception as e:  # un municipio caído no detiene el resto; se reintenta en la próxima corrida
+                fails.append((futs[fut], str(e)[:80]))
+            print(f"    clima: {i}/{len(futs)} municipios", end="\r")
+    print()
+    if fails:
+        print(f"    ! {len(fails)} municipios fallaron (vuelva a correr para reintentar): {fails[:3]}")
+    return pd.concat((pd.read_csv(f, dtype={"cod_mpio": str}) for f in files), ignore_index=True)
+
+
+DANE_GIS = "https://portalgis.dane.gov.co/mparcgis/rest/services"
+
+
+def _arcgis_geojson(layer: str) -> dict:
+    """Capa ArcGIS del DANE como GeoJSON WGS84, simplificada (~200 m).
+
+    shortcut: una sola petición (el servidor no pagina; tope 2000 registros). Sirve para
+    departamentos, municipios y comunas; manzanas o grilla requieren filtrar por municipio.
+    """
+    params = {"where": "1=1", "outFields": "*", "outSR": 4326, "f": "geojson",
+              "maxAllowableOffset": 0.002, "geometryPrecision": 5}
+    data = _get(f"{DANE_GIS}/{layer}/query", params=params).json()
+    assert "features" in data, f"respuesta inesperada del DANE: {str(data)[:200]}"
+    assert not data.get("properties", {}).get("exceededTransferLimit"), "capa truncada a 2000 registros"
+    return data
+
+
+def geo_departamentos(out: Path) -> dict:
+    return _arcgis_geojson("Divipola/Serv_DIVIPOLA_MGN_2025/FeatureServer/319")
+
+
+def geo_municipios(out: Path) -> dict:
+    return _arcgis_geojson("Divipola/Serv_DIVIPOLA_MGN_2025/FeatureServer/317")
+
+
+def geo_comunas(out: Path) -> dict:
+    return _arcgis_geojson("Comuna_Localidad/Serv_Comuna_Localidad_2018/FeatureServer/0")
+
+
+# nombre -> (función, columnas/propiedades que deben existir). Las geo_* se guardan como .geojson
+
+SOURCES = {
+    "divipola": (divipola, {"cod_mpio", "latitud", "longitud"}),
+    "sivigila_2022_2024": (sivigila_2022_2024, {"cod_eve", "ano", "semana", "cod_mun_o", "conteo"}),
+    "sivigila_2017_2021": (sivigila_hist, {"cod_eve", "ano", "semana", "dataset_id"}),
+    "opendengue_colombia": (opendengue, {"adm_1_name", "adm_2_name", "calendar_start_date", "dengue_total"}),
+    "casos_bucaramanga": (casos_bucaramanga, {"clasfinal", "fiebre", "semana"}),
+    "casos_tulua": (casos_tulua, {"clasfinal", "fiebre", "fec_not"}),
+    "casos_casanare": (casos_casanare, {"clasfinal", "fiebre"}),
+    "irca": (irca, {"municipiocodigo", "a_o", "irca"}),
+    "reps_sedes": (reps, {"codigohabilitacionsede", "municipiosede"}),
+    "emergencias_ungrd": (emergencias_ungrd, {"fecha", "evento", "codificaci_n_segun_divipola"}),
+    "oni": (oni, {"SEAS", "YR", "ANOM"}),
+    "clima_nasa_power": (clima_nasa_power, {"cod_mpio", "YEAR", "DOY", "PRECTOTCORR", "T2M", "RH2M"}),
+    "geo_departamentos": (geo_departamentos, {"DPTO_CCDGO", "DPTO_CNMBRE"}),
+    "geo_municipios": (geo_municipios, {"MPIO_CDPMP", "MPIO_CNMBRE", "DPTO_CCDGO"}),
+    "geo_comunas": (geo_comunas, {"COD_MPIO", "COD_LOC_COM", "NOM_LOC_COM"}),
+}
+
+
+def _path(name: str) -> Path:
+    return RAW / "geo" / f"{name}.geojson" if name.startswith("geo_") else RAW / f"{name}.csv"
+
+
+def save(name: str, data, path: Path) -> None:
+    if isinstance(data, dict):  # GeoJSON
+        n, cols = len(data["features"]), set(data["features"][0]["properties"]) if data["features"] else set()
+    else:
+        n, cols = len(data), set(data.columns)
+    missing = SOURCES[name][1] - cols
+    assert not missing, f"{name}: faltan columnas {missing}; la fuente cambió, revisar AGENTS.md"
+    assert n > 0, f"{name}: 0 filas"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(data, dict):
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    else:
+        data.to_csv(path, index=False)
+    print(f"  ok {path.relative_to(ROOT)}  ({n:,} filas)")
+
+
+def main() -> int:
+    _load_dotenv()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--only", help="fuentes separadas por coma")
+    ap.add_argument("--force", action="store_true", help="volver a descargar aunque exista")
+    ap.add_argument("--list", action="store_true", help="listar fuentes")
+    ap.add_argument("--max-municipios", type=int, help="limitar el clima a N municipios")
+    args = ap.parse_args()
+
+    if args.list:
+        print("\n".join(SOURCES))
+        return 0
+    names = args.only.split(",") if args.only else list(SOURCES)
+    unknown = set(names) - set(SOURCES)
+    if unknown:
+        print(f"Fuentes desconocidas: {unknown}. Use --list.")
+        return 2
+
+    errors = []
+    for name in names:
+        path = _path(name)
+        # El clima siempre corre: su caché por municipio hace que solo baje lo que falte.
+        if path.exists() and not args.force and name != "clima_nasa_power":
+            print(f"  -- {name}: ya existe, se omite (--force para repetir)")
+            continue
+        print(f"> {name}")
+        try:
+            fn = SOURCES[name][0]
+            df = fn(path, args.max_municipios) if name == "clima_nasa_power" else fn(path)
+            save(name, df, path)
+        except Exception as e:  # una fuente caída no debe impedir descargar las demás
+            errors.append(name)
+            print(f"  ! {name} falló: {e}")
+
+    print("\nPoblación DANE (manual): descargar 'Proyecciones municipales 2018-2042' de "
+          "https://www.dane.gov.co/index.php/estadisticas-por-tema/demografia-y-poblacion/proyecciones-de-poblacion "
+          "y guardarlo en data/raw/dane_poblacion_municipal.xlsx")
+    if errors:
+        print(f"\nFallaron: {', '.join(errors)}. Vuelva a correr con --only {','.join(errors)}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

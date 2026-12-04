@@ -29,3 +29,8 @@ pnpm-debug.log*
 .vscode/
 .idea/
 *.swp
+
+# Datos descargados por API (no se versionan; ver AGENTS.md)
+data/raw/
+data/processed/
+*.parquet
