@@ -44,6 +44,30 @@ def centros(div: pd.DataFrame) -> dict[str, list[dict]]:
     return out
 
 
+MAX_CENTROS_OSM = 60
+
+
+def centros_osm(div: pd.DataFrame) -> dict[str, list[dict]]:
+    """Centros con coordenadas de OpenStreetMap para los municipios de la demo (data/raw/centros_osm.csv), por distancia
+    a la cabecera: primero los que marcan urgencias, luego hospitales y luego clínicas."""
+    path = RAW / "centros_osm.csv"
+    if not path.exists():
+        return {}
+    o = pd.read_csv(path, dtype={"cod_mpio": str, "telefono": str})
+    cab = div.set_index("cod_mpio")[["latitud", "longitud"]]
+    o = o.join(cab, on="cod_mpio")
+    o["dist"] = ((o["lat"] - o["latitud"]) ** 2 + (o["lon"] - o["longitud"]) ** 2) ** 0.5
+    o["orden"] = (o["urgencias"] != "yes").astype(int) * 2 + (o["amenity"] != "hospital").astype(int)
+    o = o.sort_values(["cod_mpio", "orden", "dist"])
+    txt = lambda v: v if isinstance(v, str) else None  # noqa: E731  (NaN de pandas -> None)
+    return {cod: [{"id": "osm-" + x.osm_id[0] + x.osm_id.split("/")[1], "nombre": x.nombre,
+                   "direccion": txt(x.direccion), "telefono": txt(x.telefono), "lat": x.lat, "lon": x.lon,
+                   "tipo": "Hospital" if x.amenity == "hospital" else "Clínica",
+                   "tiene_urgencias": True if x.urgencias == "yes" else None}
+                  for x in g.head(MAX_CENTROS_OSM).itertuples()]
+            for cod, g in o.groupby("cod_mpio")}
+
+
 def construir() -> dict[str, dict]:
     s = pd.read_csv(SALIDA, dtype={"cod_mpio": str})
     s["mes"] = pd.to_datetime(s["fecha_inicio"]).dt.month
@@ -53,6 +77,8 @@ def construir() -> dict[str, dict]:
     oni = pd.read_csv(RAW / "oni.csv").iloc[-1]
     div = divipola().set_index("cod_mpio")
     cen = centros(div.reset_index())
+    for cod, lista in centros_osm(div.reset_index()).items():  # con coordenadas primero; luego las IPS del REPS
+        cen[cod] = lista + cen.get(cod, [])
     ref = s[s["anio"] <= REF_FIN]
     rec = s[s["anio"] > ultimo - 5]
     alto = (rec["casos"] > rec["canal_p75"]) & (rec["casos"] >= 3)

@@ -88,7 +88,7 @@ Reglas:
 - La app elige el mes actual del teléfono para convertir "nada / poca / normal / mucha lluvia" en percentil 10 / 35 / 60 / 90, y "menos / igual / más calor" en 25 / 50 / 75.
 - `prediccion_vigente` puede ser `null` si aún no hay modelo. La app muestra entonces "sin predicción" y usa solo las reglas.
 - Unidades: lluvia en mm acumulados, temperatura en °C (NASA POWER, sesgada en montaña) y humedad en %. `casos_hist_semana` es el promedio de casos de esa semana en 2020–2024: **casos, no incidencia**, hasta tener la población del DANE. Por lo mismo, `pct_urbano` va en `null`.
-- `centros`: hasta 20 IPS del municipio, primero las públicas (sin profesionales independientes, que son personas naturales). El `id` es el `codigohabilitacionsede` del REPS. **Hoy `lat`, `lon`, `telefono` y `tiene_urgencias` van en `null`**: el REPS no los trae. Se completarán a mano para los municipios de la demo.
+- `centros`: hasta 20 IPS del municipio, primero las públicas (sin profesionales independientes, que son personas naturales). El `id` es el `codigohabilitacionsede` del REPS. Los del REPS llevan `lat`, `lon`, `telefono` y `tiene_urgencias` en `null`, porque el REPS no los trae. **En Cali, Tuluá y Bucaramanga van primero hasta 60 centros de OpenStreetMap con coordenadas** (`id` = `osm-n…` o `osm-w…`, `tipo` = `Hospital` o `Clínica`, `tiene_urgencias` = `true` si OSM lo marca). Están ordenados: urgencias, hospitales, clínicas y luego por distancia a la cabecera.
 
 ## 3. Endpoints de la API · José David y María Juliana
 
@@ -116,6 +116,15 @@ Notas de la implementación (4-dic, 21:00):
 - `GET /v1/centros`: los centros con coordenadas se filtran por radio; los del REPS sin coordenadas se agregan para el municipio más cercano al punto, con `distancia_km` = `null`.
 - `POST /v1/riesgo/evaluar` con `usar_clima_real`: solo la lluvia real (Open-Meteo) reemplaza la respuesta; la temperatura sale de las respuestas, porque la de Open-Meteo no es comparable con los percentiles de NASA POWER.
 - Mientras no estén los ONNX en `ml/export/`, los modelos son falsos (0,5) y `version_modelo` = `"falso"`.
+
+### Administración · José David (implementado)
+
+| Método y ruta | Entrada | Salida |
+| --- | --- | --- |
+| `POST /v1/admin/predicciones/recalcular` | Token de rol `admin` | `202` `{"estado": "en_curso"}`. Corre en segundo plano unos 2-3 minutos: predice la semana epidemiológica actual para los 1.122 municipios con lluvia real de Open-Meteo, guarda en la tabla `prediccion_riesgo` y llena `prediccion_vigente` de cada paquete |
+| `GET /v1/admin/predicciones/estado` | Token de rol `admin` | `{"estado": "sin_correr" \| "en_curso" \| "listo" \| "error", "anio": 2026, "semana_epi": 48, "municipios": 1122, "con_clima_real": 1122, "version_modelo": "falso"}` |
+
+Para el mapa (María Juliana): leer `prediccion_riesgo` filtrando el `anio` y la `semana_epi` más recientes. Columnas: `cod_divipola`, `probabilidad`, `nivel` (`bajo`, `medio`, `alto`), `factores`, `version_modelo` y `emitida_en`.
 
 ### Panel y mapa · María Juliana
 

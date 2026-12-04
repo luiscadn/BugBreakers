@@ -76,13 +76,17 @@ class EntradaLugar(BaseModel):
     usar_clima_real: bool = True
 
 
-def semana_epi(fecha: dt.date) -> int:
-    """Semana epidemiológica (domingo a sábado; la semana 1 contiene el 4 de enero). Igual que data_pipeline.comunes."""
+def anio_semana_epi(fecha: dt.date) -> tuple[int, int]:
+    """(año, semana) epidemiológica: domingo a sábado; la semana 1 contiene el 4 de enero. Igual que data_pipeline.comunes."""
     def inicio(a: int) -> dt.date:
         e4 = dt.date(a, 1, 4)
         return e4 - dt.timedelta(days=(e4.weekday() + 1) % 7)
     a = fecha.year + (fecha >= inicio(fecha.year + 1)) - (fecha < inicio(fecha.year))
-    return (fecha - inicio(a)).days // 7 + 1
+    return a, (fecha - inicio(a)).days // 7 + 1
+
+
+def semana_epi(fecha: dt.date) -> int:
+    return anio_semana_epi(fecha)[1]
 
 
 @router.post("/riesgo/evaluar")

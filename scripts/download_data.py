@@ -158,6 +158,47 @@ def altitud(out: Path) -> pd.DataFrame:
     return pd.DataFrame({"cod_mpio": muns.cod_mpio.values, "altitud_m": alts})
 
 
+# Municipios de la demo con centros de salud georreferenciados (Cali, Tuluá, Bucaramanga) y radio de búsqueda en m.
+CENTROS_DEMO = {"76001": 15000, "76834": 10000, "68001": 10000}
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+
+
+def centros_osm(out: Path) -> pd.DataFrame:
+    """Hospitales y clínicas con coordenadas de OpenStreetMap (ODbL) alrededor de los municipios de la demo.
+
+    El REPS no trae coordenadas; esto da "centros cercanos" real para la demo.
+    shortcut: solo los municipios de CENTROS_DEMO; para todo el país habría que geocodificar el REPS.
+    """
+    div_path = RAW / "divipola.csv"
+    if not div_path.exists():
+        save("divipola", divipola(div_path), div_path)
+    div = pd.read_csv(div_path, dtype={"cod_mpio": str}).set_index("cod_mpio")
+    filas = []
+    for cod, radio in CENTROS_DEMO.items():
+        la, lo = div.loc[cod, "latitud"], div.loc[cod, "longitud"]
+        q = f'[out:json][timeout:90];nwr["amenity"~"^(hospital|clinic)$"](around:{radio},{la},{lo});out center tags;'
+        for url in OVERPASS:
+            try:
+                elementos = _get(url, params={"data": q}, headers={"User-Agent": "bugbreakers-hackathon/0.1"}).json()["elements"]
+                break
+            except (requests.RequestException, ValueError):
+                continue
+        else:
+            raise RuntimeError(f"Overpass no respondió para {cod}")
+        for e in elementos:
+            tg = e.get("tags", {})
+            if "name" not in tg:
+                continue
+            c = e if "lat" in e else e["center"]
+            calle = " ".join(x for x in (tg.get("addr:street"), tg.get("addr:housenumber")) if x)
+            filas.append({"cod_mpio": cod, "osm_id": f'{e["type"]}/{e["id"]}', "nombre": tg["name"],
+                          "amenity": tg["amenity"], "lat": round(c["lat"], 6), "lon": round(c["lon"], 6),
+                          "urgencias": tg.get("emergency"), "direccion": calle or None,
+                          "telefono": tg.get("phone") or tg.get("contact:phone")})
+        time.sleep(2)  # cortesía con el servidor público
+    return pd.DataFrame(filas).drop_duplicates("osm_id")
+
+
 def clima_nasa_power(out: Path, max_municipios: int | None = None, desde: str = "20070101",
                      force: bool = False) -> pd.DataFrame:
     """Lluvia, temperatura y humedad diarias por centroide de municipio (NASA POWER, MERRA-2 0.5°).
@@ -256,6 +297,7 @@ SOURCES = {
     "emergencias_ungrd": (emergencias_ungrd, {"fecha", "evento", "codificaci_n_segun_divipola"}),
     "oni": (oni, {"SEAS", "YR", "ANOM"}),
     "altitud": (altitud, {"cod_mpio", "altitud_m"}),
+    "centros_osm": (centros_osm, {"cod_mpio", "osm_id", "nombre", "lat", "lon"}),
     "clima_nasa_power": (clima_nasa_power, {"cod_mpio", "YEAR", "DOY", "PRECTOTCORR", "T2M", "RH2M"}),
     "geo_departamentos": (geo_departamentos, {"DPTO_CCDGO", "DPTO_CNMBRE"}),
     "geo_municipios": (geo_municipios, {"MPIO_CDPMP", "MPIO_CNMBRE", "DPTO_CCDGO"}),
