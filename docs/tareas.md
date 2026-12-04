@@ -252,7 +252,7 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
   - Rechazo de campos personales.
   - Paridad de los modelos.
   - `/v1/salud`.
-- [ ] Cerrar `reporte_calidad.md`. Por cada problema: cuántas filas afecta y qué se decidió. Totales anuales frente al INS (2022–2024 ya cuadran).
+- [x] Cerrar `reporte_calidad.md`. Por cada problema: cuántas filas afecta y qué se decidió. Totales anuales frente al INS (2022–2024 ya cuadran). → `data_pipeline/reporte_calidad.md` (sección "Validaciones", la genera `--solo calidad`)
 - [x] GitHub Actions que corra pytest en cada PR. → `backend/README.md`
 
 ### 5. Cierre: prueba final y presentación

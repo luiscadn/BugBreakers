@@ -82,8 +82,9 @@ def clima_vs_open_meteo() -> list[str]:
             "de semanas lluviosas y secas, aunque el total difiera. La temperatura absoluta de NASA POWER sale más baja "
             "en municipios de montaña (celda de ~55 km con más altura), pero su anomalía sigue a la de Open-Meteo. "
             "Por eso el modelo usa percentiles y anomalías por municipio, no valores absolutos.",
-            "- En producción, la API solo toma de Open-Meteo la lluvia (convertida a percentil con las tablas de NASA POWER); "
-            "la temperatura sale de las respuestas del cuestionario.\n"]
+            "- Consecuencia: Open-Meteo no se puede comparar con las tablas de percentiles de NASA POWER (su lluvia es "
+            "otra escala). Por eso la API toma también el clima reciente de NASA POWER (API regional, datos hasta "
+            "unos 3 días atrás), y así las dos partes usan la misma fuente.\n"]
     return out
 
 
