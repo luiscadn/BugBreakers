@@ -34,7 +34,7 @@ El detalle del producto está en `docs/Proyecto Dengue · Documento de solución
 
 1. **App móvil ciudadana (PWA, offline-first, sin registro):**
    - Cuestionario del lugar → riesgo de brote (Modelo A) → precauciones a la medida.
-   - Cuestionario de síntomas: reglas OPS primero, luego Modelo B → recomendación de hacerse la prueba.
+   - Cuestionario de síntomas: signos de alarma (reglas OPS) → urgencias; regla de prueba (fiebre + 2 síntomas típicos); Modelo B → prioridad de consulta (hoy, o consultar y vigilar).
    - Centros de salud cercanos, reportes anónimos y mapa del departamento.
 2. **Panel web para entidades (con login):**
    - Mapa de riesgo de Colombia por niveles y ranking de prioridad.
@@ -64,11 +64,7 @@ El detalle del producto está en `docs/Proyecto Dengue · Documento de solución
 | Datos por API con `scripts/download_data.py`; **nunca subir datos al repo** | Reproducibilidad (C2) y repo liviano |
 | Despliegue en Render (app y panel como Static Site, API como Web Service); base en Supabase o Neon | Gratis y con HTTPS |
 
-**Decisión pendiente (antes de las 18:00 del viernes):** la pregunta del Modelo B.
-1. "¿Me hago la prueba?" (dengue o no), con casos negativos de Bangladesh o Ecuador.
-2. "¿Mis síntomas indican riesgo de complicarse?" (con o sin signos de alarma), con datos de Colombia: entrenar con Bucaramanga y validar con Tuluá.
-
-Ver el documento de solución, sección "Datos públicos".
+**Modelo B, decidido el 4-dic:** no estima si alguien tiene dengue (los datos solo traen casos). Para quien no tiene signos de alarma, estima la probabilidad de evolucionar a dengue con signos de alarma o grave. Se entrena con Bucaramanga y se valida con Tuluá. 10 variables en orden (`fiebre, cefalea, dolrretroo, malgias, artralgia, erupcionr, diarrea, dias_enfermedad, edad, sexo_f`), "no sé" = `NaN`, entrada `float32 [1, 10]`, columna 1 de la salida y umbral `umbrales.prioridad_hoy`. Embarazo, menor de 1 año o mayor de 65 suben a "consulta hoy". Detalle en el documento de solución, sección "Modelo B".
 
 ## 4. Tecnologías
 
@@ -132,7 +128,9 @@ docs/              documento de solución, guía del reto, contratos.md
 6. Ningún texto de la app puede decir que alguien tiene dengue. Revisar contra los mensajes obligatorios del documento de solución.
 7. Lógica nueva con su prueba mínima: pytest en `backend/` y `data_pipeline/`, Vitest en el frontend.
 8. No inventar cifras de métricas: los valores salen de los notebooks de Carol.
-9. Al terminar una tarea de `docs/tareas.md`, marcar su casilla (`- [ ]` → `- [x]`) en el mismo commit o PR, solo en la sección de la persona dueña. Ver "Cómo marcar el avance" en ese archivo.
+9. Al terminar una tarea de `docs/tareas.md`, marcar su casilla (`- [ ]` → `- [x]`) en el mismo commit o PR, solo en la sección de la persona dueña, y al final de la línea decir dónde quedó documentada.
+10. **Skills de Supabase** (en el repo, no hay que instalar nada): `.claude/skills/` para Claude Code y `.agents/skills/` para Codex, Cursor y otros. `supabase` sirve para todo lo de Supabase (base, auth, CLI, errores) y `supabase-postgres-best-practices` para tablas, índices, consultas y conexiones de PostgreSQL. El MCP de Supabase del proyecto está en `.mcp.json`: Claude Code lo ofrece al abrir el repo y cada persona inicia sesión con su propia cuenta de Supabase (`/mcp`), que debe estar invitada al proyecto. Nunca se pegan claves ni cadenas de conexión en el repo. Para actualizarlas: `npx skills add supabase/agent-skills`; después se reemplazan los enlaces de `.claude/skills/` por copias, porque apuntan a rutas absolutas.
+11. **Toda tarea se documenta** en el mismo cambio: cómo se usa, cómo se prueba y qué falta en el README de la carpeta; formatos en `docs/contratos.md`; decisiones en la sección "Decisiones" del README; problemas de datos en `data_pipeline/reporte_calidad.md`. Ver "Cómo marcar el avance y documentar" en `docs/tareas.md`.
 
 ---
 
@@ -154,7 +152,8 @@ python scripts/download_data.py --force               # volver a descargar todo
 ```
 
 - Escribe en `data/raw/`, que está en `.gitignore`. Si un archivo ya existe, lo omite; `--force` lo repite.
-- El clima se guarda en caché por municipio (`data/raw/clima_nasa_power/<cod_mpio>.csv`). Si la descarga se corta, se vuelve a correr y sigue donde iba.
+- Clima: mientras descarga, guarda una caché por municipio (`data/raw/clima_nasa_power/<cod_mpio>.csv`). Si se corta, se vuelve a correr y sigue donde iba. Al terminar sin fallas, borra la caché y deja solo `clima_nasa_power.csv`. Las corridas siguientes solo bajan los municipios que falten.
+- **Tamaño total con la descarga completa: unos 335 MB** (clima unos 255 MB, el resto unos 77 MB).
 - Si una fuente falla, las demás siguen, y al final el script dice qué repetir con `--only`.
 - El script valida que cada fuente traiga las columnas esperadas. Si una fuente cambia, falla con un mensaje claro.
 - **Paso manual (una sola vez):** población municipal del DANE. Ver B2.
@@ -175,6 +174,7 @@ python scripts/download_data.py --force               # volver a descargar todo
 | `reps_sedes.csv` | D1, sin cédulas, correos ni teléfonos | 76.821 |
 | `emergencias_ungrd.csv` | B4, 2023–2025 | 22.542 |
 | `oni.csv` | C4 | 922 |
+| `altitud.csv` | Open-Meteo Elevation en el centroide de B1 | 1.122 |
 | `clima_nasa_power.csv` | C2, diario por municipio desde 2007 | ~6.580 por municipio |
 | `geo/geo_departamentos.geojson` | G1, polígonos WGS84 | 33 |
 | `geo/geo_municipios.geojson` | G1, polígonos WGS84 | 1.122 |
