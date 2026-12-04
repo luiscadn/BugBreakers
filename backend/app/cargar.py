@@ -13,10 +13,10 @@ import argparse
 import json
 from pathlib import Path
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, insert, select
 
 from . import models as m
-from .db import Base, SessionLocal, engine
+from .db import SessionLocal, crear_tablas
 from .seguridad import hash_clave
 
 PAQUETES = Path(__file__).resolve().parents[2] / "data" / "processed" / "paquetes"
@@ -26,24 +26,29 @@ def cargar_paquetes(carpeta: Path = PAQUETES) -> int:
     archivos = sorted(carpeta.glob("paquete_*.json"))
     if not archivos:
         raise SystemExit(f"No hay paquetes en {carpeta}. Corra: python -m data_pipeline.run --solo paquetes")
-    Base.metadata.create_all(engine)
+    crear_tablas()
+    paquetes = [json.loads(f.read_text(encoding="utf-8")) for f in archivos]
     with SessionLocal() as db:
         db.execute(delete(m.CentroSalud))
         db.execute(delete(m.PaqueteMunicipio))
-        for f in archivos:
-            p = json.loads(f.read_text(encoding="utf-8"))
-            cod = p["cod_divipola"]
-            db.merge(m.Municipio(cod_divipola=cod, nombre=p["nombre"], departamento=p["departamento"],
-                                 lat=p["lat"], lon=p["lon"], altitud_m=p["variables_fijas"].get("altitud_m"),
-                                 pct_urbano=p["variables_fijas"].get("pct_urbano")))
-            db.add(m.PaqueteMunicipio(cod_divipola=cod, version=p["version"], json=p))
-            vistos = set()
-            for c in p["centros"]:
-                if c["id"] in vistos:
-                    continue
-                vistos.add(c["id"])
-                db.add(m.CentroSalud(cod_divipola=cod, **{k: c[k] for k in (
-                    "id", "nombre", "direccion", "telefono", "lat", "lon", "tipo", "tiene_urgencias")}))
+        # Municipios primero (los demás tienen llave foránea hacia ellos); se actualizan sin borrar,
+        # porque PrediccionRiesgo también apunta a ellos.
+        existentes = {x.cod_divipola: x for x in db.scalars(select(m.Municipio))}
+        for p in paquetes:
+            datos = dict(nombre=p["nombre"], departamento=p["departamento"], lat=p["lat"], lon=p["lon"],
+                         altitud_m=p["variables_fijas"].get("altitud_m"), pct_urbano=p["variables_fijas"].get("pct_urbano"))
+            if p["cod_divipola"] in existentes:
+                for k, v in datos.items():
+                    setattr(existentes[p["cod_divipola"]], k, v)
+            else:
+                db.add(m.Municipio(cod_divipola=p["cod_divipola"], **datos))
+        db.flush()
+        db.execute(insert(m.PaqueteMunicipio), [
+            {"cod_divipola": p["cod_divipola"], "version": p["version"], "json": p} for p in paquetes])
+        centros = {c["id"]: {"cod_divipola": p["cod_divipola"], **{k: c[k] for k in (
+            "id", "nombre", "direccion", "telefono", "lat", "lon", "tipo", "tiene_urgencias")}}
+            for p in paquetes for c in p["centros"]}
+        db.execute(insert(m.CentroSalud), list(centros.values()))
         db.commit()
     return len(archivos)
 
@@ -53,7 +58,7 @@ def crear_usuario(email: str, clave: str, rol: str, municipios: list[str]) -> No
         raise SystemExit("rol debe ser 'entidad' o 'admin'")
     if len(clave) < 10:
         raise SystemExit("la clave debe tener al menos 10 caracteres")
-    Base.metadata.create_all(engine)
+    crear_tablas()
     with SessionLocal() as db:
         u = db.scalar(select(m.UsuarioEntidad).where(m.UsuarioEntidad.email == email.lower()))
         u = u or m.UsuarioEntidad(email=email.lower())
