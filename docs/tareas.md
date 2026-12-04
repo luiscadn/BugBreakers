@@ -98,29 +98,25 @@ Para ver el avance de alguien: abrir este archivo en GitHub, en la rama `develop
 
 | SIVIGILA | Variable del modelo |
 | --- | --- |
-| `fiebre` | `fiebre` |
-| `fec_con_` − `ini_sin_` | `dias_fiebre` |
-| `cefalea` | `cefalea` |
-| `dolrretroo` | `dolor_retroocular` |
-| `malgias` | `mialgias` |
-| `artralgia` | `artralgias` |
-| `erupcionr` | `erupcion` |
-| `vomito`, `diarrea` | `nauseas_vomito` |
-| `edad_` o `grupo_etario` | `edad` (en rangos) |
+| `fiebre`, `cefalea`, `dolrretroo`, `malgias`, `artralgia`, `erupcionr`, `diarrea` | mismo nombre |
+| `fec_not` − `ini_sin_` (días) | `dias_enfermedad` (0 a 30) |
+| `edad_` (con su unidad) | `edad` en años (6 meses = 0.5) |
+| `sexo_` | `sexo_f` (1 mujer, 0 hombre) |
+
+  **Decidido (4-dic): camino 2.** 10 variables en ese orden (contrato 1). Vómito, dolor abdominal y sangrado no entran: son signos de alarma.
 
   Los valores van `1` = sí y `2` = no, que se convierte a 0. Hay que revisar los valores raros, como `fiebre` = 3.
-- [ ] **Si se elige el camino 2, ojo con la fuga de información:** la etiqueta "con signos de alarma" se define por los signos de alarma. Por eso `dolor_abdo`, `vomito` persistente, `somnolenci`, `hipotensio`, `hepatomeg`, `hem_mucosa`, `caida_plaq`, `aum_hemato`, `acum_liqui`, `pac_hos_` y `conducta` **no pueden ser variables**. Solo se usan síntomas tempranos y edad.
+- [ ] **Ojo con la fuga de información:** la etiqueta "con signos de alarma" se define por los signos de alarma. Por eso `dolor_abdo`, `vomito` persistente, `somnolenci`, `hipotensio`, `hepatomeg`, `hem_mucosa`, `caida_plaq`, `aum_hemato`, `acum_liqui`, `pac_hos_` y `conducta` **no pueden ser variables**. Solo se usan síntomas tempranos y edad.
 - [ ] Partición:
-  - Camino 2: entrenar con Bucaramanga y validar y probar con Tuluá (validación externa). Si hay tiempo, también partición temporal por `fec_not`.
-  - Camino 1: estratificada 70 / 15 / 15.
+  - Entrenar con Bucaramanga y validar y probar con Tuluá (validación externa). Si hay tiempo, también partición temporal por `fec_not`.
 - [ ] Entrenar las 4 alternativas con la misma partición:
   1. Definición de caso OPS (regla: fiebre + 2 síntomas típicos).
   2. Regresión logística calibrada.
   3. Random Forest.
   4. SVM RBF calibrada.
 - [ ] Métricas:
-  - Sensibilidad (la prioritaria), especificidad, valor predictivo negativo, ROC-AUC y Brier.
-  - Umbral elegido en validación para una sensibilidad ≥ 0,90.
+  - Sensibilidad para los casos que se complican (la prioritaria), especificidad, ROC-AUC y Brier.
+  - `umbrales.prioridad_hoy` elegido en validación. El JSON lleva `variables`, `entrada_onnx` y `umbrales`.
 - [ ] **20:00 · Exportar la versión 0** a `ml/export/`:
   - `modelo_sintomas.onnx` (skl2onnx, `zipmap=False`).
   - `modelo_sintomas.json` (formato del documento de solución).
@@ -193,7 +189,7 @@ Para ver el avance de alguien: abrir este archivo en GitHub, en la rama `develop
 
 ### Bloque 1 · 16:30–18:00 · Arranque
 
-- [ ] Correr la descarga completa: `python scripts/download_data.py`, unos 15–20 min, en segundo plano. (en curso)
+- [x] Correr la descarga completa: `python scripts/download_data.py`, unos 15–20 min, en segundo plano.
 - [ ] Bajar a mano la población del DANE (proyecciones municipales 2018–2042) a `data/raw/dane_poblacion_municipal.xlsx`.
 - [x] Borradores de los **contratos 2** (paquete del municipio), **4** (lote de sync, con Luis) y **7** (GeoJSON) a las 17:00. Endpoints públicos (parte del contrato 3).
 - [ ] Esqueleto de `backend/`:
@@ -203,16 +199,16 @@ Para ver el avance de alguien: abrir este archivo en GitHub, en la rama `develop
 
 ### Bloque 2 · 18:00–20:00 · Serie municipio × semana para Carol
 
-- [ ] Serie de dengue:
+- [x] Serie de dengue:
   - **SIVIGILA 2022–2024:** `cod_mun_o.str.zfill(5)` y quitar los `01xxx` (exterior).
   - **OpenDengue 2007–2021** (`S_res='Admin2'`, `T_res='Week'`): normalizar nombres (mayúsculas, sin tildes) y cruzar departamento + municipio contra DIVIPOLA. Guardar la lista de los que no cruzan.
   - Alinear las semanas de OpenDengue (empiezan en domingo) con la semana epidemiológica. Usar `epiweeks` de forma consistente.
   - **Rellenar con 0** las semanas sin casos de cada municipio.
   - 2022: usar SIVIGILA y comparar contra OpenDengue (chequeo de calidad).
-- [ ] Clima: `clima_nasa_power.csv` → semana epidemiológica (suma de lluvia, media de temperatura y humedad) y percentiles por municipio y mes.
-- [ ] Unir por DIVIPOLA: altitud (Open-Meteo Elevation), población y `pct_urbano` (DANE), ONI e IRCA.
+- [x] Clima: `clima_nasa_power.csv` → semana epidemiológica (suma de lluvia, media de temperatura y humedad) y percentiles por municipio y mes.
+- [ ] Unir por DIVIPOLA: altitud (Open-Meteo Elevation), población y `pct_urbano` (DANE), ONI e IRCA. (Hecho menos población y `pct_urbano`: falta el Excel del DANE.)
 - [ ] **20:00 · Entregar `municipio_semana.csv`** a Carol por la carpeta compartida. Que también se pueda regenerar con `python -m data_pipeline.run`.
-- [ ] Ir anotando cada problema en `data_pipeline/reporte_calidad.md`.
+- [x] Ir anotando cada problema en `data_pipeline/reporte_calidad.md` (lo genera `python -m data_pipeline.run --solo serie`).
 
 ### Bloque 3 · 20:00–00:00 · API y archivos para el frontend
 
@@ -370,7 +366,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 ### Bloque 3 · 22:00–01:00 · Síntomas, centros, reportes y datos
 
 - [ ] **Cuestionario de síntomas:** aviso inicial de no diagnóstico, una pregunta por pantalla (sí, no, no sé), signos de alarma primero. Debe tomar menos de 2 minutos.
-- [ ] **Resultado de síntomas:** nivel (urgente, alta, media, baja) con su mensaje, más el texto obligatorio de no diagnóstico y de no tomar ibuprofeno. Si es urgente: línea 123 y centros.
+- [ ] **Resultado de síntomas:** nivel (`urgencias`, `consulta_hoy`, `consulta_vigila`) con su mensaje, la recomendación de prueba cuando aplique, y el texto obligatorio de no diagnóstico y de no tomar ibuprofeno. Si es urgencias: línea 123 y centros. Preguntas extra para el modelo: días desde que empezaron los síntomas, edad, sexo y embarazo.
 - [ ] **Centros cercanos:** lista por distancia (funciona sin internet) y mapa Leaflet en línea, con "Cómo llegar" (enlace a Google Maps u OpenStreetMap).
 - [ ] **Mapa del departamento** (F5, en línea): GeoJSON del departamento con el municipio resaltado y su nivel.
 - [ ] **Reportar:** tipo (casos en la zona, criadero, fumigación pendiente), descripción de hasta 280 caracteres y casilla de consentimiento **sin marcar**.
@@ -413,10 +409,11 @@ Van en `backend/`, sobre las tablas y el login de José David.
 ### Bloque 2 · 18:30–21:00 · Reglas clínicas y precauciones
 
 - [ ] **Reglas OPS de signos de alarma** (van primero): dolor abdominal intenso, vómito persistente, sangrado, somnolencia o irritabilidad, mareo al ponerse de pie y dificultad para respirar.
-  - Cualquiera → "urgente", sin consultar el modelo.
+  - Cualquiera → "urgencias", sin consultar el modelo.
   - **"No sé" cuenta como sí.**
 - [ ] Escalamientos documentados:
-  - Riesgo de zona alto → el resultado de síntomas sube un escalón.
+  - Regla de prueba: fiebre + al menos 2 síntomas típicos → recomendar la prueba.
+  - Embarazo, menor de 1 año o mayor de 65 → "consulta hoy" aunque el modelo dé bajo.
   - 3 o más factores de entorno → el nivel de lugar sube un escalón.
   - "Sé de casos cerca" → sube un escalón.
   - Todo esto se presenta como regla, no como IA.
@@ -427,7 +424,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 - [ ] Motor `seleccionarPrecauciones` de 5 a 8 acciones, por prioridad y respetando contraindicaciones.
 - [ ] **21:00 · Pasar el catálogo a José David** para cargarlo en la base y en el paquete offline.
 - [ ] Vitest:
-  - Todo signo de alarma da "urgente".
+  - Todo signo de alarma da "urgencias".
   - Un "no sé" nunca baja el nivel.
   - Con cortes de agua nunca aparece "vacía el tanque".
 
@@ -435,7 +432,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 - [ ] Integrar `onnxruntime-web` con un **ONNX falso** que tenga las mismas entradas del contrato 1. Cuando llegue el Modelo B v0 de Carol (20:00), usar ese.
 - [ ] `evaluarSintomas`:
-  - Reglas → vector en el orden del JSON del modelo → probabilidad de la clase 1 → nivel según los umbrales del JSON.
+  - Reglas → vector `float32 [1, 10]` en el orden de `variables` del JSON ("no sé" = `NaN`) → input `entrada_onnx` → columna 1 → `consulta_hoy` si ≥ `umbrales.prioridad_hoy`, si no `consulta_vigila`.
   - Mensajes de la tabla del documento de solución.
 - [ ] `evaluarLugar`:
   - Convertir las respuestas a variables del Modelo A con los percentiles del paquete: lluvia "nada / poca / normal / mucha" → percentil 10 / 35 / 60 / 90; calor → 25 / 50 / 75; urbano / rural → 0,9 / 0,3.
@@ -455,7 +452,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 ### Bloque 5 · 07:00–09:30
 
-- [ ] Preparar 3 casos ficticios para la demo: urgente, prueba recomendada y baja compatibilidad.
+- [ ] Preparar 3 casos ficticios para la demo: urgencias, consulta hoy con prueba recomendada y consulta y vigila.
 - [ ] Hacer la demo de síntomas con Juan José durante la presentación.
 
 **Listo cuando:**
