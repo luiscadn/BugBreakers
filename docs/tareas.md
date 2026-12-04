@@ -279,19 +279,19 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 
 ### 1. Esqueleto y primer mapa
 
-- [ ] Crear `frontend/panel/` con Vite + React + TypeScript, react-router, TanStack Query, react-leaflet y Recharts.
-- [ ] **Primer mapa (gana tiempo y motiva al equipo):**
+- [x] Crear `frontend/panel/` con Vite + React + TypeScript, react-router, TanStack Query, react-leaflet y Recharts. → `frontend/panel/README.md`
+- [x] **Primer mapa (gana tiempo y motiva al equipo):** → `frontend/panel/README.md`
   - Mientras José David publica los GeoJSON, usar `data/raw/geo/geo_departamentos.geojson` y `geo_municipios.geojson`.
   - Pintar un coroplético con los casos de 2024 de `data/raw/sivigila_2022_2024.csv`, convertido a un JSON pequeño con un script local.
-- [ ] Borrador de los endpoints del panel y del mapa (parte del contrato 3).
+- [x] Borrador de los endpoints del panel y del mapa (parte del contrato 3). → contrato 3, "Panel y mapa"
 
 ### 2. Mapa por niveles
 
-- [ ] Mapa coroplético con 3 niveles (bajo, medio, alto) más gris para "sin datos" o "pocos datos".
-- [ ] Drill-down: país (departamentos) → clic → municipios del departamento → clic en una ciudad con comunas → comunas.
-- [ ] Ficha al hacer clic: nombre, nivel escrito, probabilidad, casos recientes y **fecha del dato**.
-- [ ] Leyenda con texto, no solo color. Por debajo del municipio dice "vulnerabilidad" o "población expuesta", no "riesgo predicho".
-- [ ] Datos de demostración (reportes y tests ficticios) rotulados como **simulados**.
+- [x] Mapa coroplético con 3 niveles (bajo, medio, alto) más gris para "sin datos" o "pocos datos". → `frontend/panel/README.md`
+- [x] Drill-down: país (departamentos) → clic → municipios del departamento → clic en una ciudad con comunas → comunas. → `frontend/panel/README.md`
+- [ ] Ficha al hacer clic: nombre, nivel escrito, probabilidad, casos recientes y **fecha del dato**. (en curso: falta la probabilidad, depende del Modelo A)
+- [ ] Leyenda con texto, no solo color. Por debajo del municipio dice "vulnerabilidad" o "población expuesta", no "riesgo predicho". (en curso: en comunas dice "señales de la comunidad"; faltan vulnerabilidad y población)
+- [ ] Datos de demostración (reportes y tests ficticios) rotulados como **simulados**. (en curso: listos en el mapa por comuna; faltan en reportes y estadísticas)
 
 ### 3. Endpoints del panel
 
