@@ -33,3 +33,13 @@ def test_serie_completa():
     # t+2..t+4 de las semanas 51-52 de 2011 ya caen en 2012, que tiene canal
     assert d.loc[d["anio"] < 2011, "brote"].isna().all()
     assert d.loc[d["anio"].between(2012, 2023), "brote"].notna().all()
+
+
+@pytest.mark.skipif(not (PROCESSED / "paquetes" / "paquete_76001.json").exists(), reason="corra --solo paquetes")
+def test_paquete_contrato_2():
+    import json
+    p = json.loads((PROCESSED / "paquetes" / "paquete_76001.json").read_text(encoding="utf-8"))
+    assert set(p["percentiles_clima"]["mes"]) == {str(m) for m in range(1, 13)}
+    t = p["percentiles_clima"]["mes"]["1"]["lluvia_2s"]
+    assert t["p10"] <= t["p35"] <= t["p60"] <= t["p90"]
+    assert len(p["centros"]) <= 20 and all(c["telefono"] is None for c in p["centros"])

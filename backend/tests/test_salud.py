@@ -1,17 +1,8 @@
-from fastapi.testclient import TestClient
-
-from app.main import app
-
-client = TestClient(app)
-
-
-def test_salud_responde_ok():
-    r = client.get("/v1/salud")
-    assert r.status_code == 200
-    body = r.json()
-    assert body["estado"] == "ok"
-    assert body["base_datos"] == "ok"
+def test_salud_responde_ok(client):
+    body = client.get("/v1/salud").json()
+    assert body["estado"] == "ok" and body["base_datos"] == "ok"
+    assert body["modelos"] == {"riesgo": "falso", "sintomas": "falso"}
 
 
-def test_swagger_disponible():
+def test_swagger_disponible(client):
     assert client.get("/docs").status_code == 200

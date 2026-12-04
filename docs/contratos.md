@@ -31,7 +31,7 @@ Pendiente (Carol). Las columnas disponibles están en `data/processed/municipio_
 
 ## 2. Paquete del municipio · José David
 
-**Estado: borrador (4-dic, 17:00).** Los nombres de `variables_fijas` y `percentiles_clima` se ajustan al contrato 1 cuando Carol lo cierre.
+**Estado: implementado (4-dic, 21:00)** con `python -m data_pipeline.run --solo paquetes`. Los nombres de `variables_fijas` se ajustan al contrato 1 cuando Carol cierre el Modelo A.
 
 Lo sirve `GET /v1/municipios/{cod}/paquete`. La app (Luis) lo guarda en IndexedDB (`paquetes`) y lo usa sin internet. Se regenera cada semana.
 
@@ -48,7 +48,7 @@ Lo sirve `GET /v1/municipios/{cod}/paquete`. La app (Luis) lo guarda en IndexedD
     "altitud_m": 1009,
     "pct_urbano": 0.98,
     "anios_con_brote_5": 3,
-    "incid_hist_semana": {"1": 12.4, "2": 13.1, "...": 0, "53": 10.2},
+    "casos_hist_semana": {"1": 12.4, "2": 13.1, "...": 0, "53": 10.2},
     "temp_normal": {"1": 24.1, "2": 24.3, "...": 0, "53": 23.9}
   },
   "percentiles_clima": {
@@ -84,11 +84,11 @@ Lo sirve `GET /v1/municipios/{cod}/paquete`. La app (Luis) lo guarda en IndexedD
 ```
 
 Reglas:
-- Las claves de `incid_hist_semana` y `temp_normal` son la semana epidemiológica (`"1"` a `"53"`). Las de `percentiles_clima.mes` son el mes (`"1"` a `"12"`).
+- Las claves de `casos_hist_semana` y `temp_normal` son la semana epidemiológica (`"1"` a `"53"`). Las de `percentiles_clima.mes` son el mes (`"1"` a `"12"`).
 - La app elige el mes actual del teléfono para convertir "nada / poca / normal / mucha lluvia" en percentil 10 / 35 / 60 / 90, y "menos / igual / más calor" en 25 / 50 / 75.
 - `prediccion_vigente` puede ser `null` si aún no hay modelo. La app muestra entonces "sin predicción" y usa solo las reglas.
-- Unidades: lluvia en mm acumulados, temperatura en °C, humedad en %, incidencia por 100.000 habitantes.
-- `centros` lleva como máximo los 20 más cercanos a la cabecera. El `id` es el `codigohabilitacionsede` del REPS.
+- Unidades: lluvia en mm acumulados, temperatura en °C (NASA POWER, sesgada en montaña) y humedad en %. `casos_hist_semana` es el promedio de casos de esa semana en 2020–2024: **casos, no incidencia**, hasta tener la población del DANE. Por lo mismo, `pct_urbano` va en `null`.
+- `centros`: hasta 20 IPS del municipio, primero las públicas (sin profesionales independientes, que son personas naturales). El `id` es el `codigohabilitacionsede` del REPS. **Hoy `lat`, `lon`, `telefono` y `tiene_urgencias` van en `null`**: el REPS no los trae. Se completarán a mano para los municipios de la demo.
 
 ## 3. Endpoints de la API · José David y María Juliana
 
@@ -109,7 +109,13 @@ Swagger (`/docs`) es la fuente definitiva una vez desplegado. Base: `https://<ap
 | `POST /v1/sync` | Lote del contrato 4 | Respuesta del contrato 4 |
 | `POST /v1/auth/login` | `{"email": "...", "clave": "..."}` | `{"token": "<JWT>", "rol": "entidad", "municipios": ["76001"], "expira_en": "..."}`. El token va en `Authorization: Bearer <JWT>` |
 
-Errores: `{"detalle": "texto"}` con `400`, `401`, `403`, `404`, `422` (validación) o `429` (límite de peticiones).
+Errores: `{"detalle": "texto"}` con `400`, `401`, `403`, `404`, `413`, `422` (validación), `429` (límite de peticiones) o `503` (clima no disponible).
+
+Notas de la implementación (4-dic, 21:00):
+- `GET /v1/auth/yo` con el token devuelve `usuario_id`, `rol` y `municipios`. Login limitado a 10 por minuto por IP.
+- `GET /v1/centros`: los centros con coordenadas se filtran por radio; los del REPS sin coordenadas se agregan para el municipio más cercano al punto, con `distancia_km` = `null`.
+- `POST /v1/riesgo/evaluar` con `usar_clima_real`: solo la lluvia real (Open-Meteo) reemplaza la respuesta; la temperatura sale de las respuestas, porque la de Open-Meteo no es comparable con los percentiles de NASA POWER.
+- Mientras no estén los ONNX en `ml/export/`, los modelos son falsos (0,5) y `version_modelo` = `"falso"`.
 
 ### Panel y mapa · María Juliana
 
