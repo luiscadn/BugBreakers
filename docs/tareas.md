@@ -487,14 +487,14 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 ### 1. Contratos y base local
 
-- [ ] **Contrato 4** con José David: lote de `/v1/sync` por tipo de registro (`evaluacion_lugar`, `test_sintomas`, `reporte`) y respuesta con ids aceptados.
-- [ ] **Contrato 6** con Isabella: firmas de las funciones de Luis. Propuesta:
+- [x] **Contrato 4** con José David: lote de `/v1/sync` por tipo de registro (`evaluacion_lugar`, `test_sintomas`, `reporte`) y respuesta con ids aceptados → docs/contratos.md (contrato 4).
+- [ ] **Contrato 6** con Isabella: firmas de las funciones de Luis (en curso: borrador en docs/contratos.md, falta revisión de Isabella). Propuesta:
   - `guardarRegistro(registro)`, `pendientes() → number` y `enviarAhora()`.
   - `ubicacionActual() → {lat, lon, cod_divipola, celda_geo}`.
   - `paqueteMunicipio(cod)` y `borrarMisDatos()`.
 - [ ] Esquema Dexie (IndexedDB):
   - `paquetes`: `cod`, `version`, `json`, `actualizado_en`.
-  - `evaluaciones`, `tests` y `reportes`: `id` UUID, `creado_en`, `estado_sync` (`local`, `pendiente` o `enviado`).
+  - `evaluaciones`, `tests` y `reportes`: `id` UUID, `creado_en`, `estado_sync` (`local`, `pendiente`, `enviado` o `error`).
 
 ### 2. PWA y datos locales
 
