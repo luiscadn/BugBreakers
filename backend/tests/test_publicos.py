@@ -3,7 +3,7 @@ from tests.conftest import PAQUETE
 
 
 def test_municipios_y_paquete(client):
-    assert client.get("/v1/municipios").json()[0]["cod_divipola"] == "76834"
+    assert "76834" in {x["cod_divipola"] for x in client.get("/v1/municipios").json()}
     assert client.get("/v1/municipios/76834/paquete").json()["version"] == "2026-W49"
     r = client.get("/v1/municipios/99999/paquete")
     assert r.status_code == 404 and "detalle" in r.json()

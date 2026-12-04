@@ -36,7 +36,8 @@ def centros(div: pd.DataFrame) -> dict[str, list[dict]]:
     out: dict[str, list[dict]] = {}
     for cod, g in r.groupby("cod"):
         # shortcut: el REPS no trae coordenadas ni teléfono; lat/lon quedan null hasta geocodificar los municipios de la demo.
-        out[cod] = [{"id": x.codigohabilitacionsede, "nombre": x.nombresede.title(), "direccion": x.direcci_nsede,
+        out[cod] = [{"id": x.codigohabilitacionsede, "nombre": x.nombresede.title(),
+                     "direccion": x.direcci_nsede if isinstance(x.direcci_nsede, str) else None,
                      "telefono": None, "lat": None, "lon": None,
                      "tipo": "IPS pública" if x.publica else "IPS privada", "tiene_urgencias": None}
                     for x in g.head(MAX_CENTROS).itertuples()]
@@ -93,6 +94,8 @@ def run() -> None:
     paquetes = construir()
     DIR.mkdir(parents=True, exist_ok=True)
     for cod, p in paquetes.items():
-        (DIR / f"paquete_{cod}.json").write_text(json.dumps(p, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        # allow_nan=False: PostgreSQL no acepta NaN en JSON; si aparece uno, que falle aquí y no en la carga.
+        (DIR / f"paquete_{cod}.json").write_text(
+            json.dumps(p, ensure_ascii=False, separators=(",", ":"), allow_nan=False), encoding="utf-8")
     tam = sum(f.stat().st_size for f in DIR.glob("*.json"))
     print(f"  ok {DIR}  ({len(paquetes)} paquetes, {tam / 1e6:.1f} MB en total)")
