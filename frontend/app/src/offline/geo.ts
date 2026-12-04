@@ -47,7 +47,7 @@ export interface UbicacionResultado {
 export interface CentroBase {
   id: string;
   nombre: string;
-  direccion: string;
+  direccion: string | null;
   telefono: string | null;
   lat: number | null;
   lon: number | null;

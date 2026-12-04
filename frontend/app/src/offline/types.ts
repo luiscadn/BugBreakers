@@ -219,3 +219,26 @@ export interface FiltroRegistros {
   estado?: EstadoSync;
   tipo?: TipoRegistro;
 }
+
+export interface InfoModeloManifiesto {
+  version: string;
+  onnx: string | null;
+  meta: string | null;
+}
+
+export interface ManifiestoModelos {
+  riesgo?: InfoModeloManifiesto;
+  sintomas?: InfoModeloManifiesto;
+  reglas?: {
+    version: string;
+    url?: string | null;
+  };
+  [clave: string]: unknown;
+}
+
+export interface ResultadoManifiesto {
+  manifiesto: ManifiestoModelos | null;
+  origen: 'red' | 'cache' | 'sin_datos';
+  actualizado_en: string | null;
+  cambio_version: boolean;
+}
