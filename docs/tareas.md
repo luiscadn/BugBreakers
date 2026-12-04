@@ -196,7 +196,7 @@ Para ver el avance de alguien: abrir este archivo en GitHub, en la rama `develop
 - [ ] Correr la descarga completa: `python scripts/download_data.py`, unos 15–20 min, en segundo plano.
 - [ ] Bajar a mano la población del DANE (proyecciones municipales 2018–2042) a `data/raw/dane_poblacion_municipal.xlsx`.
 - [ ] Borradores de los **contratos 2** (paquete del municipio), **4** (lote de sync, con Luis) y **7** (GeoJSON) a las 17:00. Endpoints públicos (parte del contrato 3).
-- [ ] Esqueleto de `backend/`:
+- [x] Esqueleto de `backend/`:
   - `app/main.py` con `/v1/salud`, `app/db.py`, `app/models.py` y `requirements.txt` con versiones fijas.
 - [ ] Crear la base PostgreSQL en Supabase o Neon y el Web Service en Render. Variables de entorno: `DATABASE_URL`, `JWT_SECRET` y `CORS_ORIGINS`.
 - [ ] Esqueleto de `data_pipeline/` con `run.py` (`python -m data_pipeline.run`).
