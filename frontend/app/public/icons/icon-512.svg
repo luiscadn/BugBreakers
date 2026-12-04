@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Alerta Dengue">
+  <rect width="512" height="512" rx="108" fill="#0f766e" />
+  <path
+    d="M256 76L394 134V250C394 342 335 416 256 442C177 416 118 342 118 250V134L256 76Z"
+    fill="#ffffff"
+  />
+  <rect x="232" y="170" width="48" height="154" rx="12" fill="#0f766e" />
+  <rect x="179" y="223" width="154" height="48" rx="12" fill="#0f766e" />
+  <circle cx="362" cy="144" r="36" fill="#dc2626" stroke="#ffffff" stroke-width="10" />
+</svg>

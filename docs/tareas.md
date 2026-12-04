@@ -487,38 +487,38 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 ### 1. Contratos y base local
 
-- [ ] **Contrato 4** con José David: lote de `/v1/sync` por tipo de registro (`evaluacion_lugar`, `test_sintomas`, `reporte`) y respuesta con ids aceptados.
-- [ ] **Contrato 6** con Isabella: firmas de las funciones de Luis. Propuesta:
+- [x] **Contrato 4** con José David: lote de `/v1/sync` por tipo de registro (`evaluacion_lugar`, `test_sintomas`, `reporte`) y respuesta con ids aceptados → docs/contratos.md (contrato 4).
+- [ ] **Contrato 6** con Isabella: firmas de las funciones de Luis (en curso: borrador en docs/contratos.md, falta revisión de Isabella). Propuesta:
   - `guardarRegistro(registro)`, `pendientes() → number` y `enviarAhora()`.
   - `ubicacionActual() → {lat, lon, cod_divipola, celda_geo}`.
   - `paqueteMunicipio(cod)` y `borrarMisDatos()`.
-- [ ] Esquema Dexie (IndexedDB):
+- [x] Esquema Dexie (IndexedDB) → frontend/app/src/offline/db.ts, frontend/app/README.md:
   - `paquetes`: `cod`, `version`, `json`, `actualizado_en`.
-  - `evaluaciones`, `tests` y `reportes`: `id` UUID, `creado_en`, `estado_sync` (`local`, `pendiente` o `enviado`).
+  - `evaluaciones`, `tests` y `reportes`: `id` UUID, `creado_en`, `estado_sync` (`local`, `pendiente`, `enviado` o `error`).
 
 ### 2. PWA y datos locales
 
-- [ ] `vite-plugin-pwa` sobre el esqueleto de Juan José:
+- [ ] `vite-plugin-pwa` sobre el esqueleto de Juan José (en curso: manifest, íconos y pwaConfig.ts listos; falta integrar en vite.config.ts cuando llegue package.json):
   - Manifest (nombre, íconos, `display: standalone`).
   - Service worker con precache de la app, los JSON de reglas y precauciones, `municipios_coords.json`, los ONNX y **el WASM de onnxruntime-web**.
-- [ ] `guardarRegistro`:
+- [x] `guardarRegistro` → frontend/app/src/offline/storage.ts, frontend/app/README.md:
   - UUID aleatorio por registro (`crypto.randomUUID()`).
   - `estado_sync = 'pendiente'` si hay consentimiento, `'local'` si no. Lo `local` nunca se envía.
-- [ ] Ubicación:
+- [x] Ubicación → frontend/app/src/offline/geo.ts, frontend/app/README.md:
   - GPS (funciona sin datos móviles) → municipio más cercano con `municipios_coords.json`.
   - **Redondear a la celda de 1 km** (lat y lon con 2 decimales) antes de guardar.
-- [ ] Distancia a los centros con haversine, sin internet.
+- [x] Distancia a los centros con haversine, sin internet → frontend/app/src/offline/geo.ts, frontend/app/README.md
 
 ### 3. Sincronización y despliegue
 
-- [ ] Servicio de sync:
+- [x] Servicio de sync → frontend/app/src/offline/sync.ts, frontend/app/README.md:
   - Se dispara al abrir la app, con el evento `online` y con el botón "Enviar ahora".
   - Lotes de hasta 50 a `POST /v1/sync`; marca `'enviado'` lo aceptado.
   - Reintento con espera creciente (1, 2, 4… hasta 60 s).
   - **No usar Background Sync** (no existe en Safari de iPhone).
-- [ ] Descarga del paquete del municipio y del manifiesto de modelos al abrir con internet, si tiene más de 24 h. Aviso en pantalla si el paquete tiene más de 14 días.
-- [ ] `borrarMisDatos()`: vacía IndexedDB y la caché de datos del usuario.
-- [ ] **Desplegar en Render** como Static Site, con la regla de reescritura de rutas a `index.html`. HTTPS es obligatorio para el service worker y el GPS.
+- [x] Descarga del paquete del municipio y del manifiesto de modelos al abrir con internet, si tiene más de 24 h. Aviso en pantalla si el paquete tiene más de 14 días → frontend/app/src/offline/paquetes.ts, frontend/app/README.md
+- [x] `borrarMisDatos()`: vacía IndexedDB y la caché de datos del usuario → frontend/app/src/offline/storage.ts, frontend/app/README.md
+- [ ] **Desplegar en Render** como Static Site, con la regla de reescritura de rutas a `index.html`. HTTPS es obligatorio para el service worker y el GPS (pendiente: tras integrar esqueleto Vite).
 
 ### 4. Prueba real
 
