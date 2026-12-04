@@ -18,6 +18,7 @@ Las dos usan dos modelos de machine learning entrenados con datos públicos de C
 | [`docs/Proyecto Dengue · Documento de solución y plan de trabajo.md`](docs/) | Solución completa: funciones, modelos, API, offline, privacidad, mapa, repartición y rúbrica |
 | [`docs/guia-hackathon-rubrica.md`](docs/guia-hackathon-rubrica.md) | Guía oficial del reto y rúbrica |
 | [`AGENTS.md`](AGENTS.md) | Contexto completo del proyecto y catálogo de datos (para personas y agentes de IA) |
+| [`docs/tareas.md`](docs/tareas.md) | Tareas detalladas hora por hora de cada integrante |
 | [`docs/contratos.md`](docs/contratos.md) | Contratos entre equipos |
 
 ## Empezar

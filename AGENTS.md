@@ -110,7 +110,7 @@ docs/              documento de solución, guía del reto, contratos.md
 | Isabella Cuervo | Móvil | Motor de reglas OPS y de precauciones, modelos ONNX en el teléfono, textos obligatorios y Vitest | `frontend/app/src/logic/` |
 | Luis Cadena | Móvil | PWA offline, Dexie, sincronización, GPS y despliegue de la app | `frontend/app/src/offline/` |
 
-Los contratos entre equipos (variables de los modelos, paquete del municipio, endpoints, lote de sync, reglas y GeoJSON) van en `docs/contratos.md`. Un agente no debe cambiar un contrato sin avisar a quienes lo usan.
+**Tareas detalladas hora por hora de cada persona:** `docs/tareas.md`. Los contratos entre equipos (variables de los modelos, paquete del municipio, endpoints, lote de sync, reglas y GeoJSON) van en `docs/contratos.md`. Un agente no debe cambiar un contrato sin avisar a quienes lo usan.
 
 ## 7. Flujo de trabajo con Git
 
@@ -120,6 +120,7 @@ Los contratos entre equipos (variables de los modelos, paquete del municipio, en
 - Antes del pull request: `git pull origin develop`, correr las pruebas de la parte propia y abrir el PR **hacia `develop`**. Otra persona lo revisa.
 - Commits cortos con el formato `tipo: qué cambió` (`feat`, `fix`, `docs`, `test`, `chore`).
 - Nunca se suben `data/`, `.env`, credenciales ni modelos de más de 50 MB.
+- Sí se suben los derivados pequeños que necesita producción: GeoJSON simplificados en `frontend/*/public/geo/`, `municipios_coords.json`, catálogos JSON, ONNX menores de 5 MB en `ml/export/` y JSON de métricas.
 
 ## 8. Reglas para agentes de IA que trabajen en este repo
 
@@ -131,6 +132,7 @@ Los contratos entre equipos (variables de los modelos, paquete del municipio, en
 6. Ningún texto de la app puede decir que alguien tiene dengue. Revisar contra los mensajes obligatorios del documento de solución.
 7. Lógica nueva con su prueba mínima: pytest en `backend/` y `data_pipeline/`, Vitest en el frontend.
 8. No inventar cifras de métricas: los valores salen de los notebooks de Carol.
+9. Al terminar una tarea de `docs/tareas.md`, marcar su casilla (`- [ ]` → `- [x]`) en el mismo commit o PR, solo en la sección de la persona dueña. Ver "Cómo marcar el avance" en ese archivo.
 
 ---
 

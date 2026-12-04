@@ -374,6 +374,8 @@ Los datos de salud son sensibles según la Ley 1581 de 2012, así que la app no 
 
 Cada persona es dueña de una carpeta del repositorio, de una rama de trabajo y de un entregable con hora. Las piezas se conectan por los contratos de la sección siguiente.
 
+**El plan hora por hora de cada persona** (tareas por bloque, entregas, dependencias y criterio de "listo") está en [`docs/tareas.md`](tareas.md). Esta sección resume el rol de cada quien.
+
 | Equipo | Persona | Rol | Carpeta | Entrega principal |
 | --- | --- | --- | --- | --- |
 | Machine learning | **Carol Mosquera** | Modelos A y B (Colab) | `ml/` | ONNX + JSON + métricas de los dos modelos |
@@ -563,6 +565,7 @@ repo/
 - **Cuando una funcionalidad está lista:** actualizar la rama con `develop` (`git pull origin develop`), correr las pruebas de su parte y abrir un pull request hacia `develop`. Otra persona del equipo lo revisa rápido y se hace el merge.
 - **Ramas cortas:** hacer merge varias veces durante la noche, no una sola rama gigante al final. Cada persona toca sobre todo su carpeta, para que casi no haya conflictos.
 - **Nunca se suben:** `data/`, `.env`, credenciales ni archivos de modelos de más de 50 MB.
+- **Sí se suben los derivados pequeños que la app o el panel necesitan en producción:** GeoJSON simplificados, `municipios_coords.json`, catálogos JSON, ONNX menores de 5 MB y JSON de métricas.
 - **Mensajes de commit:** formato corto `tipo: qué cambió`, por ejemplo `feat: cuestionario de síntomas` o `fix: zfill en códigos DIVIPOLA`.
 
 ## Cronograma y contratos entre equipos
