@@ -17,6 +17,7 @@ import argparse
 import io
 import json
 import os
+import shutil
 import sys
 import time
 import zipfile
@@ -142,10 +143,13 @@ def oni(out: Path) -> pd.DataFrame:
     return pd.read_csv(io.StringIO(txt), sep=r"\s+")
 
 
-def clima_nasa_power(out: Path, max_municipios: int | None = None, desde: str = "20070101") -> pd.DataFrame:
+def clima_nasa_power(out: Path, max_municipios: int | None = None, desde: str = "20070101",
+                     force: bool = False) -> pd.DataFrame:
     """Lluvia, temperatura y humedad diarias por centroide de municipio (NASA POWER, MERRA-2 0.5°).
 
-    Cachea un CSV por municipio en data/raw/clima_nasa_power/ para poder reanudar.
+    Reutiliza los municipios que ya están en el CSV combinado y solo baja los que faltan.
+    Mientras descarga, cachea un CSV por municipio en data/raw/clima_nasa_power/ para poder
+    reanudar; main() borra esa caché cuando todo salió bien (evita duplicar ~255 MB).
     shortcut: resolución 0.5° (~55 km) sesga la temperatura en zonas de montaña; usar Open-Meteo para validar.
     """
     div_path = RAW / "divipola.csv"
@@ -154,6 +158,10 @@ def clima_nasa_power(out: Path, max_municipios: int | None = None, desde: str = 
     muns = pd.read_csv(div_path, dtype={"cod_mpio": str}).dropna(subset=["latitud", "longitud"])
     if max_municipios:
         muns = muns.head(max_municipios)
+    previo = pd.DataFrame()
+    if out.exists() and not force:
+        previo = pd.read_csv(out, dtype={"cod_mpio": str})
+        muns = muns[~muns["cod_mpio"].isin(set(previo["cod_mpio"]))]
     cache = RAW / "clima_nasa_power"
     cache.mkdir(parents=True, exist_ok=True)
     hasta = (pd.Timestamp.today() - pd.Timedelta(days=7)).strftime("%Y%m%d")
@@ -184,7 +192,9 @@ def clima_nasa_power(out: Path, max_municipios: int | None = None, desde: str = 
     print()
     if fails:
         print(f"    ! {len(fails)} municipios fallaron (vuelva a correr para reintentar): {fails[:3]}")
-    return pd.concat((pd.read_csv(f, dtype={"cod_mpio": str}) for f in files), ignore_index=True)
+    df = pd.concat([previo, *(pd.read_csv(f, dtype={"cod_mpio": str}) for f in files)], ignore_index=True)
+    df.attrs["fails"] = len(fails)
+    return df
 
 
 DANE_GIS = "https://portalgis.dane.gov.co/mparcgis/rest/services"
@@ -285,8 +295,13 @@ def main() -> int:
         print(f"> {name}")
         try:
             fn = SOURCES[name][0]
-            df = fn(path, args.max_municipios) if name == "clima_nasa_power" else fn(path)
+            if name == "clima_nasa_power":
+                df = fn(path, args.max_municipios, force=args.force)
+            else:
+                df = fn(path)
             save(name, df, path)
+            if name == "clima_nasa_power" and not df.attrs.get("fails"):
+                shutil.rmtree(RAW / "clima_nasa_power", ignore_errors=True)  # ya está todo en el CSV combinado
         except Exception as e:  # una fuente caída no debe impedir descargar las demás
             errors.append(name)
             print(f"  ! {name} falló: {e}")
