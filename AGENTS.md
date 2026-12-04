@@ -154,7 +154,8 @@ python scripts/download_data.py --force               # volver a descargar todo
 ```
 
 - Escribe en `data/raw/`, que está en `.gitignore`. Si un archivo ya existe, lo omite; `--force` lo repite.
-- El clima se guarda en caché por municipio (`data/raw/clima_nasa_power/<cod_mpio>.csv`). Si la descarga se corta, se vuelve a correr y sigue donde iba.
+- Clima: mientras descarga, guarda una caché por municipio (`data/raw/clima_nasa_power/<cod_mpio>.csv`). Si se corta, se vuelve a correr y sigue donde iba. Al terminar sin fallas, borra la caché y deja solo `clima_nasa_power.csv`. Las corridas siguientes solo bajan los municipios que falten.
+- **Tamaño total con la descarga completa: unos 335 MB** (clima unos 255 MB, el resto unos 77 MB).
 - Si una fuente falla, las demás siguen, y al final el script dice qué repetir con `--only`.
 - El script valida que cada fuente traiga las columnas esperadas. Si una fuente cambia, falla con un mensaje claro.
 - **Paso manual (una sola vez):** población municipal del DANE. Ver B2.
