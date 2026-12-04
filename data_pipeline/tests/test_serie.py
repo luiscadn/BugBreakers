@@ -30,4 +30,6 @@ def test_serie_completa():
     assert not d.duplicated(["cod_mpio", "anio", "semana"]).any()
     assert d["cod_mpio"].nunique() == 1122 and d["cod_mpio"].str.len().eq(5).all()
     assert d.groupby("anio")["casos"].sum()[2024] > 300_000
-    assert d.loc[d["anio"] < 2012, "brote"].isna().all()
+    # t+2..t+4 de las semanas 51-52 de 2011 ya caen en 2012, que tiene canal
+    assert d.loc[d["anio"] < 2011, "brote"].isna().all()
+    assert d.loc[d["anio"].between(2012, 2023), "brote"].notna().all()
