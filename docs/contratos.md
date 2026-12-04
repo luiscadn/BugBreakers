@@ -102,7 +102,7 @@ Swagger (`/docs`) es la fuente definitiva una vez desplegado. Base: `https://<ap
 | `GET /v1/municipios` | — | `[{"cod_divipola": "76001", "nombre": "CALI", "departamento": "VALLE DEL CAUCA", "lat": 3.43, "lon": -76.52}]` (1.122 elementos; también está como archivo estático `municipios_coords.json`, contrato 7) |
 | `GET /v1/municipios/{cod}/paquete` | `cod` de 5 dígitos | Paquete del contrato 2. `404` si el código no existe |
 | `GET /v1/modelos/manifiesto` | — | `{"riesgo": {"version": "1.0.0", "onnx": "/static/modelos/modelo_riesgo.onnx", "meta": "/static/modelos/modelo_riesgo.json"}, "sintomas": {...}, "reglas": {"version": "ops-2026.1", "url": "..."}}` |
-| `GET /v1/clima/{cod}/reciente` | `cod` | `{"cod_divipola": "76001", "hasta": "2026-12-03", "lluvia_2s": 41.2, "lluvia_4s": 95.0, "temp_2s": 24.6, "humedad_2s": 81.0, "percentiles": {"lluvia_2s": 64, "lluvia_4s": 70, "temp_2s": 58, "humedad_2s": 61}, "fuente": "open-meteo"}` (caché de 24 h) |
+| `GET /v1/clima/{cod}/reciente` | `cod` | `{"cod_divipola": "76001", "hasta": "2026-12-03", "lluvia_2s": 41.2, "lluvia_4s": 95.0, "temp_2s": 24.6, "humedad_2s": 81.0, "percentiles": {"lluvia_2s": 64, "lluvia_4s": 70, "temp_2s": 58, "humedad_2s": 61}, "fuente": "nasa-power"}` (caché de 24 h; `hasta` es el último día con dato, unos 3 días atrás) |
 | `POST /v1/riesgo/evaluar` | `{"cod_divipola": "76001", "respuestas": {...cuestionario del lugar...}, "usar_clima_real": true}` | `{"probabilidad": 0.41, "nivel": "medio", "frecuencia": "4 de cada 10", "factores": [...], "ajustes_reglas": ["entorno_3_factores"], "version_modelo": "1.0.0"}` |
 | `POST /v1/sintomas/evaluar` | `{"cod_divipola": "76001", "alarma": {"dolor_abdominal_intenso": "no", "vomito_persistente": "no", "sangrado": "no", "somnolencia": "no", "mareo_al_pararse": "no_se", "dificultad_respirar": "no"}, "variables": {"fiebre": 1, "cefalea": 1, "dolrretroo": null, "malgias": 1, "artralgia": 0, "erupcionr": 0, "diarrea": 0, "dias_enfermedad": 2, "edad": 34, "sexo_f": 1}, "embarazo": false}`. `null` = "no sé" | `{"nivel": "urgencias" \| "consulta_hoy" \| "consulta_vigila", "recomienda_prueba": true, "probabilidad": 0.27 \| null, "ajuste_regla": "embarazo" \| "menor_1" \| "mayor_65" \| null, "mensajes": ["..."], "version_modelo": "1.0.0", "version_reglas": "ops-2026.1"}`. Con signo de alarma (o "no sé" en uno), `nivel` = `urgencias` y `probabilidad` = `null`: no se consulta el modelo |
 | `GET /v1/centros?lat=&lon=&radio_km=10` | Coordenadas y radio (máximo 50 km) | `[{"id": "...", "nombre": "...", "direccion": "...", "telefono": "...", "lat": 3.45, "lon": -76.53, "distancia_km": 1.8, "tiene_urgencias": true}]`, ordenado por distancia |
@@ -114,14 +114,15 @@ Errores: `{"detalle": "texto"}` con `400`, `401`, `403`, `404`, `413`, `422` (va
 Notas de la implementación (4-dic, 21:00):
 - `GET /v1/auth/yo` con el token devuelve `usuario_id`, `rol` y `municipios`. Login limitado a 10 por minuto por IP.
 - `GET /v1/centros`: los centros con coordenadas se filtran por radio; los del REPS sin coordenadas se agregan para el municipio más cercano al punto, con `distancia_km` = `null`.
-- `POST /v1/riesgo/evaluar` con `usar_clima_real`: solo la lluvia real (Open-Meteo) reemplaza la respuesta; la temperatura sale de las respuestas, porque la de Open-Meteo no es comparable con los percentiles de NASA POWER.
+- Clima reciente de **NASA POWER**, la misma fuente de los percentiles del paquete. Open-Meteo se descartó para esto: en la validación de 2023 dio entre 1,4 y 2,5 veces más lluvia y unos 5 °C más en Cali, así que siempre caía en percentiles altos (`reporte_calidad.md`, "Validaciones").
+- `POST /v1/riesgo/evaluar` con `usar_clima_real`: los percentiles reales de lluvia, temperatura y humedad reemplazan las respuestas del cuestionario.
 - Mientras no estén los ONNX en `ml/export/`, los modelos son falsos (0,5) y `version_modelo` = `"falso"`.
 
 ### Administración · José David (implementado)
 
 | Método y ruta | Entrada | Salida |
 | --- | --- | --- |
-| `POST /v1/admin/predicciones/recalcular` | Token de rol `admin` | `202` `{"estado": "en_curso"}`. Corre en segundo plano unos 2-3 minutos: predice la semana epidemiológica actual para los 1.122 municipios con lluvia real de Open-Meteo, guarda en la tabla `prediccion_riesgo` y llena `prediccion_vigente` de cada paquete |
+| `POST /v1/admin/predicciones/recalcular` | Token de rol `admin` | `202` `{"estado": "en_curso"}`. Corre en segundo plano, menos de 1 minuto: predice la semana epidemiológica actual para los 1.122 municipios con clima reciente de NASA POWER (12 peticiones regionales), guarda en la tabla `prediccion_riesgo` y llena `prediccion_vigente` de cada paquete |
 | `GET /v1/admin/predicciones/estado` | Token de rol `admin` | `{"estado": "sin_correr" \| "en_curso" \| "listo" \| "error", "anio": 2026, "semana_epi": 48, "municipios": 1122, "con_clima_real": 1122, "version_modelo": "falso"}` |
 
 Para el mapa (María Juliana): leer `prediccion_riesgo` filtrando el `anio` y la `semana_epi` más recientes. Columnas: `cod_divipola`, `probabilidad`, `nivel` (`bajo`, `medio`, `alto`), `factores`, `version_modelo` y `emitida_en`.

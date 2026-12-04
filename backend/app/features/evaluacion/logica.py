@@ -71,10 +71,8 @@ def variables_lugar(paquete: dict, respuestas: dict, clima_pct: dict | None, sem
          "oni_anom": (paquete.get("oni") or {}).get("valor")}
     lp = LLUVIA_PCT.get(respuestas.get("lluvia_2s"))
     v |= {"lluvia_2s_pct": lp, "lluvia_4s_pct": lp, "temp_2s_pct": CALOR_PCT.get(respuestas.get("calor"))}
-    if clima_pct:
-        # Solo la lluvia real: la temperatura de Open-Meteo no es comparable con los percentiles de NASA POWER
-        # (en Tuluá 24,5 °C frente a p75 = 19,1 °C), así que la de las respuestas manda.
-        v |= {f"{k}_pct": clima_pct[k] for k in ("lluvia_2s", "lluvia_4s") if k in clima_pct}
+    if clima_pct:  # clima real de NASA POWER, la misma fuente de los percentiles: reemplaza a las respuestas
+        v |= {f"{k}_pct": x for k, x in clima_pct.items()}
     v |= {k: (1.0 if respuestas[k] else 0.0) for k in ENTORNO if k in respuestas}
     return v
 
