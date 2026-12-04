@@ -1,14 +1,35 @@
-// Clasificación en 3 niveles más "sin datos". El color nunca va solo: siempre con su texto.
+// Niveles del mapa: 3 de riesgo más "sin datos". El color nunca va solo: siempre con su texto.
 export type Nivel = 'bajo' | 'medio' | 'alto' | 'sin_datos'
 
+export const ID_TRAMA_SIN_DATOS = 'trama-sin-datos'
+
 export const NIVELES: Record<Nivel, { texto: string; color: string }> = {
-  bajo: { texto: 'Bajo', color: '#fee08b' },
-  medio: { texto: 'Medio', color: '#f98e52' },
-  alto: { texto: 'Alto', color: '#b2182b' },
-  sin_datos: { texto: 'Sin casos notificados', color: '#cbd2d9' },
+  bajo: { texto: 'Bajo', color: '#A8D5BA' },
+  medio: { texto: 'Moderado', color: '#F4D35E' },
+  alto: { texto: 'Alto', color: '#D95335' },
+  sin_datos: { texto: 'Sin datos', color: '#D5DBDE' },
 }
 
-/** Cortes por terciles de las zonas con al menos un caso. */
+export const ORDEN_NIVELES: Nivel[] = ['bajo', 'medio', 'alto', 'sin_datos']
+
+/** Relleno del polígono: "sin datos" lleva además una trama de líneas, para no depender del color. */
+export const rellenoDe = (nivel: Nivel): string =>
+  nivel === 'sin_datos' ? `url(#${ID_TRAMA_SIN_DATOS})` : NIVELES[nivel].color
+
+/**
+ * Nivel a partir de la probabilidad del Modelo A (propuesta inicial del documento de solución:
+ * bajo < 0,20 ≤ medio < 0,50 ≤ alto). Los cortes definitivos vendrán en el JSON del modelo.
+ */
+export function nivelPorProbabilidad(probabilidad: number | null | undefined): Nivel {
+  if (probabilidad == null || !Number.isFinite(probabilidad) || probabilidad < 0 || probabilidad > 1) {
+    return 'sin_datos'
+  }
+  if (probabilidad < 0.2) return 'bajo'
+  if (probabilidad < 0.5) return 'medio'
+  return 'alto'
+}
+
+/** Provisional, mientras se pintan casos y no probabilidades: terciles de las zonas con casos. */
 export function cortesTerciles(valores: number[]): [number, number] {
   const orden = valores.filter((v) => v > 0).sort((a, b) => a - b)
   if (orden.length === 0) return [0, 0]
