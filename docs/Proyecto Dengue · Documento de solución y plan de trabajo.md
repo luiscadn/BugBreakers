@@ -7,7 +7,7 @@
 Vamos a construir **Alerta Dengue** (nombre de trabajo): una app móvil que funciona sin internet para el público general y un panel web con API para entidades de salud. Las dos usan dos modelos de machine learning entrenados en Colab con datos públicos de Colombia.
 
 - **Modelo A · Riesgo de brote:** con la descripción del lugar (ubicación, entorno, clima, temporada y antecedentes) estima qué tan probable es un brote en esa zona en las próximas 2 a 4 semanas, y la app recomienda precauciones según las condiciones descritas.
-- **Modelo B · Síntomas:** con un cuestionario de síntomas estima qué tan compatibles son con dengue y **recomienda hacerse la prueba** en un centro de salud. Unas reglas clínicas de la OPS van primero: ante un signo de alarma, la app manda a urgencias sin consultar el modelo.
+- **Modelo B · Síntomas:** las reglas clínicas de la OPS van primero: ante un signo de alarma, la app manda a urgencias sin consultar el modelo, y con fiebre + 2 síntomas típicos **recomienda hacerse la prueba**. Si no hay signos de alarma, el modelo estima la probabilidad de que el caso se complique y define la **prioridad de consulta** (hoy, o consultar y vigilar).
 - **Sistema de triage territorial:** los reportes ciudadanos y los resultados anónimos de los cuestionarios se sincronizan con una base de datos. Las entidades los consultan en el panel para decidir dónde intervenir primero.
 - **Mapa de riesgo de Colombia:** el riesgo del Modelo A se pinta por departamento y municipio en todo el país. En las ciudades con comunas o localidades se agregan capas de vulnerabilidad y población expuesta (sección "Mapa de riesgo").
 
@@ -34,7 +34,7 @@ El producto tiene 6 funciones en la app ciudadana y 5 en el panel de entidades; 
 | F1 | Cuestionario del lugar | 8 a 10 preguntas: municipio (o GPS), zona urbana o rural, entorno (agua almacenada, cortes de agua, llantas, basura, recipientes, vegetación), lluvia de las últimas 2 semanas, calor percibido y si se sabe de casos cerca | Sí |
 | F2 | Riesgo de brote | Probabilidad del **Modelo A** mostrada como semáforo (bajo, medio, alto) y en frecuencias ("3 de cada 10 semanas parecidas terminaron en brote"), con los 3 factores que más pesaron | Sí, con el último dato descargado y su fecha |
 | F3 | Precauciones a la medida | Lista de 5 a 8 acciones elegidas por un motor de reglas según el nivel de riesgo y lo que se respondió. Ejemplo: si hay cortes de agua, "lava y tapa el tanque", no "vacíalo" | Sí |
-| F4 | Cuestionario de síntomas | Primero los signos de alarma (reglas OPS); si no hay ninguno, el **Modelo B** estima qué tan compatibles son los síntomas con dengue y la app dice si se recomienda hacerse la prueba | Sí |
+| F4 | Cuestionario de síntomas | Primero los signos de alarma (reglas OPS); luego la regla de recomendación de prueba; si no hay signos de alarma, el **Modelo B** estima el riesgo de complicarse y da la prioridad de consulta | Sí |
 | F5 | Centros de salud cercanos | Lista ordenada por distancia a la ubicación del usuario, con dirección y teléfono; mapa cuando hay internet. Incluye un mapa del riesgo del departamento del usuario, con su municipio resaltado | Lista sí; mapas no |
 | F6 | Reportar en mi zona | Reporte anónimo de: casos de dengue que se conocen, criadero o foco, o fumigación pendiente; con zona aproximada y fecha | Queda en cola y se envía al volver la conexión |
 
@@ -119,7 +119,7 @@ Todas las fuentes se consumen por API y se descargan con `python scripts/downloa
 | **REPS** (MinSalud, `c36g-9fc2`) | Sedes de prestadores por municipio, sin coordenadas. El script quita cédulas, correos y teléfonos | App |
 | **Mapas del DANE** (MGN 2025, comunas y localidades, grilla de 1 km) | Polígonos para el mapa de riesgo | Mapa |
 
-**Primera tarea del Modelo B: resuelta en parte.** Las bases colombianas que se pueden descargar por API (Bucaramanga, Tuluá, Casanare) solo traen **casos notificados**: no hay "descartados". Su `clasfinal` distingue la gravedad (sin signos de alarma, con signos de alarma, grave), no dengue frente a otra enfermedad. La base de Cali no se pudo revisar porque su portal respondió 502. Hay dos caminos, y el equipo debe elegir uno antes de las 18:00:
+**Primera tarea del Modelo B: resuelta en parte.** Las bases colombianas que se pueden descargar por API (Bucaramanga, Tuluá, Casanare) solo traen **casos notificados**: no hay "descartados". Su `clasfinal` distingue la gravedad (sin signos de alarma, con signos de alarma, grave), no dengue frente a otra enfermedad. La base de Cali no se pudo revisar porque su portal respondió 502. Había dos caminos; **se eligió el 2** (ver "Modelo B"):
 
 1. **Mantener "¿me hago la prueba?"** con la etiqueta negativa de Bangladesh o Ecuador, y declarar que es de otro país.
 2. **Cambiar la pregunta a "¿mis síntomas indican riesgo de complicarse?"** (con signos de alarma o grave, frente a sin signos), entrenando con Bucaramanga y validando con Tuluá. Todo con datos de Colombia y validación externa entre ciudades. Hay que excluir las variables que se conocen después de la consulta (`pac_hos_`, `conducta`, plaquetas) para no meter fuga de información.
@@ -174,39 +174,56 @@ El **paquete del municipio** es un JSON pequeño con las variables fijas y la ta
 
 **Explicación para el usuario:** los 3 factores mostrados son las variables cuyo valor más se aleja de lo normal del municipio, ponderadas por la importancia global del modelo (importancia por permutación). Es fácil de calcular en el teléfono y se aclara que son asociaciones, no causas.
 
-### Modelo B · Compatibilidad de los síntomas con dengue
+### Modelo B · Prioridad de consulta (riesgo de complicarse)
 
-**Pregunta:** con estos síntomas, ¿qué tan recomendable es hacerse la prueba de dengue?
+**Decisión tomada (4-dic):** camino 2 de "Datos públicos". Los datos públicos solo traen casos de dengue, sin personas sin dengue, así que el modelo **no estima si alguien tiene dengue**. Para quien no tiene signos de alarma, estima la probabilidad de que su caso evolucione a **dengue con signos de alarma o grave** (`clasfinal` 2 o 3 frente a 1). Se entrena con Bucaramanga y se valida con Tuluá.
 
 **Orden en la app:**
 
-1. **Reglas OPS primero** (sin modelo): ante cualquier signo de alarma (dolor abdominal intenso, vómito persistente, sangrado, somnolencia o irritabilidad, mareo al ponerse de pie, dificultad para respirar), el resultado es "ve a urgencias ya" y no se consulta el modelo. Un "no sé" en un signo de alarma cuenta como sí.
-2. Si no hay signos de alarma, el **Modelo B** da una probabilidad.
-3. La probabilidad se traduce en una recomendación. Si la zona tiene riesgo alto, el resultado sube un escalón:
+1. **Signos de alarma (reglas OPS, sin modelo):** dolor abdominal intenso, vómito persistente, sangrado de encías o nariz, somnolencia o irritabilidad, mareo al ponerse de pie, dificultad para respirar. Si hay uno, o la respuesta es "no sé", el resultado es **"Ve a urgencias ahora"** y no se consulta el modelo.
+2. **Recomendación de prueba (regla OPS):** fiebre + al menos 2 síntomas típicos (dolor de cabeza o detrás de los ojos, dolor muscular o de articulaciones, manchas en la piel) → la app recomienda hacerse la prueba de dengue en un centro de salud.
+3. **Modelo B (prioridad):** si no hubo signos de alarma, se ejecuta `modelo_sintomas.onnx`. Si la probabilidad es ≥ `umbrales.prioridad_hoy` del JSON, el resultado es "consulta hoy"; si no, "consulta y vigila los signos de alarma".
+4. **Reglas que suben el resultado a "consulta hoy"** aunque el modelo dé un valor bajo: embarazo, menor de 1 año o mayor de 65.
 
-| Nivel | Mensaje |
-| --- | --- |
-| Urgente (regla) | "Ve a urgencias ahora" + centros y línea 123 |
-| Alta | "Te recomendamos hacerte la prueba de dengue hoy en un centro de salud" |
-| Media | "Consulta en las próximas 24 horas y pide la prueba si la fiebre continúa" |
-| Baja | "Tus respuestas son poco compatibles con dengue. Vigila; si aparece un signo de alarma, consulta" |
+| Nivel | Cuándo | Mensaje |
+| --- | --- | --- |
+| `urgencias` | Signo de alarma o "no sé" en uno (regla) | "Ve a urgencias ahora" + centros y línea 123 |
+| `consulta_hoy` | Probabilidad ≥ `umbrales.prioridad_hoy`, o embarazo, menor de 1 año o mayor de 65 | "Consulta hoy en un centro de salud" |
+| `consulta_vigila` | El resto | "Consulta y vigila los signos de alarma; si aparece uno, ve a urgencias" |
 
-Todos los mensajes dicen que **no es un diagnóstico** y recuerdan no tomar ibuprofeno, naproxeno ni aspirina.
+La recomendación de prueba (paso 2) se muestra junto al nivel cuando aplica. Ningún texto dice "tienes dengue". Todo resultado aclara que **no es un diagnóstico** y recuerda no tomar ibuprofeno, naproxeno ni aspirina.
 
-**Variables:** solo las que una persona puede responder sin examen: `fiebre`, `dias_fiebre`, `cefalea`, `dolor_retroocular`, `mialgias`, `artralgias`, `erupcion`, `nauseas_vomito`, `dolor_abdominal_leve`, `sangrado_leve`, `edad`. Plaquetas y leucocitos se dejan fuera aunque estén en las bases, porque el usuario no los tiene. Hay que mapear los nombres de columnas de cada base a este esquema común.
+**Variables (10), en el orden del campo `variables` de `modelo_sintomas.json`:**
 
-**Partición:** temporal si la base tiene fechas (Bucaramanga y Tuluá tienen `fec_not`), estratificada 70 / 15 / 15 si no. Hiperparámetros con validación cruzada de 5 pliegues en entrenamiento. Si hay dos fuentes con etiqueta, se entrena con una y se prueba con la otra (validación externa).
+| Pregunta en la app | Variable | Valor |
+| --- | --- | --- |
+| ¿Tienes o tuviste fiebre? | `fiebre` | 1 sí · 0 no |
+| ¿Dolor de cabeza? | `cefalea` | 1 / 0 |
+| ¿Dolor detrás de los ojos? | `dolrretroo` | 1 / 0 |
+| ¿Dolor en los músculos? | `malgias` | 1 / 0 |
+| ¿Dolor en las articulaciones? | `artralgia` | 1 / 0 |
+| ¿Manchas o puntos rojos en la piel? | `erupcionr` | 1 / 0 |
+| ¿Diarrea? | `diarrea` | 1 / 0 |
+| ¿Hace cuántos días empezaron los síntomas? | `dias_enfermedad` | 0 a 30 |
+| Edad | `edad` | años (6 meses = 0.5) |
+| Sexo | `sexo_f` | 1 mujer · 0 hombre |
+
+- Vómito, dolor abdominal y sangrado **no entran al modelo**: solo se usan en el paso 1.
+- Un "no sé" en estas 10 preguntas se envía como `NaN` (el modelo lo rellena). En los signos de alarma, en cambio, "no sé" cuenta como sí.
+- El vector va en `float32`, forma `[1, 10]`, al input cuyo nombre está en `entrada_onnx` del JSON. La salida es un arreglo de probabilidades; se usa la columna 1.
+- Prueba de paridad contra `casos_prueba_sintomas.json`: diferencia menor a 0,0001.
+- Se excluyen las variables que se conocen después de la consulta (`pac_hos_`, `conducta`, `con_fin_`, plaquetas, hematocrito) para no meter fuga de información.
 
 **Alternativas a comparar:**
 
-1. **Definición de caso OPS:** fiebre + al menos 2 síntomas típicos. Es el cuestionario estático de hoy.
+1. **Regla OPS sola** (fiebre + 2 síntomas típicos): la referencia de hoy.
 2. **Regresión logística** calibrada: interpretable, recomendada si empata.
 3. **Random Forest.**
 4. **SVM RBF** calibrada.
 
-**Métricas:** **sensibilidad** (recall de dengue, la prioritaria: un falso negativo deja a alguien sin prueba), especificidad, valor predictivo negativo, ROC-AUC y Brier. Umbral elegido en validación para sensibilidad ≥ 0,90.
+**Métricas:** **sensibilidad** para los casos que se complican (un falso negativo deja sin consulta prioritaria a quien la necesitaba), especificidad, ROC-AUC y Brier, en validación externa Bucaramanga → Tuluá. El umbral `prioridad_hoy` se elige en validación.
 
-**Expectativa honesta:** los síntomas de dengue se parecen a los de otras virosis (chikungunya, zika, gripa), así que la discriminación con síntomas solos suele ser moderada. Por eso el resultado es una recomendación de prueba, nunca un diagnóstico.
+**Expectativa honesta:** con síntomas solos, anticipar la complicación es difícil, y Tuluá no tiene casos graves (`3`). Por eso el resultado es una prioridad de consulta, nunca un diagnóstico.
 
 ### Exportación y uso de los modelos en la app y la API
 
@@ -412,8 +429,8 @@ repo/
 **Objetivo:** entrenar, comparar y exportar el Modelo A (brote) y el Modelo B (síntomas).
 
 - **Primeros 30 min:** publicar en `docs/contratos.md` la lista final de variables de cada modelo, con nombre, tipo, unidad y orden. Es lo que la app (Isabella) y la API (José David) necesitan para avanzar.
-- **Modelo B primero** (sus datos ya están en `data/raw/casos_*.csv`): decidir con el equipo, antes de las 18:00, entre los dos caminos de la sección "Datos públicos". Luego unificar `clasfinal`, armonizar columnas, entrenar las 4 alternativas y exportar una **versión 0** a las 20:00, aunque no sea la mejor.
-- **Modelo A** con `municipio_semana.csv` de José David (20:00): etiqueta de brote, partición temporal (entrenar 2012–2021, umbral en 2022, test 2023–2024) y 5 alternativas. Mientras llega, se puede empezar con `sivigila_2022_2024.csv` y `opendengue_colombia.csv` de `data/raw/`.
+- **Modelo B primero** (sus datos ya están en `data/raw/casos_*.csv`): camino 2, prioridad de consulta (ver "Modelo B"). Unificar `clasfinal`, armonizar columnas, entrenar las 4 alternativas y exportar una **versión 0** a las 20:00, aunque no sea la mejor.
+- **Modelo A** con `municipio_semana.csv` de José David: etiqueta de brote, partición temporal (entrenar 2012–2021, umbral en 2022, test 2023–2024) y 5 alternativas. Mientras llega, se puede empezar con `sivigila_2022_2024.csv` y `opendengue_colombia.csv` de `data/raw/`.
 - **Exportar** cada modelo como ONNX (`zipmap=False`), JSON de metadatos y `casos_prueba_*.json`, en `ml/export/`. Verificar con `onnxruntime` en Colab que el ONNX da lo mismo que scikit-learn.
 - **Para la presentación (a María Juliana):** tabla de métricas por alternativa, gráfica de semanas de anticipación frente al canal endémico, curva de calibración y tabla de "dónde falla cada una".
 
@@ -441,10 +458,10 @@ repo/
 - Generar `paquete_{cod}.json` por municipio: variables fijas, percentiles de lluvia y temperatura por mes y centros.
 - **GeoJSON del mapa:** `departamentos`, `municipios` y `comunas` a partir de `data/raw/geo/`, solo con código y nombre, para María Juliana y Juan José.
 - `reporte_calidad.md`: nulos, duplicados, códigos inválidos, semanas faltantes, municipios que no cruzan por nombre, los dos códigos que cambiaron (27086 y 94663) y la mezcla de códigos en `clasfinal`. Para cada caso, la decisión tomada y cuántas filas afecta. Comparar los totales anuales con los del INS: 2022–2024 ya cuadran exactos.
-- **Entrega a Carol a las 20:00:** `municipio_semana.csv` con casos y clima.
+- **Entrega a Carol:** `municipio_semana.csv` con casos y clima.
 
 **API núcleo:**
-- **A las 19:00:** API mínima desplegada en Render con `/v1/salud` y Swagger, conectada a PostgreSQL (Supabase o Neon). Desplegar temprano evita sorpresas a las 3 a.m.
+- **Primero:** API mínima desplegada en Render con `/v1/salud` y Swagger, conectada a PostgreSQL (Supabase o Neon). Desplegar temprano evita sorpresas a las 3 a.m.
 - Tablas con SQLAlchemy y script de carga de municipios, paquetes, centros y precauciones desde el pipeline.
 - Endpoints públicos de la app: `/v1/municipios`, `/paquete`, `/modelos/manifiesto`, `/clima/{cod}/reciente`, `/centros` y `/v1/sync` idempotente.
 - Cargar los ONNX con `onnxruntime` y exponer `/riesgo/evaluar` y `/sintomas/evaluar`. Hasta que lleguen los modelos reales, usar un modelo falso que devuelva 0,5.
@@ -477,7 +494,7 @@ repo/
 - Mientras llegan las predicciones reales, pintar el mapa con los casos de 2024 de `data/raw/sivigila_2022_2024.csv` y los GeoJSON de `data/raw/geo/`, que ya están disponibles.
 - Datos de demostración rotulados como simulados (reportes y tests ficticios) para que el panel no esté vacío.
 - Desplegar el panel en Render como Static Site, con un usuario de demostración para el jurado.
-- **Prueba de punta a punta** (desde las 7:00 del sábado): la prueba en modo avión de la sección offline, con una persona que no participó en el desarrollo. Anotar fallas y repartirlas.
+- **Prueba de punta a punta** (el sábado en la mañana): la prueba en modo avión de la sección offline, con una persona que no participó en el desarrollo. Anotar fallas y repartirlas.
 - **README:** qué hace, para quién, arquitectura, cómo ejecutar cada parte, enlaces desplegados, cómo reproducir los datos y los modelos, limitaciones.
 - **Presentación de 6 minutos** y un video de respaldo de la demo por si falla el wifi. Ensayo cronometrado con alguien externo. Todos aportan su parte; María Juliana integra.
 
@@ -515,7 +532,7 @@ repo/
 **Objetivo:** que toda decisión de la app sea correcta, segura y probada, con o sin internet.
 
 - **Motor de reglas** en TypeScript (`frontend/app/src/logic/`):
-  - Reglas OPS de signos de alarma, que van primero: todo signo de alarma da "urgente", y un "no sé" cuenta como sí.
+  - Reglas OPS de signos de alarma, que van primero: todo signo de alarma da "urgencias", y un "no sé" cuenta como sí. Luego la regla de prueba (fiebre + 2 síntomas típicos) y las reglas de embarazo, menor de 1 año y mayor de 65, que suben a "consulta hoy".
   - Selección de precauciones según nivel, respuestas y contraindicaciones del catálogo JSON.
 - **Modelos en el teléfono:** armar el vector en el orden del JSON del modelo, ejecutar con `onnxruntime-web` y traducir la probabilidad a nivel con los umbrales del JSON.
 - Conversión de respuestas del cuestionario a variables del Modelo A, con los percentiles del paquete del municipio, y explicación de los 3 factores.
@@ -549,7 +566,7 @@ repo/
 ## Flujo de trabajo con Git
 
 - **Ramas fijas:**
-  - `main`: lo que se entrega y se presenta. Solo recibe merges desde `develop`, con el producto probado. El último merge es antes de las 9:30 del sábado.
+  - `main`: lo que se entrega y se presenta. Solo recibe merges desde `develop`, con el producto probado. El último merge es antes de la entrega.
   - `develop`: integración. Todo el trabajo llega aquí.
 - **Ramas de trabajo:** cada persona crea las suyas desde `develop` con el formato `feature/<area>-<descripcion>`. Ejemplos:
 
@@ -570,13 +587,13 @@ repo/
 
 ## Cronograma y contratos entre equipos
 
-La primera hora se dedica a fijar los contratos; con ellos cada persona avanza con datos y modelos falsos hasta que lleguen los reales a las 20:00 y a medianoche.
+La primera hora se dedica a fijar los contratos; con ellos cada persona avanza con datos y modelos falsos hasta que lleguen los reales.
 
-&#91;embedded content: cronograma por persona · viernes 16:00 a sábado 10:00\]
+El orden de hitos y las tareas de cada persona están en `docs/tareas.md`.
 
-Aprovechen a los mentores de Loka antes de las 18:00 para validar las fuentes de datos y la definición de brote. Si algo se atrasa, el orden de corte es: recorrido ciudadano completo offline, después panel, después extras.
+Aprovechen a los mentores de Loka para validar las fuentes de datos y la definición de brote. Si algo se atrasa, el orden de corte es: recorrido ciudadano completo offline, después panel, después extras.
 
-### Contratos (listos a las 17:00 en `docs/contratos.md`)
+### Contratos (`docs/contratos.md`)
 
 | Contrato | Dueño | Lo usan |
 | --- | --- | --- |
@@ -595,11 +612,11 @@ Ejemplo del metadato que acompaña a cada ONNX:
   "nombre": "modelo_sintomas",
   "version": "1.0.0",
   "fecha_corte_datos": "2023-12-31",
-  "variables": ["fiebre", "dias_fiebre", "cefalea", "dolor_retroocular", "mialgias",
-                "artralgias", "erupcion", "nauseas_vomito", "dolor_abdominal_leve",
-                "sangrado_leve", "edad"],
+  "variables": ["fiebre", "cefalea", "dolrretroo", "malgias", "artralgia", "erupcionr",
+                "diarrea", "dias_enfermedad", "edad", "sexo_f"],
+  "entrada_onnx": "float_input",
   "salida": "probabilities[:, 1]",
-  "umbrales": {"media": 0.30, "alta": 0.55},
+  "umbrales": {"prioridad_hoy": 0.30},
   "metricas_test": {"sensibilidad": null, "especificidad": null, "roc_auc": null}
 }
 ```
@@ -611,8 +628,9 @@ Ejemplo de un lote de sincronización:
   "registros": [
     {"tipo": "test_sintomas", "id": "6f1c…", "creado_en": "2026-12-05T01:12:00-05:00",
      "cod_divipola": "76001", "celda_geo": "3.45,-76.53", "rango_edad": "15-44",
-     "sintomas": {"fiebre": true, "cefalea": true, "erupcion": false},
-     "dias_fiebre": 2, "signo_alarma": false, "nivel": "alta", "probabilidad": 0.62,
+     "sintomas": {"fiebre": "si", "cefalea": "si", "erupcionr": "no"},
+     "dias_enfermedad": 2, "signo_alarma": false, "recomienda_prueba": true,
+     "nivel": "consulta_hoy", "probabilidad": 0.62,
      "version_modelo": "1.0.0", "version_reglas": "ops-2024.1"},
     {"tipo": "reporte", "id": "a9d2…", "creado_en": "2026-12-05T01:15:00-05:00",
      "cod_divipola": "76001", "celda_geo": "3.45,-76.53", "tipo_reporte": "criadero",
@@ -629,7 +647,7 @@ Cada criterio de la rúbrica tiene una evidencia concreta a cargo de una persona
 
 | Criterio | Peso | Evidencia para el nivel 5 | Responsable |
 | --- | --- | --- | --- |
-| C1 Utilidad e impacto | 25 % | Usuarios definidos + cifra frente a lo actual: semanas de anticipación y brotes detectados del Modelo A frente al canal endémico; sensibilidad del Modelo B frente a la definición de caso OPS | Carol y María Juliana |
+| C1 Utilidad e impacto | 25 % | Usuarios definidos + cifra frente a lo actual: semanas de anticipación y brotes detectados del Modelo A frente al canal endémico; sensibilidad del Modelo B para los casos que se complican frente a la regla OPS sola | Carol y María Juliana |
 | C2 Ingeniería de datos | 20 % | Descarga por API (`scripts/download_data.py`) + pipeline que otra persona reproduce + `reporte_calidad.md` con problemas, cantidades y decisiones | José David |
 | C3 Método y evaluación | 20 % | 5 alternativas en A y 4 en B con la misma partición, tabla de métricas, justificación y "dónde falla cada una" | Carol |
 | C4 Presentación | 20 % | 6 minutos ensayados, sin tecnicismos, con límites dichos en voz alta y respuestas preparadas | María Juliana (con todos) |
@@ -644,8 +662,8 @@ Bonus: hasta 10 puntos si la mayoría del equipo asiste a los dos talleres. Dese
 | Datos del SIVIGILA con meses de retraso | La predicción no ve los casos de las últimas semanas | El Modelo A usa clima y antecedentes, que sí están al día; se dice en la presentación |
 | Municipios pequeños o con subregistro | Probabilidades inestables | Métricas por tamaño de municipio y aviso de "baja confianza" |
 | Brotes sin causa climática (serotipo nuevo, cortes de agua largos) | El modelo no los anticipa | Reglas de entorno y reportes ciudadanos como señal complementaria |
-| Síntomas parecidos a otras virosis | El Modelo B confunde dengue con zika, chikungunya o gripa | Umbral para alta sensibilidad y mensaje de "recomendación de prueba", nunca diagnóstico |
-| Datos de síntomas de otro país (si se elige el camino 1 del Modelo B) | El Modelo B puede no generalizar a Colombia | Se declara la limitación; el camino 2 usa solo datos de Colombia, con validación Bucaramanga → Tuluá |
+| Solo hay casos de dengue en los datos | El Modelo B no sirve para saber si alguien tiene dengue | Se usa para prioridad de consulta; la recomendación de prueba es una regla OPS, no el modelo |
+| Tuluá sin casos graves y diferencias entre ciudades | El Modelo B puede no generalizar | Validación externa Bucaramanga → Tuluá, reportada tal cual, y reglas de edad y embarazo por encima del modelo |
 | Clima de baja resolución (NASA POWER, unos 55 km) | Temperatura sesgada en municipios de montaña | Variables relativas al municipio (percentiles, anomalías) y comparación documentada con Open-Meteo e IDEAM |
 | Hueco y subregistro de 2020 (COVID) | Serie distorsionada ese año | Se llena con OpenDengue y se reportan métricas con y sin 2020 |
 | Mapa por debajo del municipio | Se puede leer como si hubiera predicción por barrio | La leyenda dice "vulnerabilidad" o "población expuesta", no "riesgo predicho"; se explica en la presentación |

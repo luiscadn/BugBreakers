@@ -1,0 +1,101 @@
+"""Paquete offline por municipio (contrato 2 de docs/contratos.md).
+
+Entrada: data/processed/municipio_semana.csv (paso `serie`), data/raw/reps_sedes.csv y oni.csv.
+Salida: data/processed/paquetes/paquete_{cod}.json (1.122). La API los carga con `python -m app.cargar`.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+
+import pandas as pd
+
+from .comunes import divipola, semana_epi
+from .paths import PROCESSED, RAW
+from .serie import REF_FIN, SALIDA
+
+DIR = PROCESSED / "paquetes"
+PCT_LLUVIA = [10, 35, 60, 90]  # "nada / poca / normal / mucha"
+PCT_TEMP = [25, 50, 75]        # "menos / igual / más"
+MAX_CENTROS = 20
+
+
+def _tabla_pct(g: pd.DataFrame, col: str, pcts: list[int]) -> dict:
+    return {f"p{p}": round(float(g[col].quantile(p / 100)), 1) for p in pcts}
+
+
+def centros(div: pd.DataFrame) -> dict[str, list[dict]]:
+    """IPS de cada municipio, primero la red pública. Sin profesionales independientes (personas naturales)."""
+    r = pd.read_csv(RAW / "reps_sedes.csv", dtype=str)
+    r = r[r["claseprestador"].str.startswith("Instituciones Prestadoras", na=False)].copy()
+    r["cod"] = r["municipiosede"].str.zfill(5)
+    r["publica"] = (r["ese"] == "SI") | r["naturalezajuridica"].str.startswith("P", na=False) & \
+        ~r["naturalezajuridica"].str.startswith("Priv", na=False)
+    r = r.sort_values(["cod", "publica", "nombresede"], ascending=[True, False, True])
+    out: dict[str, list[dict]] = {}
+    for cod, g in r.groupby("cod"):
+        # shortcut: el REPS no trae coordenadas ni teléfono; lat/lon quedan null hasta geocodificar los municipios de la demo.
+        out[cod] = [{"id": x.codigohabilitacionsede, "nombre": x.nombresede.title(),
+                     "direccion": x.direcci_nsede if isinstance(x.direcci_nsede, str) else None,
+                     "telefono": None, "lat": None, "lon": None,
+                     "tipo": "IPS pública" if x.publica else "IPS privada", "tiene_urgencias": None}
+                    for x in g.head(MAX_CENTROS).itertuples()]
+    return out
+
+
+def construir() -> dict[str, dict]:
+    s = pd.read_csv(SALIDA, dtype={"cod_mpio": str})
+    s["mes"] = pd.to_datetime(s["fecha_inicio"]).dt.month
+    ultimo = s["anio"].max()
+    hoy = dt.date.today()
+    anio_epi, sem_epi = semana_epi(hoy)
+    oni = pd.read_csv(RAW / "oni.csv").iloc[-1]
+    div = divipola().set_index("cod_mpio")
+    cen = centros(div.reset_index())
+    ref = s[s["anio"] <= REF_FIN]
+    rec = s[s["anio"] > ultimo - 5]
+    alto = (rec["casos"] > rec["canal_p75"]) & (rec["casos"] >= 3)
+    brotes5 = rec[alto].groupby("cod_mpio")["anio"].nunique()
+    hist = rec.groupby(["cod_mpio", "semana"])["casos"].mean()
+    tnorm = ref.groupby(["cod_mpio", "semana"])["temp_2s"].median()
+    pct = {cod: g for cod, g in ref.groupby("cod_mpio")}
+
+    paquetes = {}
+    for cod, d in div.iterrows():
+        g = pct[cod]
+        paquetes[cod] = {
+            "cod_divipola": cod, "nombre": d["nom_mpio"], "departamento": d["dpto"],
+            "version": f"{anio_epi}-W{sem_epi:02d}", "generado_en": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+            "lat": round(float(d["latitud"]), 5), "lon": round(float(d["longitud"]), 5),
+            "variables_fijas": {
+                "altitud_m": float(g["altitud_m"].iloc[0]),
+                "pct_urbano": None,  # pendiente: Excel de población del DANE
+                "anios_con_brote_5": int(brotes5.get(cod, 0)),
+                # casos (no tasa) mientras no haya población; ver reporte_calidad.md
+                "casos_hist_semana": {str(w): round(float(v), 2) for w, v in hist.loc[cod].items()},
+                "temp_normal": {str(w): round(float(v), 1) for w, v in tnorm.loc[cod].items()},
+            },
+            "percentiles_clima": {"mes": {str(m): {
+                "lluvia_2s": _tabla_pct(gm, "lluvia_2s", PCT_LLUVIA),
+                "lluvia_4s": _tabla_pct(gm, "lluvia_4s", PCT_LLUVIA),
+                "temp_2s": _tabla_pct(gm, "temp_2s", PCT_TEMP),
+                "humedad_2s": _tabla_pct(gm, "humedad_2s", PCT_TEMP),
+            } for m, gm in g.groupby("mes")}},
+            "oni": {"valor": float(oni["ANOM"]), "trimestre": oni["SEAS"], "anio": int(oni["YR"])},
+            "prediccion_vigente": None,  # la llena la API al recalcular con el Modelo A
+            "centros": cen.get(cod, []),
+            "version_precauciones": None,
+        }
+    return paquetes
+
+
+def run() -> None:
+    paquetes = construir()
+    DIR.mkdir(parents=True, exist_ok=True)
+    for cod, p in paquetes.items():
+        # allow_nan=False: PostgreSQL no acepta NaN en JSON; si aparece uno, que falle aquí y no en la carga.
+        (DIR / f"paquete_{cod}.json").write_text(
+            json.dumps(p, ensure_ascii=False, separators=(",", ":"), allow_nan=False), encoding="utf-8")
+    tam = sum(f.stat().st_size for f in DIR.glob("*.json"))
+    print(f"  ok {DIR}  ({len(paquetes)} paquetes, {tam / 1e6:.1f} MB en total)")
