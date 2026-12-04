@@ -22,7 +22,8 @@ body { margin: 0; }
 .mapa-y-lado { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1rem; align-items: start; }
 @media (max-width: 800px) { .mapa-y-lado { grid-template-columns: 1fr; } }
 
-/* Mapa: fondo claro de CARTO, bordes blancos y flecha de norte. El crema se ve mientras cargan las teselas. */
+/* Mapa: teselas de OpenStreetMap en gris suave, bordes blancos y flecha de norte. */
+.mapa .leaflet-tile-pane { filter: grayscale(1) brightness(1.06); opacity: 0.75; }
 .defs-mapa { position: absolute; }
 .marco-mapa { position: relative; border-radius: 12px; overflow: hidden; }
 .mapa { height: 68vh; min-height: 22rem; background: #F7F5EA; }
