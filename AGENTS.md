@@ -175,6 +175,7 @@ python scripts/download_data.py --force               # volver a descargar todo
 | `emergencias_ungrd.csv` | B4, 2023–2025 | 22.542 |
 | `oni.csv` | C4 | 922 |
 | `altitud.csv` | Open-Meteo Elevation en el centroide de B1 | 1.122 |
+| `centros_osm.csv` | Hospitales y clínicas con coordenadas de OpenStreetMap (ODbL) en Cali, Tuluá y Bucaramanga | 513 |
 | `clima_nasa_power.csv` | C2, diario por municipio desde 2007 | ~6.580 por municipio |
 | `geo/geo_departamentos.geojson` | G1, polígonos WGS84 | 33 |
 | `geo/geo_municipios.geojson` | G1, polígonos WGS84 | 1.122 |

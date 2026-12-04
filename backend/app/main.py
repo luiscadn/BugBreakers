@@ -9,6 +9,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from . import models  # noqa: F401  registra las tablas en Base.metadata
 from .config import get_settings
 from .db import crear_tablas
+from .features.admin.router import router as admin
 from .features.auth.router import router as auth
 from .features.centros.router import router as centros
 from .features.clima.router import router as clima
@@ -54,7 +55,7 @@ def _limite(_: Request, e: RateLimitExceeded):
     return JSONResponse({"detalle": "demasiadas peticiones; intenta en un minuto"}, status_code=429)
 
 
-for r in (salud, municipios, centros, clima, modelos, evaluacion, sync, auth):
+for r in (salud, municipios, centros, clima, modelos, evaluacion, sync, auth, admin):
     app.include_router(r)
 
 if settings.modelos_dir.exists():

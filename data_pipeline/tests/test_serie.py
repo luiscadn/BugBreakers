@@ -42,4 +42,7 @@ def test_paquete_contrato_2():
     assert set(p["percentiles_clima"]["mes"]) == {str(m) for m in range(1, 13)}
     t = p["percentiles_clima"]["mes"]["1"]["lluvia_2s"]
     assert t["p10"] <= t["p35"] <= t["p60"] <= t["p90"]
-    assert len(p["centros"]) <= 20 and all(c["telefono"] is None for c in p["centros"])
+    reps = [c for c in p["centros"] if not c["id"].startswith("osm-")]
+    assert len(reps) <= 20 and all(c["telefono"] is None for c in reps)  # del REPS nunca se publica teléfono
+    osm = [c for c in p["centros"] if c["id"].startswith("osm-")]
+    assert all(c["lat"] is not None and len(c["id"]) <= 20 for c in osm)
