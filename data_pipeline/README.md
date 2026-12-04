@@ -43,4 +43,6 @@ Ninguna variable usa información posterior a la semana t; la etiqueta sí mira 
 - Percentiles con referencia 2007–2021, para no usar el periodo de prueba.
 - Sin población todavía (falta el Excel manual del DANE): no hay incidencia ni `pct_urbano`.
 - Centros del paquete: IPS del REPS, primero las públicas. Sin profesionales independientes, que son personas naturales. El REPS no trae coordenadas ni teléfono.
+- En los municipios de la demo (`CENTROS_DEMO` en `scripts/download_data.py`: Cali, Tuluá y Bucaramanga) van primero hasta 60 centros de OpenStreetMap con coordenadas. Para agregar un municipio a la demo, se añade su código ahí y se corre `download_data.py --only centros_osm --force` y luego `--solo paquetes`.
+- Los paquetes se escriben con `allow_nan=False`, porque PostgreSQL rechaza `NaN` en JSON.
 - Detalle con cifras en `reporte_calidad.md`.
