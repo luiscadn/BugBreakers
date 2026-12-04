@@ -25,7 +25,7 @@ Sin `.env` usa SQLite local (`alerta_dengue.db`). Los ONNX se leen de `ml/export
 - **Build command:** `pip install -r requirements.txt`
 - **Start command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
 - **Health check path:** `/v1/salud`
-- **Variables de entorno:** `DATABASE_URL` (Supabase o Neon, `postgresql+psycopg://...`), `JWT_SECRET` (32+ caracteres al azar) y `CORS_ORIGINS` (dominios de la app y del panel).
+- **Variables de entorno:** `DATABASE_URL` (Supabase por el **Session pooler**: `postgresql+psycopg://postgres.nzezodouazqjwsgaqcwt:<clave>@aws-1-us-east-2.pooler.supabase.com:5432/postgres`; el host directo `db.<ref>.supabase.co` solo tiene IPv6 y Render no llega), `JWT_SECRET` (32+ caracteres al azar) y `CORS_ORIGINS` (dominios de la app y del panel).
 - Para llenar la base de producción: correr `python -m app.cargar` en local con `DATABASE_URL` de producción en `backend/.env`.
 
 ## Estructura
