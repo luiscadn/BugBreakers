@@ -1,17 +1,27 @@
 import { useEffect, useMemo, useState } from 'react'
-import { GeoJSON, MapContainer, TileLayer, useMap } from 'react-leaflet'
+import { GeoJSON, MapContainer, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import { useCasos, useDepartamentos, useMunicipios, type PropsZona, type Zonas } from './datosMapa'
-import { NIVELES, cortesTerciles, nivelDe, type Nivel } from './niveles'
+import {
+  ID_TRAMA_SIN_DATOS,
+  NIVELES,
+  ORDEN_NIVELES,
+  cortesTerciles,
+  nivelDe,
+  rellenoDe,
+  type Nivel,
+} from './niveles'
 
 const CENTRO: [number, number] = [4.6, -74.1]
 const numero = new Intl.NumberFormat('es-CO')
+const BORDE = { color: '#FFFFFF', weight: 1.2, opacity: 1 }
+const BORDE_ACTIVO = { color: '#16404A', weight: 3, opacity: 1 }
 
 function Encuadrar({ zonas }: { zonas: Zonas }) {
   const mapa = useMap()
   useEffect(() => {
     const limites = L.geoJSON(zonas).getBounds()
-    if (limites.isValid()) mapa.fitBounds(limites, { padding: [16, 16] })
+    if (limites.isValid()) mapa.fitBounds(limites, { padding: [24, 24] })
   }, [mapa, zonas])
   return null
 }
@@ -50,6 +60,13 @@ export default function RankingMapaPage() {
     [zonas, valores],
   )
 
+  const rangos: Record<Nivel, string> = {
+    bajo: `menos de ${numero.format(cortes[0])} casos`,
+    medio: `${numero.format(cortes[0])} a ${numero.format(Math.max(cortes[0], cortes[1] - 1))} casos`,
+    alto: `${numero.format(cortes[1])} casos o más`,
+    sin_datos: 'sin casos notificados',
+  }
+
   const volver = () => {
     setDepto(null)
     setElegida(null)
@@ -75,68 +92,81 @@ export default function RankingMapaPage() {
         )}
       </p>
 
-      {error && <p role="alert">Error: {error.message}. </p>}
+      {error && <p role="alert">Error: {error.message}</p>}
+
+      {/* Trama de "sin datos": los polígonos de Leaflet la usan con fill="url(#…)". */}
+      <svg width="0" height="0" aria-hidden="true" className="defs-mapa">
+        <defs>
+          <pattern id={ID_TRAMA_SIN_DATOS} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="8" height="8" fill={NIVELES.sin_datos.color} />
+            <line x1="0" y1="0" x2="0" y2="8" stroke="#9AA5AD" strokeWidth="1.5" />
+          </pattern>
+        </defs>
+      </svg>
 
       <div className="mapa-y-lado">
-        <MapContainer center={CENTRO} zoom={5} className="mapa">
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          {!cargando && (
-            <>
-              <Encuadrar zonas={zonas} />
-              <GeoJSON
-                // La capa de Leaflet no se actualiza sola: la clave fuerza a recrearla al cambiar de nivel.
-                key={`${depto?.cod ?? 'pais'}-${cortes.join('-')}`}
-                data={zonas}
-                style={(f) => ({
-                  fillColor: NIVELES[nivelZona((f!.properties as PropsZona).cod)].color,
-                  fillOpacity: 0.8,
-                  color: '#52606d',
-                  weight: 1,
-                })}
-                onEachFeature={(f, capa) => {
-                  const p = f.properties as PropsZona
-                  capa.bindTooltip(`${p.nombre}: ${NIVELES[nivelZona(p.cod)].texto}`, { sticky: true })
-                  capa.on('click', () => {
-                    // En el país, el clic baja al departamento; dentro de él, abre la ficha del municipio.
-                    if (depto) setElegida(p)
-                    else setDepto(p)
-                  })
-                }}
-              />
-            </>
-          )}
-        </MapContainer>
+        <div>
+          <div className="marco-mapa">
+            <MapContainer center={CENTRO} zoom={5} zoomSnap={0.25} className="mapa">
+              {!cargando && (
+                <>
+                  <Encuadrar zonas={zonas} />
+                  <GeoJSON
+                    // La capa de Leaflet no se actualiza sola: la clave fuerza a recrearla al cambiar de nivel.
+                    key={`${depto?.cod ?? 'pais'}-${cortes.join('-')}`}
+                    data={zonas}
+                    style={(f) => ({
+                      ...BORDE,
+                      fillColor: rellenoDe(nivelZona((f!.properties as PropsZona).cod)),
+                      fillOpacity: 0.9,
+                    })}
+                    onEachFeature={(f, capa) => {
+                      const p = f.properties as PropsZona
+                      const forma = capa as L.Path
+                      capa.bindTooltip(`${p.nombre}: ${NIVELES[nivelZona(p.cod)].texto}`, { sticky: true })
+                      capa.on({
+                        mouseover: () => forma.setStyle(BORDE_ACTIVO).bringToFront(),
+                        mouseout: () => forma.setStyle(BORDE),
+                        // En el país, el clic baja al departamento; dentro de él, abre la ficha del municipio.
+                        click: () => (depto ? setElegida(p) : setDepto(p)),
+                      })
+                    }}
+                  />
+                </>
+              )}
+            </MapContainer>
+            <svg className="norte" viewBox="0 0 32 64" role="img" aria-label="Norte">
+              <text x="16" y="12" textAnchor="middle">N</text>
+              <path d="M16 60V20M7 32l9-13 9 13" />
+            </svg>
+          </div>
 
-        <aside className="lado">
-          <h2>Leyenda · casos {casos.data?.anio ?? ''}</h2>
-          <ul className="leyenda">
-            {(Object.keys(NIVELES) as Nivel[]).map((n) => (
+          <ul className="leyenda" aria-label={`Leyenda: casos de ${casos.data?.anio ?? ''}`}>
+            {ORDEN_NIVELES.map((n) => (
               <li key={n}>
-                <span className="muestra" style={{ background: NIVELES[n].color }} />
-                {NIVELES[n].texto}
-                {n === 'bajo' && ` (menos de ${numero.format(cortes[0])})`}
-                {n === 'medio' && ` (${numero.format(cortes[0])} a ${numero.format(cortes[1] - 1)})`}
-                {n === 'alto' && ` (${numero.format(cortes[1])} o más)`}
+                <span className={`muestra${n === 'sin_datos' ? ' muestra-trama' : ''}`} style={{ backgroundColor: NIVELES[n].color }} />
+                <strong>{NIVELES[n].texto}</strong>
+                <small>{rangos[n]}</small>
               </li>
             ))}
           </ul>
+        </div>
 
-          {elegida && (
+        <aside className="lado">
+          {elegida ? (
             <div className="ficha">
               <h2>{elegida.nombre}</h2>
               <p>
-                Nivel: <strong>{NIVELES[nivelDe(casos.data?.[elegida.cod.length === 2 ? 'departamentos' : 'municipios'][elegida.cod], cortes)].texto}</strong>
+                Nivel: <strong>{NIVELES[nivelZona(elegida.cod)].texto}</strong>
               </p>
               <p>
-                Casos {casos.data?.anio}:{' '}
-                {numero.format(casos.data?.[elegida.cod.length === 2 ? 'departamentos' : 'municipios'][elegida.cod] ?? 0)}
+                Casos {casos.data?.anio}: {numero.format(valores?.[elegida.cod] ?? 0)}
               </p>
               <p>Código DIVIPOLA: {elegida.cod}</p>
               <p>Fecha del dato: {casos.data?.fecha_dato}</p>
             </div>
+          ) : (
+            depto && <p className="pista">Haz clic en un municipio para ver su ficha.</p>
           )}
 
           <h2>Con más casos</h2>
@@ -146,7 +176,10 @@ export default function RankingMapaPage() {
             <ol className="ranking">
               {ranking.map((z) => (
                 <li key={z.cod}>
-                  {z.nombre} · {numero.format(z.casos)} · {NIVELES[nivelZona(z.cod)].texto}
+                  <span className={`punto${nivelZona(z.cod) === 'sin_datos' ? ' muestra-trama' : ''}`} style={{ backgroundColor: NIVELES[nivelZona(z.cod)].color }} />
+                  <span className="nombre">{z.nombre}</span>
+                  <span className="cifra">{numero.format(z.casos)}</span>
+                  <span className="etiqueta">{NIVELES[nivelZona(z.cod)].texto}</span>
                 </li>
               ))}
             </ol>
