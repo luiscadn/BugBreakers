@@ -20,6 +20,8 @@ from .db import SessionLocal, crear_tablas
 from .seguridad import hash_clave
 
 PAQUETES = Path(__file__).resolve().parents[2] / "data" / "processed" / "paquetes"
+SERIE = PAQUETES.parent / "municipio_semana.csv"
+ANIO_CASOS = 2022  # desde este año se cargan los casos observados (2022–2024: ~176 mil filas)
 
 
 def cargar_paquetes(carpeta: Path = PAQUETES) -> int:
@@ -35,8 +37,9 @@ def cargar_paquetes(carpeta: Path = PAQUETES) -> int:
         # porque PrediccionRiesgo también apunta a ellos.
         existentes = {x.cod_divipola: x for x in db.scalars(select(m.Municipio))}
         for p in paquetes:
+            vf = p["variables_fijas"]
             datos = dict(nombre=p["nombre"], departamento=p["departamento"], lat=p["lat"], lon=p["lon"],
-                         altitud_m=p["variables_fijas"].get("altitud_m"), pct_urbano=p["variables_fijas"].get("pct_urbano"))
+                         altitud_m=vf.get("altitud_m"), poblacion=vf.get("poblacion"), pct_urbano=vf.get("pct_urbano"))
             if p["cod_divipola"] in existentes:
                 for k, v in datos.items():
                     setattr(existentes[p["cod_divipola"]], k, v)
@@ -51,6 +54,26 @@ def cargar_paquetes(carpeta: Path = PAQUETES) -> int:
         db.execute(insert(m.CentroSalud), list(centros.values()))
         db.commit()
     return len(archivos)
+
+
+def cargar_casos(serie: Path = SERIE, desde: int = ANIO_CASOS) -> int:
+    """Reemplaza `caso_semana` con los casos observados desde `desde` (requiere los municipios ya cargados)."""
+    import pandas as pd
+
+    if not serie.exists():
+        raise SystemExit(f"No está {serie}. Corra: python -m data_pipeline.run --solo serie")
+    d = pd.read_csv(serie, dtype={"cod_mpio": str},
+                    usecols=["cod_mpio", "anio", "semana", "casos", "incidencia_100k", "canal_p75"])
+    d = d[d["anio"] >= desde].rename(columns={"cod_mpio": "cod_divipola", "semana": "semana_epi"})
+    d = d.astype(object).where(d.notna(), None)
+    crear_tablas()
+    with SessionLocal() as db:
+        db.execute(delete(m.CasoSemana))
+        filas = d.to_dict("records")
+        for i in range(0, len(filas), 20_000):
+            db.execute(insert(m.CasoSemana), filas[i:i + 20_000])
+        db.commit()
+    return len(d)
 
 
 def crear_usuario(email: str, clave: str, rol: str, municipios: list[str]) -> None:
@@ -78,6 +101,7 @@ def main() -> None:
         print(f"ok usuario {a.usuario[0]} ({a.usuario[2]})")
     else:
         print(f"ok {cargar_paquetes(a.paquetes)} municipios con paquete y centros")
+        print(f"ok {cargar_casos():,} filas de casos observados desde {ANIO_CASOS}")
 
 
 if __name__ == "__main__":
