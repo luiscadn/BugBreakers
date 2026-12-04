@@ -46,7 +46,7 @@ python frontend/panel/scripts/preparar_mapa_demo.py
 - **Toda la carga de datos del mapa está en `datosMapa.ts`.** Cuando exista `GET /v1/mapa/riesgo` (contrato 3.1), solo cambia ese archivo.
 - **El color nunca va solo:** cada nivel lleva su texto en la leyenda, la ficha y el ranking; "sin datos" lleva además una trama de líneas.
 - **Por debajo del municipio no se muestra riesgo predicho,** porque no hay casos públicos por comuna. Ese nivel muestra señales agregadas de la app.
-- **Fondo de mapa claro de CARTO** (sobre datos de OpenStreetMap) en vez de las teselas estándar, para que los colores del coroplético se lean bien.
+- **Fondo de OpenStreetMap en gris y aclarado con CSS,** para que los colores del coroplético se lean bien. Se descartó el fondo claro de CARTO porque ahora exige clave de API.
 - **Etiqueta "Moderado"** para el nivel `medio`; en la API y en los contratos el valor sigue siendo `medio`.
 
 ## Qué falta

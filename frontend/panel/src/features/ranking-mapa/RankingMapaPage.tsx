@@ -180,11 +180,10 @@ export default function RankingMapaPage() {
         <div>
           <div className="marco-mapa">
             <MapContainer center={CENTRO} zoom={5} zoomSnap={0.25} className="mapa">
-              {/* Fondo claro (océanos, países vecinos y ciudades) para que el mapa no quede flotando. */}
+              {/* Fondo de OpenStreetMap, aclarado con CSS, para que el mapa no quede flotando. */}
               <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-                url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-                subdomains="abcd"
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
                 maxZoom={19}
               />
               {!cargando && (
