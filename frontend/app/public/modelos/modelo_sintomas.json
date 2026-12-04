@@ -1,0 +1,20 @@
+{
+  "version": "falso",
+  "nota": "Modelo FALSO para desarrollo. No usar para la demo.",
+  "variables": [
+    "fiebre",
+    "cefalea",
+    "dolrretroo",
+    "malgias",
+    "artralgia",
+    "erupcionr",
+    "diarrea",
+    "dias_enfermedad",
+    "edad",
+    "sexo_f"
+  ],
+  "entrada_onnx": "float_input",
+  "umbrales": {
+    "prioridad_hoy": 0.3
+  }
+}

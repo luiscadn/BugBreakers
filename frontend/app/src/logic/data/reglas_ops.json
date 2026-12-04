@@ -1,0 +1,94 @@
+{
+  "version": "ops-2026.1",
+  "fuente": "OPS/OMS. Dengue: guías para la atención de enfermos en la Región de las Américas, 2.ª ed., 2016. Documento de solución, sección Modelo B.",
+  "signos_alarma": [
+    {
+      "id": "dolor_abdominal_intenso",
+      "pregunta": "¿Tienes dolor de estómago fuerte o que no se quita?",
+      "ayuda": "Dolor intenso y continuo en el abdomen, o que duele mucho al tocarlo."
+    },
+    {
+      "id": "vomito_persistente",
+      "pregunta": "¿Has vomitado 3 veces o más en un día, o no puedes retener líquidos?",
+      "ayuda": ""
+    },
+    {
+      "id": "sangrado",
+      "pregunta": "¿Te sangran las encías o la nariz, o hay sangre en el vómito, la orina o las heces?",
+      "ayuda": ""
+    },
+    {
+      "id": "somnolencia",
+      "pregunta": "¿Estás muy somnoliento, confundido o irritable?",
+      "ayuda": "En niños: llanto que no se calma o mucho sueño."
+    },
+    {
+      "id": "mareo_al_pararse",
+      "pregunta": "¿Te mareas o te desmayas al ponerte de pie?",
+      "ayuda": ""
+    },
+    {
+      "id": "dificultad_respirar",
+      "pregunta": "¿Te cuesta respirar?",
+      "ayuda": ""
+    }
+  ],
+  "signo_alarma_activan": ["si", "no_se"],
+  "sintomas": [
+    { "id": "fiebre", "pregunta": "¿Tienes o tuviste fiebre?", "ayuda": "Temperatura de 38 °C o más, o te sentiste con fiebre." },
+    { "id": "cefalea", "pregunta": "¿Te duele la cabeza?", "ayuda": "" },
+    { "id": "dolrretroo", "pregunta": "¿Te duele detrás de los ojos?", "ayuda": "Suele empeorar al mover los ojos." },
+    { "id": "malgias", "pregunta": "¿Te duelen los músculos?", "ayuda": "" },
+    { "id": "artralgia", "pregunta": "¿Te duelen las articulaciones?", "ayuda": "Rodillas, codos, muñecas, tobillos." },
+    { "id": "erupcionr", "pregunta": "¿Tienes manchas o puntos rojos en la piel?", "ayuda": "" },
+    { "id": "diarrea", "pregunta": "¿Tienes diarrea?", "ayuda": "" }
+  ],
+  "regla_prueba": {
+    "descripcion": "Fiebre + al menos 2 síntomas típicos → recomendar la prueba de dengue.",
+    "requiere": "fiebre",
+    "tipicos": ["cefalea", "dolrretroo", "malgias", "artralgia", "erupcionr"],
+    "minimo_tipicos": 2
+  },
+  "ajustes_sintomas": [
+    { "id": "embarazo", "explicacion": "Por estar en embarazo, te recomendamos consultar hoy." },
+    { "id": "menor_1", "edad_menor_que": 1, "explicacion": "Por ser menor de 1 año, recomendamos consultar hoy." },
+    { "id": "mayor_65", "edad_mayor_que": 65, "explicacion": "Por ser mayor de 65 años, te recomendamos consultar hoy." }
+  ],
+  "umbral_prioridad_hoy_defecto": 0.3,
+  "lugar": {
+    "factores_entorno": ["agua_almacenada", "cortes_agua", "llantas", "basura", "recipientes", "vegetacion"],
+    "minimo_factores_entorno": 3,
+    "umbrales_defecto": { "medio": 0.3, "alto": 0.6 },
+    "lluvia_percentil": { "nada": 10, "poca": 35, "normal": 60, "mucha": 90 },
+    "calor_percentil": { "menos": 25, "igual": 50, "mas": 75 },
+    "pct_urbano_por_zona": { "urbana": 0.9, "rural": 0.3 },
+    "ajustes": [
+      { "id": "entorno_3_factores", "explicacion": "Describiste 3 o más condiciones del entorno que favorecen al mosquito, por eso subimos un nivel." },
+      { "id": "casos_cerca", "explicacion": "Sabes de casos de dengue cerca, por eso subimos un nivel." }
+    ]
+  },
+  "mensajes": {
+    "inicio_sintomas": "Esta herramienta no diagnostica dengue. Según tus respuestas te diremos si es recomendable que te hagas la prueba en un centro de salud.",
+    "menor_de_edad": "Si el cuestionario es sobre un niño o niña, debe responderlo un adulto.",
+    "no_diagnostico": "Esto no es un diagnóstico. Solo una prueba de laboratorio hecha por personal de salud confirma el dengue.",
+    "no_aines": "No tomes ibuprofeno, naproxeno ni aspirina. Para la fiebre, solo acetaminofén y mucho suero oral.",
+    "urgencias": "Ve a urgencias ahora. Si no puedes llegar, llama al 123.",
+    "consulta_hoy": "Consulta hoy en un centro de salud.",
+    "consulta_vigila": "Consulta en un centro de salud y vigila los signos de alarma; si aparece uno, ve a urgencias.",
+    "recomienda_prueba": "Te recomendamos hacerte la prueba de dengue en un centro de salud.",
+    "riesgo_no_oficial": "Es una estimación con datos públicos, no una declaración oficial de brote.",
+    "consentimiento": "Acepto compartir mis respuestas de forma anónima para que las entidades de salud vean cuántos casos sospechosos hay en mi zona.",
+    "modelo_no_disponible": "No pudimos calcular el riesgo en este teléfono. Abre la app con internet una vez para descargar lo necesario."
+  },
+  "textos_factores": {
+    "lluvia": "Lluvias por encima de lo normal en las últimas semanas",
+    "calor": "Más calor de lo normal para tu municipio",
+    "antecedentes": "Tu municipio ha tenido brotes en los últimos años",
+    "agua_almacenada": "Agua guardada en tanques o recipientes",
+    "cortes_agua": "Cortes de agua frecuentes",
+    "llantas": "Llantas que acumulan agua",
+    "basura": "Basura acumulada cerca",
+    "recipientes": "Recipientes destapados",
+    "vegetacion": "Vegetación con agua quieta"
+  }
+}

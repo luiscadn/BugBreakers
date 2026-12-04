@@ -8,8 +8,8 @@ Cada dueño llena su sección antes de las **17:00 del viernes 4-dic**. Cambiar 
 | 2. Esquema del paquete del municipio | José David | Isabella, Luis, Juan José | Borrador |
 | 3. Endpoints y cuerpos JSON de la API | José David (públicos), María Juliana (panel y mapa) | Equipo móvil, María Juliana | Borrador (públicos) |
 | 4. Lote de `/v1/sync` | José David y Luis | José David, Luis | Borrador (falta Luis) |
-| 5. Reglas OPS y catálogo de precauciones | Isabella | José David, Juan José | Pendiente |
-| 6. Firmas de las funciones de la app | Isabella y Luis | Juan José | Pendiente |
+| 5. Reglas OPS y catálogo de precauciones | Isabella | José David, Juan José | Implementado |
+| 6. Firmas de las funciones de la app | Isabella y Luis | Juan José | Lógica implementada; falta Luis |
 | 7. GeoJSON del mapa | José David | María Juliana, Juan José | Borrador |
 
 ## 1. Variables de cada modelo · Carol
@@ -172,11 +172,117 @@ Reglas:
 
 ## 5. Reglas OPS y catálogo de precauciones · Isabella
 
-Formato JSON versionado de los signos de alarma y de las precauciones (condiciones, contraindicaciones y prioridad).
+**Estado: implementado (4-dic)** en `frontend/app/src/logic/data/`, con Vitest. Lo usan José David (carga en la base y en el paquete) y Juan José (las pantallas leen los textos de aquí, no los copian).
+
+| Archivo | Versión | Contenido |
+| --- | --- | --- |
+| `reglas_ops.json` | `ops-2026.1` | Signos de alarma, preguntas de síntomas, regla de prueba, ajustes (embarazo, menor de 1, mayor de 65, entorno, casos cerca), conversión de respuestas a percentiles, mensajes obligatorios y textos de factores |
+| `precauciones.json` | `prec-2026.1` | 15 precauciones con condiciones y contraindicaciones; `min_acciones` 5, `max_acciones` 8 |
+
+- `version` de `reglas_ops.json` es el `version_reglas` que va en cada resultado y en `/v1/sync`. Igual al `VERSION_REGLAS` de `backend/app/features/evaluacion/logica.py`.
+- Cambio de texto → sube el último número. Cambio de forma → se avisa en el grupo antes del merge.
+- **Ids de los signos de alarma = los de la API:** `dolor_abdominal_intenso`, `vomito_persistente`, `sangrado`, `somnolencia`, `mareo_al_pararse`, `dificultad_respirar`. `"si"` o `"no_se"` → `urgencias`, sin modelo.
+- **Regla de prueba:** `fiebre` = sí y al menos 2 "sí" entre `cefalea`, `dolrretroo`, `malgias`, `artralgia`, `erupcionr`. `diarrea` no cuenta.
+- **Umbrales por defecto** (si el JSON del modelo no los trae): `prioridad_hoy` 0,30; lugar `medio` 0,30 y `alto` 0,60 (iguales a la API).
+
+Precaución:
+
+```json
+{
+  "id": "vaciar_recipientes_agua",
+  "texto": "Vacía, cepilla y voltea cada semana los recipientes con agua que no uses.",
+  "nivel_minimo": "bajo",
+  "condiciones": [{ "campo": "agua_almacenada", "op": "eq", "valor": "si" }],
+  "contraindicaciones": [{ "campo": "cortes_agua", "op": "eq", "valor": "si" }],
+  "prioridad": 2,
+  "fuente": "OPS/OMS, control vectorial de Aedes aegypti"
+}
+```
+
+- `condiciones`: **todas** deben cumplirse; vacía = siempre. `contraindicaciones`: si **alguna** se cumple, se excluye.
+- `op`: `eq`, `neq`, `in`, `gte`. `campo`: una clave de `RespuestasLugar` (valores `"si"`, `"no"`, `"no_se"`), `nivel` o `num_factores_entorno`.
+- `prioridad`: 1 = más importante. `texto` en imperativo, ≤ 140 caracteres.
+
+Selección (`seleccionarPrecauciones`): filtrar por `nivel_minimo` ≤ nivel → condiciones y contraindicaciones → ordenar por prioridad (empate: orden del archivo) → máximo 8 → si quedan menos de 5, completar con las generales no contraindicadas, de menor nivel primero.
+
+Garantizado por Vitest (en las 729 combinaciones de entorno × 3 niveles): siempre entre 5 y 8; con cortes de agua nunca sale `vaciar_recipientes_agua` y siempre sale `tanque_lavar_tapar`; en riesgo bajo nunca sale una de nivel alto.
 
 ## 6. Firmas de las funciones de la app · Isabella y Luis
 
-Ejemplos que hay que definir: `evaluarSintomas(respuestas)`, `evaluarLugar(respuestas, paquete)`, `guardarRegistro(registro)`, `pendientes()`, `ubicacionActual()`.
+**Estado: lógica implementada (4-dic); la parte de Luis es propuesta.** Las pantallas importan solo desde `src/logic` y `src/offline`.
+
+### Lógica · Isabella (`src/logic/index.ts`, tipos en `src/logic/tipos.ts`)
+
+```ts
+type Respuesta3 = 'si' | 'no' | 'no_se';
+
+evaluarSintomas(r: RespuestasSintomas): Promise<ResultadoSintomas>
+interface RespuestasSintomas {
+  alarma: Record<IdSignoAlarma, Respuesta3>;       // ids del contrato 5
+  sintomas: Record<'fiebre'|'cefalea'|'dolrretroo'|'malgias'|'artralgia'|'erupcionr'|'diarrea', Respuesta3>;
+  dias_enfermedad: number | null;                  // 0–30; null = no sé
+  edad: number | null;                             // años; bebé < 1 año = 0.5; null = no sé
+  sexo: 'f' | 'm' | 'no_se';
+  embarazo: Respuesta3;                            // solo si sexo = 'f'; "no sé" cuenta como sí
+}
+interface ResultadoSintomas {
+  nivel: 'urgencias' | 'consulta_hoy' | 'consulta_vigila';
+  signo_alarma: boolean; signos_activados: IdSignoAlarma[];
+  recomienda_prueba: boolean;
+  probabilidad: number | null;                     // null con signo de alarma o sin modelo
+  ajuste_regla: 'embarazo' | 'menor_1' | 'mayor_65' | null;
+  mensajes: string[];                              // [mensaje del nivel, ajuste?, prueba?, no_diagnostico, no_aines]
+  rango_edad: '<1'|'1-4'|'5-14'|'15-44'|'45-64'|'65+' | null;   // el que se envía en /v1/sync
+  version_modelo: string;                          // 'regla-ops' con alarma; 'regla-ops-respaldo' si el ONNX no cargó
+  version_reglas: string;
+}
+
+evaluarLugar(r: RespuestasLugar, paquete: PaqueteMunicipio, fecha?: Date): Promise<ResultadoLugar>
+interface RespuestasLugar {
+  cod_divipola: string; zona: 'urbana' | 'rural';
+  agua_almacenada, cortes_agua, llantas, basura, recipientes, vegetacion, casos_cerca: Respuesta3;
+  lluvia_2s: 'nada' | 'poca' | 'normal' | 'mucha'; calor: 'menos' | 'igual' | 'mas';
+}
+interface ResultadoLugar {
+  probabilidad: number; nivel_modelo: NivelRiesgo; nivel: NivelRiesgo;   // nivel = tras las reglas
+  frecuencia: { brotes: number; de_cada: 10; texto: string };
+  factores: { variable: string; texto: string }[];                       // hasta 3
+  ajustes_reglas: ('entorno_3_factores' | 'casos_cerca')[]; explicacion_ajustes: string[];
+  precauciones: Precaucion[];                                            // 5 a 8
+  mensajes: string[];                                                    // riesgo_no_oficial
+  semana_epi: number; fecha_dato: string; version_modelo: string; version_reglas: string;
+}
+
+seleccionarPrecauciones(nivel: NivelRiesgo, r: Partial<RespuestasLugar>): Precaucion[]
+preguntasSignosAlarma(), preguntasSintomas()   // { id, pregunta, ayuda }[]
+mensajes()                                     // textos obligatorios del contrato 5
+semanaEpi(fecha): { anio, semana }             // igual que la API
+configurarFuente(f)                            // de dónde leer los modelos (por defecto /modelos/)
+```
+
+- No hacen peticiones de red: leen `public/modelos/` (precache de la PWA). `evaluarLugar` lanza `ModeloNoDisponible` si el ONNX no carga; la pantalla muestra `mensajes().modelo_no_disponible`.
+- Modelo B: vector en el orden de `variables` del JSON, "no sé" = `NaN`, columna 1. Modelo A: la app arma `altitud_m, pct_urbano, anios_con_brote_5, casos_hist_semana, temp_normal, oni, oni_anom, sem_sin, sem_cos, lluvia_2s_pct, lluvia_4s_pct, temp_2s_pct` y los 6 de entorno (1/0/NaN); el modelo toma los que liste su JSON. **Carol:** si el Modelo A usa otros nombres o otra fórmula para `sem_sin`/`sem_cos` (hoy `2π·semana/52`), avisar.
+- `pct_urbano` del paquete viene `null`: la app usa la respuesta urbana/rural (0,9 / 0,3). La API hoy no hace ese reemplazo (**José David**).
+- Las respuestas de lugar van como `"si"/"no"/"no_se"`; para `/v1/sync` (contrato 4, booleanos) Luis convierte `"si"` → `true` y lo demás → `false`.
+
+### Offline · Luis (`src/offline/index.ts`) · propuesta, Luis confirma
+
+```ts
+guardarRegistro(registro: NuevoRegistro, consentimiento: boolean): Promise<string>  // UUID; sin consentimiento queda 'local'
+pendientes(): Promise<number>
+suscribirPendientes(cb: (n: number) => void): () => void
+enviarAhora(): Promise<{ enviados: number; pendientes: number }>
+ubicacionActual(): Promise<{ lat: number; lon: number; cod_divipola: string; celda_geo: string }>
+paqueteMunicipio(cod: string): Promise<PaqueteMunicipio | null>
+borrarMisDatos(): Promise<void>
+
+type NuevoRegistro =
+  | { tipo: 'evaluacion_lugar'; respuestas: RespuestasLugar; resultado: ResultadoLugar }
+  | { tipo: 'test_sintomas'; respuestas: RespuestasSintomas; resultado: ResultadoSintomas }
+  | { tipo: 'reporte'; tipo_reporte: 'casos_en_zona' | 'criadero' | 'fumigacion_pendiente'; descripcion: string; cod_divipola: string };
+```
+
+Mientras tanto, `src/offline/mock.ts` (simulado) exporta `paqueteMunicipio`, `ubicacionActual` y `pendientes`.
 
 ## 7. GeoJSON del mapa · José David
 

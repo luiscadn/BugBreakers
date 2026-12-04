@@ -414,46 +414,46 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 ### 1. Contratos y base
 
-- [ ] **Contrato 5**: formato JSON de las reglas OPS y del catálogo de precauciones (`id`, `texto`, `nivel_minimo`, `condiciones`, `contraindicaciones`, `prioridad`, `fuente`).
-- [ ] **Contrato 6**, con Luis,: firmas de las funciones. Propuesta:
+- [x] **Contrato 5**: formato JSON de las reglas OPS y del catálogo de precauciones (`id`, `texto`, `nivel_minimo`, `condiciones`, `contraindicaciones`, `prioridad`, `fuente`). (documentado en docs/contratos.md, contrato 5)
+- [x] **Contrato 6**, con Luis,: firmas de las funciones. Propuesta: (lógica en docs/contratos.md, contrato 6; falta que Luis confirme su parte)
   - `evaluarSintomas(respuestas) → {nivel, probabilidad, mensajes, version_modelo, version_reglas}`
   - `evaluarLugar(respuestas, paquete) → {probabilidad, nivel, frecuencia, factores, precauciones}`
   - `seleccionarPrecauciones(nivel, respuestas) → Precaucion[]`
-- [ ] Configurar Vitest en `frontend/app/` cuando Juan José suba el esqueleto. Mientras tanto, la lógica se escribe como TypeScript puro.
+- [x] Configurar Vitest en `frontend/app/` cuando Juan José suba el esqueleto. Mientras tanto, la lógica se escribe como TypeScript puro. (frontend/app/README.md)
 
 ### 2. Reglas clínicas y precauciones
 
-- [ ] **Reglas OPS de signos de alarma** (van primero): dolor abdominal intenso, vómito persistente, sangrado, somnolencia o irritabilidad, mareo al ponerse de pie y dificultad para respirar.
+- [x] **Reglas OPS de signos de alarma** (van primero): dolor abdominal intenso, vómito persistente, sangrado, somnolencia o irritabilidad, mareo al ponerse de pie y dificultad para respirar. (src/logic/sintomas.ts)
   - Cualquiera → "urgencias", sin consultar el modelo.
   - **"No sé" cuenta como sí.**
-- [ ] Escalamientos documentados:
+- [x] Escalamientos documentados: (src/logic/sintomas.ts y lugar.ts)
   - Regla de prueba: fiebre + al menos 2 síntomas típicos → recomendar la prueba.
   - Embarazo, menor de 1 año o mayor de 65 → "consulta hoy" aunque el modelo dé bajo.
   - 3 o más factores de entorno → el nivel de lugar sube un escalón.
   - "Sé de casos cerca" → sube un escalón.
   - Todo esto se presenta como regla, no como IA.
-- [ ] **Catálogo de precauciones** (JSON versionado), con condiciones. Ejemplos:
+- [x] **Catálogo de precauciones** (JSON versionado), con condiciones. Ejemplos: (src/logic/data/precauciones.json)
   - Con cortes de agua: "lava y tapa el tanque", no "vacíalo".
   - Riesgo alto: repelente y toldillo.
   - Llantas o recipientes: voltearlos o eliminarlos.
-- [ ] Motor `seleccionarPrecauciones` de 5 a 8 acciones, por prioridad y respetando contraindicaciones.
-- [ ] **Pasar el catálogo a José David** para cargarlo en la base y en el paquete offline.
-- [ ] Vitest:
+- [x] Motor `seleccionarPrecauciones` de 5 a 8 acciones, por prioridad y respetando contraindicaciones. (src/logic/precauciones.ts)
+- [ ] **Pasar el catálogo a José David** para cargarlo en la base y en el paquete offline. (en curso: está en el PR)
+- [x] Vitest: (src/tests/logic/)
   - Todo signo de alarma da "urgencias".
   - Un "no sé" nunca baja el nivel.
   - Con cortes de agua nunca aparece "vacía el tanque".
 
 ### 3. Modelos en el teléfono
 
-- [ ] Integrar `onnxruntime-web` con un **ONNX falso** que tenga las mismas entradas del contrato 1. Cuando llegue el Modelo B v0 de Carol, usar ese.
-- [ ] `evaluarSintomas`:
+- [x] Integrar `onnxruntime-web` con un **ONNX falso** que tenga las mismas entradas del contrato 1. Cuando llegue el Modelo B v0 de Carol, usar ese. (src/logic/modelos.ts; ONNX falsos en public/modelos)
+- [x] `evaluarSintomas`: (src/logic/sintomas.ts)
   - Reglas → vector `float32 [1, 10]` en el orden de `variables` del JSON ("no sé" = `NaN`) → input `entrada_onnx` → columna 1 → `consulta_hoy` si ≥ `umbrales.prioridad_hoy`, si no `consulta_vigila`.
   - Mensajes de la tabla del documento de solución.
-- [ ] `evaluarLugar`:
+- [x] `evaluarLugar`: (src/logic/lugar.ts)
   - Convertir las respuestas a variables del Modelo A con los percentiles del paquete: lluvia "nada / poca / normal / mucha" → percentil 10 / 35 / 60 / 90; calor → 25 / 50 / 75; urbano / rural → 0,9 / 0,3.
   - Probabilidad → nivel y frecuencia.
-- [ ] **Los 3 factores:** las variables que más se alejan de lo normal del municipio, ponderadas por la importancia del JSON del modelo. Texto en lenguaje simple: "lluvias por encima de lo normal hace 2 semanas".
-- [ ] Guardar en cada resultado `version_modelo` y `version_reglas`.
+- [x] **Los 3 factores:** las variables que más se alejan de lo normal del municipio, ponderadas por la importancia del JSON del modelo. Texto en lenguaje simple: "lluvias por encima de lo normal hace 2 semanas". (src/logic/lugar.ts)
+- [x] Guardar en cada resultado `version_modelo` y `version_reglas`. (contrato 6)
 
 ### 4. Modelos reales y revisión de textos
 
