@@ -128,7 +128,8 @@ docs/              documento de solución, guía del reto, contratos.md
 6. Ningún texto de la app puede decir que alguien tiene dengue. Revisar contra los mensajes obligatorios del documento de solución.
 7. Lógica nueva con su prueba mínima: pytest en `backend/` y `data_pipeline/`, Vitest en el frontend.
 8. No inventar cifras de métricas: los valores salen de los notebooks de Carol.
-9. Al terminar una tarea de `docs/tareas.md`, marcar su casilla (`- [ ]` → `- [x]`) en el mismo commit o PR, solo en la sección de la persona dueña. Ver "Cómo marcar el avance" en ese archivo.
+9. Al terminar una tarea de `docs/tareas.md`, marcar su casilla (`- [ ]` → `- [x]`) en el mismo commit o PR, solo en la sección de la persona dueña, y al final de la línea decir dónde quedó documentada.
+10. **Toda tarea se documenta** en el mismo cambio: cómo se usa, cómo se prueba y qué falta en el README de la carpeta; formatos en `docs/contratos.md`; decisiones en la sección "Decisiones" del README; problemas de datos en `data_pipeline/reporte_calidad.md`. Ver "Cómo marcar el avance y documentar" en `docs/tareas.md`.
 
 ---
 

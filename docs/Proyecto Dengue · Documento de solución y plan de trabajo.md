@@ -430,7 +430,7 @@ repo/
 
 - **Primeros 30 min:** publicar en `docs/contratos.md` la lista final de variables de cada modelo, con nombre, tipo, unidad y orden. Es lo que la app (Isabella) y la API (José David) necesitan para avanzar.
 - **Modelo B primero** (sus datos ya están en `data/raw/casos_*.csv`): camino 2, prioridad de consulta (ver "Modelo B"). Unificar `clasfinal`, armonizar columnas, entrenar las 4 alternativas y exportar una **versión 0** a las 20:00, aunque no sea la mejor.
-- **Modelo A** con `municipio_semana.csv` de José David (20:00): etiqueta de brote, partición temporal (entrenar 2012–2021, umbral en 2022, test 2023–2024) y 5 alternativas. Mientras llega, se puede empezar con `sivigila_2022_2024.csv` y `opendengue_colombia.csv` de `data/raw/`.
+- **Modelo A** con `municipio_semana.csv` de José David: etiqueta de brote, partición temporal (entrenar 2012–2021, umbral en 2022, test 2023–2024) y 5 alternativas. Mientras llega, se puede empezar con `sivigila_2022_2024.csv` y `opendengue_colombia.csv` de `data/raw/`.
 - **Exportar** cada modelo como ONNX (`zipmap=False`), JSON de metadatos y `casos_prueba_*.json`, en `ml/export/`. Verificar con `onnxruntime` en Colab que el ONNX da lo mismo que scikit-learn.
 - **Para la presentación (a María Juliana):** tabla de métricas por alternativa, gráfica de semanas de anticipación frente al canal endémico, curva de calibración y tabla de "dónde falla cada una".
 
@@ -458,10 +458,10 @@ repo/
 - Generar `paquete_{cod}.json` por municipio: variables fijas, percentiles de lluvia y temperatura por mes y centros.
 - **GeoJSON del mapa:** `departamentos`, `municipios` y `comunas` a partir de `data/raw/geo/`, solo con código y nombre, para María Juliana y Juan José.
 - `reporte_calidad.md`: nulos, duplicados, códigos inválidos, semanas faltantes, municipios que no cruzan por nombre, los dos códigos que cambiaron (27086 y 94663) y la mezcla de códigos en `clasfinal`. Para cada caso, la decisión tomada y cuántas filas afecta. Comparar los totales anuales con los del INS: 2022–2024 ya cuadran exactos.
-- **Entrega a Carol a las 20:00:** `municipio_semana.csv` con casos y clima.
+- **Entrega a Carol:** `municipio_semana.csv` con casos y clima.
 
 **API núcleo:**
-- **A las 19:00:** API mínima desplegada en Render con `/v1/salud` y Swagger, conectada a PostgreSQL (Supabase o Neon). Desplegar temprano evita sorpresas a las 3 a.m.
+- **Primero:** API mínima desplegada en Render con `/v1/salud` y Swagger, conectada a PostgreSQL (Supabase o Neon). Desplegar temprano evita sorpresas a las 3 a.m.
 - Tablas con SQLAlchemy y script de carga de municipios, paquetes, centros y precauciones desde el pipeline.
 - Endpoints públicos de la app: `/v1/municipios`, `/paquete`, `/modelos/manifiesto`, `/clima/{cod}/reciente`, `/centros` y `/v1/sync` idempotente.
 - Cargar los ONNX con `onnxruntime` y exponer `/riesgo/evaluar` y `/sintomas/evaluar`. Hasta que lleguen los modelos reales, usar un modelo falso que devuelva 0,5.
@@ -494,7 +494,7 @@ repo/
 - Mientras llegan las predicciones reales, pintar el mapa con los casos de 2024 de `data/raw/sivigila_2022_2024.csv` y los GeoJSON de `data/raw/geo/`, que ya están disponibles.
 - Datos de demostración rotulados como simulados (reportes y tests ficticios) para que el panel no esté vacío.
 - Desplegar el panel en Render como Static Site, con un usuario de demostración para el jurado.
-- **Prueba de punta a punta** (desde las 7:00 del sábado): la prueba en modo avión de la sección offline, con una persona que no participó en el desarrollo. Anotar fallas y repartirlas.
+- **Prueba de punta a punta** (el sábado en la mañana): la prueba en modo avión de la sección offline, con una persona que no participó en el desarrollo. Anotar fallas y repartirlas.
 - **README:** qué hace, para quién, arquitectura, cómo ejecutar cada parte, enlaces desplegados, cómo reproducir los datos y los modelos, limitaciones.
 - **Presentación de 6 minutos** y un video de respaldo de la demo por si falla el wifi. Ensayo cronometrado con alguien externo. Todos aportan su parte; María Juliana integra.
 
@@ -566,7 +566,7 @@ repo/
 ## Flujo de trabajo con Git
 
 - **Ramas fijas:**
-  - `main`: lo que se entrega y se presenta. Solo recibe merges desde `develop`, con el producto probado. El último merge es antes de las 9:30 del sábado.
+  - `main`: lo que se entrega y se presenta. Solo recibe merges desde `develop`, con el producto probado. El último merge es antes de la entrega.
   - `develop`: integración. Todo el trabajo llega aquí.
 - **Ramas de trabajo:** cada persona crea las suyas desde `develop` con el formato `feature/<area>-<descripcion>`. Ejemplos:
 
@@ -587,13 +587,13 @@ repo/
 
 ## Cronograma y contratos entre equipos
 
-La primera hora se dedica a fijar los contratos; con ellos cada persona avanza con datos y modelos falsos hasta que lleguen los reales a las 20:00 y a medianoche.
+La primera hora se dedica a fijar los contratos; con ellos cada persona avanza con datos y modelos falsos hasta que lleguen los reales.
 
-&#91;embedded content: cronograma por persona · viernes 16:00 a sábado 10:00\]
+El orden de hitos y las tareas de cada persona están en `docs/tareas.md`.
 
-Aprovechen a los mentores de Loka antes de las 18:00 para validar las fuentes de datos y la definición de brote. Si algo se atrasa, el orden de corte es: recorrido ciudadano completo offline, después panel, después extras.
+Aprovechen a los mentores de Loka para validar las fuentes de datos y la definición de brote. Si algo se atrasa, el orden de corte es: recorrido ciudadano completo offline, después panel, después extras.
 
-### Contratos (listos a las 17:00 en `docs/contratos.md`)
+### Contratos (`docs/contratos.md`)
 
 | Contrato | Dueño | Lo usan |
 | --- | --- | --- |
