@@ -4,6 +4,7 @@
 
 import type { Table } from 'dexie';
 import { db } from './db';
+import { enviarAhora } from './sync';
 import type {
   FiltroRegistros,
   RegistroLocal,
@@ -57,6 +58,13 @@ export async function guardarRegistro(
   };
 
   await tabla.put(registroLocal);
+
+  if (consentimiento && typeof navigator !== 'undefined' && navigator.onLine) {
+    void enviarAhora().catch(() => {
+      // El estado permanece 'pendiente' y el servicio de sync gestiona reintentos.
+    });
+  }
+
   return registroLocal;
 }
 
