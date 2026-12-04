@@ -75,7 +75,7 @@ export default function RankingMapaPage() {
         )}
       </p>
 
-      {error && <p role="alert">Error: {error.message}. ¿Corriste scripts/preparar_mapa_demo.py?</p>}
+      {error && <p role="alert">Error: {error.message}. </p>}
 
       <div className="mapa-y-lado">
         <MapContainer center={CENTRO} zoom={5} className="mapa">

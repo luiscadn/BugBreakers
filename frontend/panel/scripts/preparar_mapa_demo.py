@@ -1,14 +1,12 @@
-"""Prepara los archivos del primer mapa del panel a partir de data/raw/.
+"""Genera los casos de dengue de 2024 por código, para el primer mapa del panel.
 
 Uso (desde la raíz del repo, después de scripts/download_data.py):
     python frontend/panel/scripts/preparar_mapa_demo.py
 
-Escribe en frontend/panel/public/:
-    geo/departamentos.geojson, geo/municipios.geojson  -> solo código y nombre
-    demo/casos_2024.json                               -> casos de dengue por código
+Escribe frontend/panel/public/demo/casos_2024.json. Los polígonos son los de
+frontend/panel/public/geo/, que publica el pipeline (docs/contratos.md, contrato 7).
 
-Es provisional: los GeoJSON definitivos los publica el pipeline (contrato 7) y los
-valores vendrán de GET /v1/mapa/riesgo (contrato 3).
+Es provisional: los valores vendrán de GET /v1/mapa/riesgo (contrato 3.1).
 """
 import csv
 import json
@@ -22,37 +20,10 @@ ANIO = "2024"
 EVENTOS = {"210", "220"}  # dengue y dengue grave; 580 (muertes) ya está contado en ellos
 
 
-def escribir(ruta: Path, objeto) -> None:
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    ruta.write_text(json.dumps(objeto, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"{ruta.relative_to(RAIZ)}  {ruta.stat().st_size / 1024:.0f} KB")
-
-
-def geojson(origen: str, propiedades) -> dict:
-    datos = json.loads((RAW / "geo" / origen).read_text(encoding="utf-8"))
-    for f in datos["features"]:
-        f["properties"] = propiedades(f["properties"])
-    return {"type": "FeatureCollection", "features": datos["features"]}
-
-
 def main() -> None:
-    deptos = geojson(
-        "geo_departamentos.geojson",
-        lambda p: {"cod": p["DPTO_CCDGO"], "nombre": p["DPTO_CNMBRE"].title()},
-    )
-    mpios = geojson(
-        "geo_municipios.geojson",
-        lambda p: {
-            "cod": p["MPIO_CDPMP"],
-            "nombre": p["MPIO_CNMBRE"].title(),
-            "cod_depto": p["DPTO_CCDGO"],
-            "departamento": p["DPTO_CNMBRE"].title(),
-        },
-    )
-    escribir(PUBLICO / "geo" / "departamentos.geojson", deptos)
-    escribir(PUBLICO / "geo" / "municipios.geojson", mpios)
+    mpios = json.loads((PUBLICO / "geo" / "municipios.geojson").read_text(encoding="utf-8"))
+    validos = {f["properties"]["cod_mpio"] for f in mpios["features"]}
 
-    validos = {f["properties"]["cod"] for f in mpios["features"]}
     por_mpio: Counter = Counter()
     sin_cruce: Counter = Counter()
     with open(RAW / "sivigila_2022_2024.csv", encoding="utf-8", newline="") as archivo:
@@ -70,18 +41,24 @@ def main() -> None:
     for cod, casos in por_mpio.items():
         por_depto[cod[:2]] += casos
 
-    escribir(
-        PUBLICO / "demo" / "casos_2024.json",
-        {
-            "anio": int(ANIO),
-            "fuente": "SIVIGILA (INS), datos.gov.co wns8-p38i, eventos 210 y 220",
-            "fecha_dato": "2024-12-28",
-            "municipios": dict(sorted(por_mpio.items())),
-            "departamentos": dict(sorted(por_depto.items())),
-        },
+    salida = PUBLICO / "demo" / "casos_2024.json"
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    salida.write_text(
+        json.dumps(
+            {
+                "anio": int(ANIO),
+                "fuente": "SIVIGILA (INS), datos.gov.co wns8-p38i, eventos 210 y 220",
+                "fecha_dato": "2024-12-28",
+                "municipios": dict(sorted(por_mpio.items())),
+                "departamentos": dict(sorted(por_depto.items())),
+            },
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ),
+        encoding="utf-8",
     )
-    print(f"Casos {ANIO}: {sum(por_mpio.values()):,} en {len(por_mpio)} municipios")
-    print(f"Sin cruce con el mapa: {sum(sin_cruce.values()):,} casos en {len(sin_cruce)} códigos {sorted(sin_cruce)[:8]}")
+    print(f"{salida.relative_to(RAIZ)}: {sum(por_mpio.values()):,} casos en {len(por_mpio)} municipios")
+    print(f"Sin cruce con el mapa: {sum(sin_cruce.values()):,} casos en {len(sin_cruce)} codigos")
 
 
 if __name__ == "__main__":
