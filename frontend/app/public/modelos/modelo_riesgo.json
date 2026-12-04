@@ -1,0 +1,29 @@
+{
+  "version": "falso",
+  "nota": "Modelo FALSO para desarrollo. No usar para la demo.",
+  "variables": [
+    "altitud_m",
+    "pct_urbano",
+    "anios_con_brote_5",
+    "casos_hist_semana",
+    "oni_anom",
+    "sem_sin",
+    "sem_cos",
+    "lluvia_2s_pct",
+    "lluvia_4s_pct",
+    "temp_2s_pct"
+  ],
+  "entrada_onnx": "float_input",
+  "umbrales": {
+    "medio": 0.3,
+    "alto": 0.6
+  },
+  "importancias": {
+    "lluvia_2s_pct": 0.3,
+    "lluvia_4s_pct": 0.2,
+    "anios_con_brote_5": 0.2,
+    "temp_2s_pct": 0.15,
+    "casos_hist_semana": 0.1,
+    "altitud_m": 0.05
+  }
+}
