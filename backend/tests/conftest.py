@@ -13,6 +13,13 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app import models as m  # noqa: E402
 from app.db import SessionLocal  # noqa: E402
 from app.main import app  # noqa: E402
+from sqlalchemy import event  # noqa: E402
+from app.db import engine  # noqa: E402
+
+
+@event.listens_for(engine, "connect")
+def _fk_sqlite(conn, _):  # que SQLite revise llaves foráneas como PostgreSQL
+    conn.execute("PRAGMA foreign_keys=ON")
 from app.seguridad import hash_clave, limiter  # noqa: E402
 
 PAQUETE = {
@@ -29,11 +36,13 @@ PAQUETE = {
 }
 
 
-@pytest.fixture(scope="session", autouse=True)
-def datos():
+def sembrar():
+    """Datos base de las pruebas; idempotente para poder reponerlos tras una prueba que los borre."""
     with SessionLocal() as db:
-        db.add(m.Municipio(cod_divipola="76834", nombre="TULUÁ", departamento="VALLE DEL CAUCA", lat=4.08, lon=-76.19))
-        db.add(m.PaqueteMunicipio(cod_divipola="76834", version="2026-W49", json=PAQUETE))
+        for t in (m.CentroSalud, m.PaqueteMunicipio, m.UsuarioEntidad):
+            db.query(t).delete()
+        db.merge(m.Municipio(cod_divipola="76834", nombre="TULUÁ", departamento="VALLE DEL CAUCA", lat=4.08, lon=-76.19))
+        db.merge(m.PaqueteMunicipio(cod_divipola="76834", version="2026-W49", json=PAQUETE))
         db.add(m.CentroSalud(id="768340465201", cod_divipola="76834", nombre="Hospital Tomás Uribe",
                              tipo="IPS pública", lat=4.09, lon=-76.20))
         db.add(m.CentroSalud(id="768340170801", cod_divipola="76834", nombre="Hospital Rubén Cruz", tipo="IPS pública"))
@@ -46,3 +55,8 @@ def datos():
 def client():
     limiter.reset()
     return TestClient(app)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def datos():
+    sembrar()
