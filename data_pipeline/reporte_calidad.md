@@ -40,3 +40,38 @@ Generado por `python -m data_pipeline.run --solo serie` el 04-12-2026. No editar
 - Canal endémico: percentil 75 de los casos de la misma semana en los 5 años previos (la semana 53 usa la 52). Disponible desde 2012.
 - `brote` = 1 si alguna de t+2..t+4 supera el canal con al menos 3 casos. Prevalencia: 2012–2021: 10.8%, 2022: 10.7%, 2023–2024: 24.8%.
 - Vacía antes de 2012 (sin 5 años previos) y en las últimas 4 semanas de 2024 (sin futuro).
+
+<!-- validaciones:inicio -->
+
+## Validaciones contra otras fuentes
+
+### Totales anuales: serie (OpenDengue) frente a SIVIGILA de datos.gov.co
+
+| Año | Serie | SIVIGILA 210 | SIVIGILA 210 + 220 | Diferencia frente a 210 + 220 |
+| --- | --- | --- | --- | --- |
+| 2017 | 25,048 | 25,048 | 25,284 | -0.9% |
+| 2018 | 43,504 | 43,652 | 44,171 | -1.5% |
+| 2019 | 124,218 | 123,641 | 124,989 | -0.6% |
+| 2021 | 50,101 | 49,325 | 50,265 | -0.3% |
+
+- 2020 no está publicado en datos.gov.co; la serie lo toma de OpenDengue (77.077 casos).
+- OpenDengue coincide exacto con el evento 210 en 2017 y queda entre 210 y 210 + 220 en 2018–2021. En 2022 coincide exacto con 210 + 220. Por eso la serie puede subir hasta 1,3 % en 2022 solo por la definición; es menor que la variación entre años y no cambia qué semanas pasan el canal endémico de forma apreciable. Se deja documentado.
+
+### Clima: NASA POWER frente a Open-Meteo (ERA5), 2023, semanal
+
+| Municipio | Altitud real (m) | Correlación lluvia semanal | Lluvia anual NASA / Open-Meteo (mm) | Temp. media NASA / Open-Meteo (°C) | Correlación de la anomalía de temperatura |
+| --- | --- | --- | --- | --- | --- |
+| Cali | 957 | 0.79 | 1,187 / 2,698 | 16.6 / 22.0 | 0.87 |
+| Tuluá | 978 | 0.48 | 1,548 / 3,889 | 18.9 / 22.1 | 0.91 |
+| Bucaramanga | 927 | 0.71 | 1,377 / 1,919 | 20.5 / 22.0 | 0.94 |
+
+- Lectura: si la correlación de la lluvia semanal es alta, los dos reanálisis cuentan la misma historia de semanas lluviosas y secas, aunque el total difiera. La temperatura absoluta de NASA POWER sale más baja en municipios de montaña (celda de ~55 km con más altura), pero su anomalía sigue a la de Open-Meteo. Por eso el modelo usa percentiles y anomalías por municipio, no valores absolutos.
+- En producción, la API solo toma de Open-Meteo la lluvia (convertida a percentil con las tablas de NASA POWER); la temperatura sale de las respuestas del cuestionario.
+
+### Chequeos básicos
+
+- SIVIGILA 2022–2024: 0 filas duplicadas exactas; 0 semanas fuera de 1–53; nulos en `conteo`: 0.
+- Serie final: 0 duplicados de municipio-semana; 1122 municipios, todos con 5 dígitos.
+- Rezago de notificación: las 4 últimas semanas de 2024 suman 16,001 casos frente a 14,447 de las 4 anteriores. Las semanas finales pueden estar incompletas; la etiqueta de esas semanas queda vacía de todos modos (no hay t+2..t+4).
+
+<!-- validaciones:fin -->
