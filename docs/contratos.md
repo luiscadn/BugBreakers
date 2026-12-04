@@ -7,9 +7,9 @@ Cada dueño llena su sección antes de las **17:00 del viernes 4-dic**. Cambiar 
 | 1. Variables de cada modelo | Carol | José David, Isabella | Pendiente |
 | 2. Esquema del paquete del municipio | José David | Isabella, Luis, Juan José | Borrador |
 | 3. Endpoints y cuerpos JSON de la API | José David (públicos), María Juliana (panel y mapa) | Equipo móvil, María Juliana | Borrador (públicos) |
-| 4. Lote de `/v1/sync` | José David y Luis | José David, Luis | Borrador (falta Luis) |
+| 4. Lote de `/v1/sync` | José David y Luis | José David, Luis | Acordado (alineado con `backend/app/features/sync/router.py`) |
 | 5. Reglas OPS y catálogo de precauciones | Isabella | José David, Juan José | Pendiente |
-| 6. Firmas de las funciones de la app | Isabella y Luis | Juan José | Pendiente |
+| 6. Firmas de las funciones de la app | Isabella y Luis | Juan José | Borrador (Luis listo; falta Isabella) |
 | 7. GeoJSON del mapa | José David | María Juliana, Juan José | Borrador |
 
 ## 1. Variables de cada modelo · Carol
@@ -132,7 +132,7 @@ Pendiente: `/v1/mapa/riesgo`, `/v1/panel/*`.
 
 ## 4. Lote de `/v1/sync` · José David y Luis
 
-**Estado: borrador de José David (4-dic, 17:00); falta revisión de Luis.**
+**Estado: acordado y alineado con `backend/app/features/sync/router.py` (4-dic).**
 
 `POST /v1/sync`, sin autenticación, limitado a 30 peticiones por minuto por IP y **50 registros por lote**.
 
@@ -149,9 +149,9 @@ Pendiente: `/v1/mapa/riesgo`, `/v1/panel/*`.
      "cod_divipola": "76001", "celda_geo": "3.45,-76.53", "rango_edad": "15-44",
      "sintomas": {"fiebre": "si", "cefalea": "si", "erupcionr": "no", "dolor_abdominal_intenso": "no_se"},
      "dias_enfermedad": 2, "signo_alarma": true, "recomienda_prueba": true, "nivel": "urgencias",
-     "probabilidad": null, "version_modelo": "1.0.0", "version_reglas": "ops-2026.1"},
+     "probabilidad": null, "version_modelo": null, "version_reglas": "ops-2026.1"},
     {"tipo": "reporte", "id": "a9d24f10-...", "creado_en": "2026-12-05T01:15:00-05:00",
-     "cod_divipola": "76001", "celda_geo": "3.45,-76.53", "tipo_reporte": "criadero",
+     "cod_divipola": "76001", "celda_geo": null, "tipo_reporte": "criadero",
      "descripcion": "Llantas con agua en el lote de la esquina"}
   ]
 }
@@ -164,20 +164,26 @@ Respuesta `200`:
 ```
 
 Reglas:
-- `id` es un UUID v4 creado en el teléfono. **Un id ya recibido cuenta como aceptado** (idempotencia): la app lo marca `enviado` y no lo reenvía.
-- Se valida registro por registro: uno inválido va a `rechazados` y no tumba el lote. La app no reintenta los rechazados; los deja como `error` y los muestra en "Mis datos".
-- `celda_geo`: `"lat,lon"` con exactamente 2 decimales (unos 1 km). Más decimales se rechazan, para no recibir ubicaciones exactas.
-- `cod_divipola`: 5 dígitos y debe existir.
-- Valores permitidos:
+- `id` es un UUID v4 en minúsculas creado en el teléfono (`crypto.randomUUID()`). **Un id ya recibido cuenta como aceptado** (idempotencia): la app lo marca `enviado` y no lo reenvía.
+- Se valida registro por registro: uno inválido va a `rechazados` y no tumba el lote. La app no reintenta los rechazados; los deja como `error` (guardando `motivo`) y los muestra en "Mis datos".
+- Lote vacío (`{"registros": []}`) → `200` con `{"aceptados": [], "rechazados": []}`.
+- Más de 50 registros → `413` con `{"detalle": "máximo 50 registros por lote"}`.
+- `creado_en`: ISO 8601 con zona horaria (`-05:00` o `Z`).
+- `celda_geo`: `"lat,lon"` con exactamente 2 decimales en ambos números (`.toFixed(2)`, patrón `^-?\d{1,2}\.\d{2},-?\d{1,3}\.\d{2}$`, unos 1 km), **o `null`** si el GPS no estuvo disponible o fue denegado. Más de 2 decimales se rechaza para no recibir ubicaciones exactas.
+- `cod_divipola`: 5 dígitos (`^\d{5}$`) y debe existir en el catálogo.
+- Campos opcionales o `null` cuando no aplica modelo o el usuario responde `"no sé"`:
+  - En `evaluacion_lugar`: `probabilidad` (`0..1` o `null`), `version_modelo` (`string | null`, máx. 20 chars) y `version_reglas` (`string | null`, máx. 20 chars).
+  - En `test_sintomas`: `dias_enfermedad` (`0..30` o `null`), `probabilidad` (`0..1` o `null`), `version_modelo` (`string | null`, máx. 20 chars) y `version_reglas` (`string | null`, máx. 20 chars). Si hay signo de alarma y el flujo corta antes de preguntar días o correr el modelo, esos campos van en `null`.
+  - En `reporte`: `descripcion` es opcional (`string | null`, máximo 280 caracteres).
+- Valores y claves permitidos (`extra="forbid"` en cada registro y en `respuestas`):
+  - `respuestas` de `evaluacion_lugar`: `zona` (`"urbana" | "rural" | null`), `agua_almacenada`, `cortes_agua`, `llantas`, `basura`, `recipientes`, `vegetacion`, `casos_cerca` (`boolean`), `lluvia_2s` (`"nada" | "poca" | "normal" | "mucha" | null`), `calor` (`"menos" | "igual" | "mas" | null`). Si no hay respuesta manual (p. ej. clima en línea), enviar `null`.
+  - `sintomas` de `test_sintomas` (máx. 25 claves `^[a-z_]{3,30}$`, opcionales si cortó por alarma; valores `"si" | "no" | "no_se"`): signos de alarma (`dolor_abdominal_intenso`, `vomito_persistente`, `sangrado`, `somnolencia`, `mareo_al_pararse`, `dificultad_respirar`) y síntomas (`fiebre`, `cefalea`, `dolrretroo`, `malgias`, `artralgia`, `erupcionr`, `diarrea`). No incluir `ajuste_regla` en el payload de `/v1/sync`.
   - `rango_edad`: `<1`, `1-4`, `5-14`, `15-44`, `45-64`, `65+` (la edad exacta y el sexo se usan en el teléfono para el modelo, pero no se envían).
   - `nivel` de síntomas: `urgencias`, `consulta_hoy`, `consulta_vigila`.
   - `nivel` de lugar: `bajo`, `medio`, `alto`.
   - `tipo_reporte`: `casos_en_zona`, `criadero`, `fumigacion_pendiente`.
-  - Respuestas de síntomas: `si`, `no`, `no_se`.
-- **Campos de más se rechazan** (Pydantic `extra="forbid"`): cualquier nombre, documento, teléfono, correo o dirección hace que el registro vaya a `rechazados`.
-- `descripcion`: máximo 280 caracteres.
+- **Campos de más se rechazan**: cualquier nombre, documento, teléfono, correo o dirección hace que el registro vaya a `rechazados`.
 - Los registros sin consentimiento nunca llegan: se quedan en el teléfono como `local`.
-- Más de 50 registros → `413` con `{"detalle": "máximo 50 registros por lote"}`.
 
 ## 5. Reglas OPS y catálogo de precauciones · Isabella
 
@@ -185,7 +191,132 @@ Formato JSON versionado de los signos de alarma y de las precauciones (condicion
 
 ## 6. Firmas de las funciones de la app · Isabella y Luis
 
-Ejemplos que hay que definir: `evaluarSintomas(respuestas)`, `evaluarLugar(respuestas, paquete)`, `guardarRegistro(registro)`, `pendientes()`, `ubicacionActual()`.
+**Estado: borrador completo de Luis (4-dic); pendiente revisión de Isabella y uso en mocks de Juan José.**
+
+Las pantallas (`src/pages/`) solo importan funciones desde `src/logic/` y `src/offline/` (o `src/logic/mock.ts` y `src/offline/mock.ts` mientras llegan los módulos reales).
+
+### Módulo offline, ubicación, paquetes y sync · Luis (`frontend/app/src/offline/`)
+
+```ts
+export type EstadoSync = 'local' | 'pendiente' | 'enviado' | 'error';
+
+export type TipoRegistro = 'evaluacion_lugar' | 'test_sintomas' | 'reporte';
+
+export interface RegistroNuevo {
+  tipo: TipoRegistro;
+  cod_divipola: string;
+  celda_geo: string | null; // "lat,lon" con 2 decimales (.toFixed(2)) o null si no hubo GPS
+  // Campos específicos según tipo (ver Contrato 4)
+  [clave: string]: unknown;
+}
+
+export interface RegistroLocal extends RegistroNuevo {
+  id: string;                 // UUID v4 generado con crypto.randomUUID()
+  creado_en: string;          // ISO 8601 con zona horaria
+  estado_sync: EstadoSync;
+  error_sync?: string | null; // Motivo si el backend lo devolvió en rechazados
+}
+
+export interface ResultadoSync {
+  aceptados: number;
+  rechazados: number;
+  pendientes: number;
+  error_red?: string;
+}
+
+export interface UbicacionResultado {
+  lat: number | null;
+  lon: number | null;
+  cod_divipola: string | null;
+  nombre_municipio: string | null;
+  celda_geo: string | null; // "lat,lon" redondeado a 2 decimales (~1 km)
+  fuente: 'gps' | 'manual' | 'sin_ubicacion';
+}
+
+export interface PaqueteResultado {
+  paquete: PaqueteMunicipio | null; // Esquema del Contrato 2
+  origen: 'red' | 'cache' | 'sin_datos';
+  desactualizado: boolean;          // true si generado_en tiene más de 14 días
+}
+
+export interface CentroConDistancia {
+  id: string;
+  nombre: string;
+  direccion: string;
+  telefono: string;
+  lat: number;
+  lon: number;
+  tipo: string;
+  tiene_urgencias: boolean;
+  distancia_km: number | null; // null si no hay coordenadas del usuario
+}
+
+// Guarda en IndexedDB (Dexie). Si consentimiento=false queda 'local' y nunca se envía.
+// Si consentimiento=true queda 'pendiente' e intenta sincronizar en segundo plano si hay red.
+export function guardarRegistro(
+  registro: RegistroNuevo,
+  consentimiento: boolean
+): Promise<RegistroLocal>;
+
+// Cantidad de registros con estado_sync === 'pendiente' (para el badge superior).
+export function pendientes(): Promise<number>;
+
+// Lista todos los registros locales ordenados del más reciente al más antiguo (pantalla "Mis datos").
+export function listarRegistros(filtro?: { estado?: EstadoSync; tipo?: TipoRegistro }): Promise<RegistroLocal[]>;
+
+// Envía pendientes en lotes de hasta 50 a POST /v1/sync con backoff (1, 2, 4... hasta 60s).
+export function enviarAhora(): Promise<ResultadoSync>;
+
+// Lee GPS offline del navegador, ubica el municipio más cercano en municipios_coords.json
+// y devuelve celda_geo redondeada a 2 decimales. No falla si niegan GPS: retorna fuente 'sin_ubicacion'.
+export function ubicacionActual(): Promise<UbicacionResultado>;
+
+// Lee paquete de Dexie; si tiene > 24 h o no existe y hay internet, refresca desde GET /v1/municipios/{cod}/paquete.
+export function paqueteMunicipio(cod_divipola: string): Promise<PaqueteResultado>;
+
+// Calcula distancia haversine offline y ordena los centros del paquete del más cercano al más lejano.
+export function centrosOrdenados(
+  centros: PaqueteMunicipio['centros'],
+  coords?: { lat: number; lon: number } | null
+): CentroConDistancia[];
+
+// Elimina todos los registros locales del usuario y la caché de datos personales/paquetes en IndexedDB.
+export function borrarMisDatos(): Promise<void>;
+```
+
+### Módulo de lógica clínica, reglas y modelos ONNX · Isabella (`frontend/app/src/logic/`, propuesta a confirmar)
+
+```ts
+export function evaluarSintomas(respuestas: RespuestasSintomas): Promise<{
+  nivel: 'urgencias' | 'consulta_hoy' | 'consulta_vigila';
+  recomienda_prueba: boolean;
+  signo_alarma: boolean;
+  probabilidad: number | null;
+  ajuste_regla: 'embarazo' | 'menor_1' | 'mayor_65' | null;
+  mensajes: string[];
+  version_modelo: string | null;
+  version_reglas: string;
+}>;
+
+export function evaluarLugar(
+  respuestas: RespuestasLugar,
+  paquete: PaqueteMunicipio | null
+): Promise<{
+  probabilidad: number | null;
+  nivel: 'bajo' | 'medio' | 'alto';
+  frecuencia: string;
+  factores: Array<{ variable: string; texto: string }>;
+  ajustes_reglas: string[];
+  precauciones: Precaucion[];
+  version_modelo: string | null;
+  version_reglas: string;
+}>;
+
+export function seleccionarPrecauciones(
+  nivel: 'bajo' | 'medio' | 'alto',
+  respuestas: RespuestasLugar
+): Precaucion[];
+```
 
 ## 7. GeoJSON del mapa · José David
 
