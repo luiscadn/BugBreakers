@@ -8,7 +8,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import models  # noqa: F401  registra las tablas en Base.metadata
 from .config import get_settings
-from .db import Base, engine
+from .db import crear_tablas
 from .features.auth.router import router as auth
 from .features.centros.router import router as centros
 from .features.clima.router import router as clima
@@ -21,7 +21,7 @@ from .seguridad import limiter
 
 settings = get_settings()
 # shortcut: create_all en el arranque en vez de migraciones (Alembic); cambiar si las tablas cambian con datos reales.
-Base.metadata.create_all(engine)
+crear_tablas()
 
 app = FastAPI(
     title="Alerta Dengue API",
