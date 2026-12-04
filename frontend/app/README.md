@@ -59,7 +59,7 @@ Adicionalmente, `verificarManifiestoModelos` guarda en `localStorage` (clave `al
 
 #### Cache Storage (Service Worker Workbox en `pwaConfig.ts`)
 
-- **Precache estático** (`globPatterns: ['**/*.{html,js,css,svg,png,ico,json,onnx,wasm}']`, límite ampliado a `25 MiB` en `MAX_PRECACHE_FILE_SIZE_BYTES` para no omitir `.wasm` ni `.onnx`):
+- **Precache estático** (`globPatterns: ['**/*.{html,js,mjs,css,svg,png,ico,json,onnx,wasm}']`, límite ampliado a `25 MiB` en `MAX_PRECACHE_FILE_SIZE_BYTES` para cubrir el WASM de ~11 MB y los `.onnx`):
   - Shell de la aplicación (`index.html`, JS, CSS, íconos).
   - `public/manifest.webmanifest`, `public/icons/icon-192.svg`, `public/icons/icon-512.svg`, `public/_redirects`.
   - `public/municipios_coords.json`.
@@ -68,7 +68,7 @@ Adicionalmente, `verificarManifiestoModelos` guarda en `localStorage` (clave `al
   - `/geo/*.geojson`: `CacheFirst` (`alerta-dengue-geo-v1`, 30 días, máx. 10 entradas).
   - `/v1/modelos/*`: `NetworkFirst` (`alerta-dengue-modelos-api-v1`, timeout de 5 s, 7 días).
   - `/static/modelos/*.(onnx|json)`: `CacheFirst` (`alerta-dengue-modelos-static-v1`, 30 días).
-- `navigateFallback: '/index.html'` con `navigateFallbackDenylist: [/^\/v1\//, /^\/static\//]` para no interceptar llamadas a la API ni estáticos del backend.
+- `navigateFallback: '/index.html'` con `navigateFallbackDenylist: [/^\/v1\//, /^\/static\//, /\.(wasm|onnx|mjs)$/i]` para no interceptar llamadas a la API, estáticos del backend ni binarios `.wasm`/`.onnx`.
 
 ### 3. Privacidad, consentimiento y manejo de errores
 

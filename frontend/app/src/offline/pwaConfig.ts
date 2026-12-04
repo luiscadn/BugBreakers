@@ -88,14 +88,14 @@ export const pwaConfig: PwaConfig = {
   ],
   workbox: {
     // Precachea shell de la app, íconos, JSON (reglas, precauciones, municipios_coords),
-    // modelos ONNX y binarios WASM de onnxruntime-web.
-    globPatterns: ['**/*.{html,js,css,svg,png,ico,json,onnx,wasm}'],
+    // modelos ONNX y binarios/workers WASM de onnxruntime-web (.wasm y .mjs).
+    globPatterns: ['**/*.{html,js,mjs,css,svg,png,ico,json,onnx,wasm}'],
     maximumFileSizeToCacheInBytes: MAX_PRECACHE_FILE_SIZE_BYTES,
     cleanupOutdatedCaches: true,
     clientsClaim: true,
     skipWaiting: true,
     navigateFallback: '/index.html',
-    navigateFallbackDenylist: [/^\/v1\//, /^\/static\//],
+    navigateFallbackDenylist: [/^\/v1\//, /^\/static\//, /\.(wasm|onnx|mjs)$/i],
     runtimeCaching: [
       {
         // Capas GeoJSON estáticas del mapa (`public/geo/*.geojson`).
