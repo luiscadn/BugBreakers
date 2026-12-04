@@ -1,33 +1,47 @@
 # Backend · Alerta Dengue API
 
-FastAPI + SQLAlchemy. Contratos de los endpoints en `docs/contratos.md` (contratos 3 y 4).
+FastAPI + SQLAlchemy. Contratos de los endpoints en `docs/contratos.md` (contratos 2, 3 y 4). Swagger en `/docs`.
 
 ## Correr en local
 
 ```bash
+# en la raíz: datos y paquetes
+python scripts/download_data.py
+python -m data_pipeline.run
+
 cd backend
 pip install -r requirements.txt
-cp .env.example .env            # opcional: sin .env usa SQLite local
-uvicorn app.main:app --reload   # http://localhost:8000/docs
+python -m app.cargar                                     # 1.122 municipios, paquetes y centros
+python -m app.cargar --usuario admin@demo.co "<clave de 10+>" admin
+uvicorn app.main:app --reload                            # http://localhost:8000/docs
 python -m pytest -q
 ```
+
+Sin `.env` usa SQLite local (`alerta_dengue.db`). Los ONNX se leen de `ml/export/modelo_{riesgo,sintomas}.onnx` + `.json`; sin ellos, el modelo es falso (0,5).
 
 ## Despliegue en Render (Web Service)
 
 - **Root directory:** `backend`
 - **Build command:** `pip install -r requirements.txt`
 - **Start command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- **Variables de entorno:** `DATABASE_URL` (Supabase o Neon, formato `postgresql+psycopg://...`), `JWT_SECRET` y `CORS_ORIGINS` (dominios de la app y del panel).
 - **Health check path:** `/v1/salud`
+- **Variables de entorno:** `DATABASE_URL` (Supabase o Neon, `postgresql+psycopg://...`), `JWT_SECRET` (32+ caracteres al azar) y `CORS_ORIGINS` (dominios de la app y del panel).
+- Para llenar la base de producción: correr `python -m app.cargar` en local con `DATABASE_URL` de producción en `backend/.env`.
 
 ## Estructura
 
 ```
 app/
-  main.py     app FastAPI, CORS y /v1/salud
-  config.py   variables de entorno
-  db.py       motor SQLAlchemy y sesión
-tests/        pytest
+  main.py       app, CORS, manejo de errores {"detalle": ...} y routers
+  config.py     variables de entorno
+  db.py         motor SQLAlchemy y sesión
+  models.py     tablas
+  seguridad.py  bcrypt, JWT, roles y límite de peticiones (slowapi)
+  cargar.py     carga desde el pipeline y usuarios del panel
+  features/
+    salud/ municipios/ centros/ clima/ modelos/ evaluacion/ sync/ auth/   (José David)
+    panel/ admin/                                                         (María Juliana)
+tests/          pytest (base SQLite temporal, modelos falsos)
 ```
 
-Pendiente (docs/tareas.md, José David): modelos SQL, carga desde el pipeline, endpoints públicos, `/v1/sync`, login JWT y modelos ONNX.
+Para el panel: proteger rutas con `Depends(requiere_rol("entidad", "admin"))` de `app.seguridad`.
