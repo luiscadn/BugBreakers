@@ -27,12 +27,19 @@ def percentil(valor: float, tabla: dict[str, float]) -> float:
     return round(float(np.interp(valor, [v for v, _ in pares], [p for _, p in pares])), 0)
 
 
-def _open_meteo(lat: float, lon: float) -> dict:
-    r = httpx.get("https://api.open-meteo.com/v1/forecast", timeout=20, params={
-        "latitude": lat, "longitude": lon, "past_days": 28, "forecast_days": 1, "timezone": "America/Bogota",
+def open_meteo_lote(coords: list[tuple[float, float]]) -> list[dict]:
+    """Últimos 28 días para varias coordenadas en una sola petición (hasta 100). Devuelve un `daily` por punto."""
+    r = httpx.get("https://api.open-meteo.com/v1/forecast", timeout=60, params={
+        "latitude": ",".join(str(la) for la, _ in coords), "longitude": ",".join(str(lo) for _, lo in coords),
+        "past_days": 28, "forecast_days": 1, "timezone": "America/Bogota",
         "daily": "precipitation_sum,temperature_2m_mean,relative_humidity_2m_mean"})
     r.raise_for_status()
-    return r.json()["daily"]
+    j = r.json()
+    return [x["daily"] for x in (j if isinstance(j, list) else [j])]
+
+
+def _open_meteo(lat: float, lon: float) -> dict:
+    return open_meteo_lote([(lat, lon)])[0]
 
 
 def resumir(daily: dict, paquete: dict) -> dict:

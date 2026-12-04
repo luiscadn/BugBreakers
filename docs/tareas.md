@@ -206,7 +206,7 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 - [x] Borradores de los **contratos 2** (paquete del municipio), **4** (lote de sync, con Luis) y **7** (GeoJSON). Endpoints públicos (parte del contrato 3). → `docs/contratos.md`
 - [x] Esqueleto de `backend/`:
   - `app/main.py` con `/v1/salud`, `app/db.py`, `app/models.py` y `requirements.txt` con versiones fijas. → `backend/README.md`
-- [ ] Crear la base PostgreSQL en Supabase o Neon y el Web Service en Render. Variables de entorno: `DATABASE_URL`, `JWT_SECRET` y `CORS_ORIGINS`.
+- [ ] Crear la base PostgreSQL en Supabase o Neon y el Web Service en Render. (Supabase hecho y cargado; falta Render con `render.yaml`.) Variables de entorno: `DATABASE_URL`, `JWT_SECRET` y `CORS_ORIGINS`.
 - [x] Esqueleto de `data_pipeline/` con `run.py` (`python -m data_pipeline.run`). → `data_pipeline/README.md`
 
 ### 2. Serie municipio × semana para Carol
@@ -219,7 +219,7 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
   - 2022: usar SIVIGILA y comparar contra OpenDengue (chequeo de calidad).
 - [x] Clima: `clima_nasa_power.csv` → semana epidemiológica (suma de lluvia, media de temperatura y humedad) y percentiles por municipio y mes.
 - [ ] Unir por DIVIPOLA: altitud (Open-Meteo Elevation), población y `pct_urbano` (DANE), ONI e IRCA. (Hecho menos población y `pct_urbano`: falta el Excel del DANE.)
-- [ ] **Entregar `municipio_semana.csv`** a Carol por la carpeta compartida. Que también se pueda regenerar con `python -m data_pipeline.run`.
+- [x] **Entregar `municipio_semana.csv`** a Carol por la carpeta compartida. Que también se pueda regenerar con `python -m data_pipeline.run`. → `data_pipeline/README.md`
 - [x] Ir anotando cada problema en `data_pipeline/reporte_calidad.md` (lo genera `python -m data_pipeline.run --solo serie`).
 
 ### 3. API y archivos para el frontend
@@ -241,19 +241,19 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
   - `departamentos.geojson`, `municipios.geojson` y `comunas.geojson` con solo código y nombre, en `frontend/panel/public/geo/`, y una copia de departamentos y municipios en `frontend/app/public/geo/`.
   - `municipios_coords.json` (código, nombre, lat, lon) en `frontend/app/public/`, para el GPS sin internet de Luis.
 - [x] Generar los `paquete_{cod}.json` (variables fijas, percentiles, centros) y cargarlos en la base.
-- [ ] Centros de salud de los municipios de la demo (Cali, Tuluá, Bucaramanga y los que elija el equipo), del REPS. Las coordenadas se toman de OpenStreetMap o se geocodifican.
+- [x] Centros de salud de los municipios de la demo (Cali, Tuluá, Bucaramanga y los que elija el equipo), del REPS. Las coordenadas se toman de OpenStreetMap o se geocodifican. → contrato 2, `data_pipeline/README.md`
 
 ### 4. Modelos reales y pruebas
 
 - [ ] Cargar los ONNX reales de Carol. Prueba de paridad con `casos_prueba_*.json`.
-- [ ] `/v1/admin/predicciones/recalcular`: predicción semanal de todos los municipios, guardada en `PrediccionRiesgo`. Es lo que pinta el mapa.
-- [ ] pytest:
+- [x] `/v1/admin/predicciones/recalcular`: predicción semanal de todos los municipios, guardada en `PrediccionRiesgo`. Es lo que pinta el mapa. → contrato 3, `backend/README.md`
+- [ ] pytest: (hecho todo menos la paridad de los modelos, que espera los ONNX de Carol)
   - Sync sin duplicados (enviar el mismo lote dos veces).
   - Rechazo de campos personales.
   - Paridad de los modelos.
   - `/v1/salud`.
 - [ ] Cerrar `reporte_calidad.md`. Por cada problema: cuántas filas afecta y qué se decidió. Totales anuales frente al INS (2022–2024 ya cuadran).
-- [ ] GitHub Actions que corra pytest en cada PR.
+- [x] GitHub Actions que corra pytest en cada PR. → `backend/README.md`
 
 ### 5. Cierre: prueba final y presentación
 
