@@ -202,7 +202,7 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 ### 1. Arranque
 
 - [x] Correr la descarga completa: `python scripts/download_data.py`, unos 15–20 min, en segundo plano.
-- [ ] Bajar a mano la población del DANE (proyecciones municipales 2018–2042) a `data/raw/dane_poblacion_municipal.xlsx`.
+- [x] Población municipal: en lugar del Excel manual, Censo 2018 sumado por código desde la grilla del DANE (`download_data.py --only poblacion_grilla`); da `poblacion`, `pct_urbano` e incidencia en la serie y los paquetes, y exposición por comuna en `comunas.geojson`. → `data_pipeline/README.md`, contratos 2 y 7
 - [x] Borradores de los **contratos 2** (paquete del municipio), **4** (lote de sync, con Luis) y **7** (GeoJSON). Endpoints públicos (parte del contrato 3). → `docs/contratos.md`
 - [x] Esqueleto de `backend/`:
   - `app/main.py` con `/v1/salud`, `app/db.py`, `app/models.py` y `requirements.txt` con versiones fijas. → `backend/README.md`

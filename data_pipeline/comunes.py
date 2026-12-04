@@ -52,6 +52,18 @@ DEPTO_ALIAS = {
 }
 
 
+def poblacion() -> pd.DataFrame:
+    """Personas (Censo 2018, grilla DANE) y pct_urbano por municipio. pct_urbano = personas en celdas de ciudad o
+    intermedias (degurba_l1 3 o 2) sobre el total. Vacío si no se ha corrido download_data.py --only poblacion_grilla."""
+    path = RAW / "poblacion_grilla.csv"
+    if not path.exists():
+        return pd.DataFrame(columns=["cod_mpio", "poblacion", "pct_urbano"])
+    p = pd.read_csv(path, dtype={"cod_mpio": str, "degurba_l1": str})
+    tot = p.groupby("cod_mpio")["personas"].sum()
+    urb = p[p["degurba_l1"].isin(["2", "3"])].groupby("cod_mpio")["personas"].sum().reindex(tot.index, fill_value=0)
+    return pd.DataFrame({"poblacion": tot.astype(int), "pct_urbano": (urb / tot).round(3)}).reset_index()
+
+
 def divipola() -> pd.DataFrame:
     d = pd.read_csv(RAW / "divipola.csv", dtype={"cod_mpio": str, "cod_dpto": str})
     d["cod_mpio"] = d["cod_mpio"].str.zfill(5)
