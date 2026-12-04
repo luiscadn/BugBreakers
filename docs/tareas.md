@@ -193,13 +193,13 @@ Para ver el avance de alguien: abrir este archivo en GitHub, en la rama `develop
 
 ### Bloque 1 · 16:30–18:00 · Arranque
 
-- [ ] Correr la descarga completa: `python scripts/download_data.py`, unos 15–20 min, en segundo plano.
+- [ ] Correr la descarga completa: `python scripts/download_data.py`, unos 15–20 min, en segundo plano. (en curso)
 - [ ] Bajar a mano la población del DANE (proyecciones municipales 2018–2042) a `data/raw/dane_poblacion_municipal.xlsx`.
-- [ ] Borradores de los **contratos 2** (paquete del municipio), **4** (lote de sync, con Luis) y **7** (GeoJSON) a las 17:00. Endpoints públicos (parte del contrato 3).
+- [x] Borradores de los **contratos 2** (paquete del municipio), **4** (lote de sync, con Luis) y **7** (GeoJSON) a las 17:00. Endpoints públicos (parte del contrato 3).
 - [ ] Esqueleto de `backend/`:
   - `app/main.py` con `/v1/salud`, `app/db.py`, `app/models.py` y `requirements.txt` con versiones fijas.
 - [ ] Crear la base PostgreSQL en Supabase o Neon y el Web Service en Render. Variables de entorno: `DATABASE_URL`, `JWT_SECRET` y `CORS_ORIGINS`.
-- [ ] Esqueleto de `data_pipeline/` con `run.py` (`python -m data_pipeline.run`).
+- [x] Esqueleto de `data_pipeline/` con `run.py` (`python -m data_pipeline.run`).
 
 ### Bloque 2 · 18:00–20:00 · Serie municipio × semana para Carol
 
@@ -229,7 +229,7 @@ Para ver el avance de alguien: abrir este archivo en GitHub, en la rama `develop
   - Pydantic rechaza campos de más (nombre, documento, teléfono).
   - slowapi con 30 envíos por minuto por IP.
 - [ ] `/v1/riesgo/evaluar` y `/v1/sintomas/evaluar` con `onnxruntime`. Modelo falso (0,5) hasta que lleguen los reales.
-- [ ] **21:00 · Archivos estáticos para el frontend** (sí se versionan):
+- [x] **21:00 · Archivos estáticos para el frontend** (sí se versionan). Se generan con `python -m data_pipeline.run --solo geo`:
   - `departamentos.geojson`, `municipios.geojson` y `comunas.geojson` con solo código y nombre, en `frontend/panel/public/geo/`, y una copia de departamentos y municipios en `frontend/app/public/geo/`.
   - `municipios_coords.json` (código, nombre, lat, lon) en `frontend/app/public/`, para el GPS sin internet de Luis.
 - [ ] Generar los `paquete_{cod}.json` (variables fijas, percentiles, centros) y cargarlos en la base.
