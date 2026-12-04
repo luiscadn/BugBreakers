@@ -53,3 +53,26 @@ tests/          pytest (base SQLite temporal, modelos falsos)
 - Probado contra Supabase (4-dic): salud, municipios, paquete, centros, `/v1/sync` dos veces sin duplicar (rama `ON CONFLICT` de PostgreSQL) y login.
 
 Para el panel: proteger rutas con `Depends(requiere_rol("entidad", "admin"))` de `app.seguridad`.
+
+## Panel y mapa (María Juliana)
+
+Código en `app/features/panel/` (`mapa.py`, `router.py`, `comun.py`); pruebas en `tests/test_panel.py`. Formatos en el contrato 3 de `docs/contratos.md`, secciones 3.1 a 3.7.
+
+| Ruta | Quién | Qué da |
+| --- | --- | --- |
+| `GET /v1/mapa/riesgo` | Público | Probabilidad y nivel por municipio o departamento |
+| `GET /v1/panel/ranking` | Entidad | Municipios ordenados por prioridad, con el criterio |
+| `GET /v1/panel/zonas/{cod}/serie` | Entidad | Predicción y señales de la app por semana |
+| `GET /v1/panel/estadisticas` | Entidad | Conteos por semana epidemiológica |
+| `GET /v1/panel/reportes`, `PATCH /v1/panel/reportes/{id}` | Entidad | Lista de reportes y cambio de estado con motivo |
+| `GET /v1/panel/exportar.csv` | Entidad | Las estadísticas en CSV |
+
+Decisiones:
+
+- **Permisos:** un usuario `entidad` solo ve los municipios de su token; pedir otro responde `403`. `admin` (o lista vacía) ve todos.
+- **Privacidad:** los conteos de 1 a 4 registros salen en `null` con `pocos_datos`. El porcentaje se oculta si alguno de sus dos números está oculto, y los conteos ocultos no suman a la prioridad del ranking.
+- **El motivo de un cambio de estado vive en `Auditoria`**, no en el reporte, para no cambiar la tabla ya creada en Supabase.
+- **La agregación por semana se hace en Python**, para que dé lo mismo en SQLite y en PostgreSQL.
+- **`simulado`:** `true` si hay registros con id `demo-…` o predicciones del modelo falso.
+
+Qué falta: el nivel comuna del mapa (`501`), los casos históricos del SIVIGILA en la serie (no están en la base; van en `null`) y un script que cargue los datos de demostración con id `demo-…`.
