@@ -213,22 +213,22 @@ Para ver el avance de alguien: abrir este archivo en GitHub, en la rama `develop
 ### Bloque 3 · 20:00–00:00 · API y archivos para el frontend
 
 - [ ] **A las 19:00–19:30:** API mínima desplegada (`/v1/salud` + Swagger en `/docs`). Pasar la URL al grupo.
-- [ ] Tablas con SQLAlchemy:
+- [x] Tablas con SQLAlchemy:
   - `Municipio`, `PaqueteMunicipio`, `PrediccionRiesgo`, `EvaluacionLugar`, `TestSintomas`, `ReporteComunitario`, `CentroSalud`, `Precaucion`, `UsuarioEntidad` y `Auditoria`.
   - Script de carga desde el pipeline.
-- [ ] **21:00 · Login** `/v1/auth/login` con JWT y roles (`entidad`, `admin`), para que María Juliana construya encima.
-- [ ] Endpoints públicos:
+- [x] **21:00 · Login** `/v1/auth/login` con JWT y roles (`entidad`, `admin`), para que María Juliana construya encima.
+- [x] Endpoints públicos:
   - `/v1/municipios`, `/v1/municipios/{cod}/paquete`, `/v1/modelos/manifiesto` y `/v1/centros?lat=&lon=&radio_km=`.
   - `/v1/clima/{cod}/reciente`: Open-Meteo, con caché de 24 h, convertido a percentil del municipio.
-- [ ] `/v1/sync`:
+- [x] `/v1/sync`:
   - `INSERT … ON CONFLICT (id) DO NOTHING` y respuesta con los ids aceptados.
   - Pydantic rechaza campos de más (nombre, documento, teléfono).
   - slowapi con 30 envíos por minuto por IP.
-- [ ] `/v1/riesgo/evaluar` y `/v1/sintomas/evaluar` con `onnxruntime`. Modelo falso (0,5) hasta que lleguen los reales.
+- [x] `/v1/riesgo/evaluar` y `/v1/sintomas/evaluar` con `onnxruntime`. Modelo falso (0,5) hasta que lleguen los reales.
 - [x] **21:00 · Archivos estáticos para el frontend** (sí se versionan). Se generan con `python -m data_pipeline.run --solo geo`:
   - `departamentos.geojson`, `municipios.geojson` y `comunas.geojson` con solo código y nombre, en `frontend/panel/public/geo/`, y una copia de departamentos y municipios en `frontend/app/public/geo/`.
   - `municipios_coords.json` (código, nombre, lat, lon) en `frontend/app/public/`, para el GPS sin internet de Luis.
-- [ ] Generar los `paquete_{cod}.json` (variables fijas, percentiles, centros) y cargarlos en la base.
+- [x] Generar los `paquete_{cod}.json` (variables fijas, percentiles, centros) y cargarlos en la base.
 - [ ] Centros de salud de los municipios de la demo (Cali, Tuluá, Bucaramanga y los que elija el equipo), del REPS. Las coordenadas se toman de OpenStreetMap o se geocodifican.
 
 ### Bloque 4 · 00:00–03:00 · Modelos reales y pruebas
