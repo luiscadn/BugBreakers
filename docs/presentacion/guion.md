@@ -128,7 +128,7 @@ Lo que va entre corchetes es acción y no se dice.
 
 ### 9 · En una frase · 5:20 a 5:50
 
-**En pantalla:** "La gente no recibe la alerta: la alimenta" y un recuadro oscuro: "De cada 10 brotes, avisamos 7 con dos semanas de anticipación; el método actual, menos de 3".
+**En pantalla:** "La gente no recibe la alerta: la alimenta" y un recuadro oscuro: "De cada 10 brotes, avisamos 7 con dos semanas de anticipación". La comparación con el método actual solo se dice.
 **Idea que debe quedar:** la app y el panel son una sola cosa, y hay una cifra medida que lo respalda.
 
 > [Lee el título.] La gente no solo recibe la alerta: la alimenta. Los datos oficiales llegan tarde; la app produce señales al día, anónimas y por zona, que le llegan a la secretaría.
