@@ -125,7 +125,7 @@ meta['definicion_variables_nuevas'] |= {
     'log_lim_vs_hist': 'log_lim_fut_min - log_casos_hist_semana',
     'brecha_fut_rez': 'log_casos_rez - log_lim_fut_min',
     'brecha_fut_4s_rez': 'log(1 + casos de t-5 a t-2 / 4) - log_lim_fut_min'}
-(EXPORT / f'{nombre}.json').write_text(json.dumps(meta, ensure_ascii=False, indent=2, default=str))
+(EXPORT / f'{nombre}.json').write_text(json.dumps(meta, ensure_ascii=False, indent=2, default=str), encoding='utf-8')
 
 # backtest 2023-2024 con el mismo formato que backtest_2023_2024.csv (lo carga la API en la serie del municipio)
 dt_ = D4[TEST4]
@@ -407,7 +407,7 @@ if GANADORA_X10 and (EXPORT / 'modelo_riesgo_conectado.json').exists():
              'metricas_test': {k: round(float(v), 4) for k, v in m_pol.items()} | {'Brier calibrado': meta['metricas_test'].get('Brier calibrado')},
              'niveles_test': {n: {'semanas_%': round(float((nivel10 == n).mean() * 100), 1),
                                   'terminaron_en_brote': round(float(yt10[nivel10 == n].mean()), 3)} for n in ('bajo', 'medio', 'alto')}}
-    (EXPORT / 'modelo_riesgo_conectado.json').write_text(json.dumps(meta, ensure_ascii=False, indent=2, default=str))
+    (EXPORT / 'modelo_riesgo_conectado.json').write_text(json.dumps(meta, ensure_ascii=False, indent=2, default=str), encoding='utf-8')
     dt_ = D4[TEST4]
     pd.DataFrame({'cod_divipola': dt_.cod_mpio.values, 'anio': dt_.anio.values, 'semana_epi': dt_.semana.values,
                   'probabilidad': np.round(pt_, 4), 'nivel': nivel10, 'casos_reales': dt_.casos.values,
@@ -471,3 +471,157 @@ tabla11b = pd.DataFrame(filas11b)
 tabla11b.to_csv(EXPORT / 'bootstrap_validacion_modelo_a.csv', index=False)
 print(f'Diferencias en validación anidada con intervalo del 95 % ({N_BOOT} remuestreos de {nv} municipios):')
 display(tabla11b[tabla11b['métrica'] == 'F1'].round(3))
+
+# %% X12 · Niveles: histéresis con un umbral "medio" más sensible, para que "bajo" vuelva a ser confiable
+# Con la histéresis (X10) bajaron las falsas alarmas, pero las semanas sueltas sobre el umbral pasaron a "bajo" y el
+# 21,8 % de "bajo" terminó en brote (meta: menos del 20 %). Aquí se prueba bajar el umbral "medio" (más sensibilidad)
+# manteniendo la histéresis. Mismo modelo y misma probabilidad: no se reentrena. Validación anidada por año.
+# REGLA, escrita antes de ver resultados. Referencia: el 4.1 sin histéresis (cumplía la meta de "bajo" en la prueba).
+#   Una variante es válida si en validación anidada (a) su "bajo" no termina en brote más que el del 4.1,
+#   (b) deja al menos 10 % menos semanas de falsa alarma que el 4.1 y (c) no pierde más de 5 puntos de anticipación.
+#   Entre las válidas, la de mayor F1 (empate: menos falsas alarmas). Si ninguna es válida, se queda la política de X10.
+def umbrales_meta(F, p, meta_rec):
+    u = umbrales_desde(F, p)
+    u['medio'] = umbral_recall(y4[F], p[F], meta=meta_rec)
+    return u
+
+def aplicar_niveles(p, u, hist):
+    """1 = nivel medio o alto. El alto enciende de inmediato; con histéresis el medio pide dos semanas seguidas."""
+    q = np.nan_to_num(p, nan=-1.0)
+    a = q >= u['medio']
+    if hist:
+        a = a & np.r_[False, a[:-1]] & PREV_OK
+    return (a | (q >= u['alto'])).astype(int)
+
+def evaluar_niveles(p, meta_rec, hist):
+    """Alertas en validación anidada y en la prueba (umbrales de toda la validación) + métricas de ambas."""
+    a_val = np.full(len(y4), np.nan)
+    for v in VAL_ANIOS:
+        m = VALID & (anios4 == v)
+        a_val[m] = aplicar_niveles(p, umbrales_meta(VALID & (anios4 != v), p, meta_rec), hist)[m]
+    a_te = aplicar_niveles(p, umbrales_meta(VALID, p, meta_rec), hist)
+    filas = []
+    for conj, m, a in [('validación anidada', VALID, a_val), (f'prueba {ANIO_TEST}+', TEST4, a_te)]:
+        a_m = a[m].astype(int)
+        filas.append({'conjunto': conj, '% semanas en "bajo"': 100 * (a_m == 0).mean(),
+                      '"bajo" que terminó en brote': y4[m][a_m == 0].mean() if (a_m == 0).any() else np.nan} |
+                     metricas(y4[m], a_m) | anticipacion(D4[m].reset_index(drop=True), a_m))
+    return filas
+
+VARIANTES_X12 = {'4.1 sin histéresis (referencia)': (0.85, False)} | \
+                {f'histéresis · umbral medio con sensibilidad {int(r * 1000) / 10:g} %': (r, True) for r in (0.85, 0.875, 0.90, 0.925)}
+filas12 = []
+for nombre, (meta_rec, hist) in VARIANTES_X12.items():
+    filas12 += [{'variante': nombre, 'sensibilidad objetivo': meta_rec, 'histéresis': hist} | f for f in evaluar_niveles(P_CON, meta_rec, hist)]
+tabla12 = pd.DataFrame(filas12)
+tabla12.to_csv(EXPORT / 'niveles_politica_modelo_a.csv', index=False)
+for conj in tabla12.conjunto.unique():
+    print('\n' + conj)
+    display(tabla12[tabla12.conjunto == conj].drop(columns='conjunto').round(3))
+
+v12 = tabla12[tabla12.conjunto == 'validación anidada'].set_index('variante')
+REF12 = v12.loc['4.1 sin histéresis (referencia)']
+validas = v12[(v12.index != '4.1 sin histéresis (referencia)') &
+              (v12['"bajo" que terminó en brote'] <= REF12['"bajo" que terminó en brote']) &
+              (v12['sem. falsa alarma por mpio-año'] <= 0.9 * REF12['sem. falsa alarma por mpio-año']) &
+              (v12['% brotes avisados ≥2 sem.'] >= REF12['% brotes avisados ≥2 sem.'] - 5)]
+if len(validas):
+    GANADORA_X12 = validas.sort_values(['F1', 'sem. falsa alarma por mpio-año'], ascending=[False, True]).index[0]
+    POL_FINAL = VARIANTES_X12[GANADORA_X12]
+else:
+    GANADORA_X12 = None
+    POL_FINAL = (0.85, bool(GANADORA_X10 and POLITICAS_X10[GANADORA_X10][1]))      # lo que dejó X10
+print('\nVariante elegida con validación anidada:', GANADORA_X12 or f'ninguna cumple la regla → se queda {POL_FINAL}')
+
+def exportar_politica(p, meta_rec, hist, version, nombre_pol, extra=None):
+    """Reescribe el JSON y el backtest del conectado con la política de niveles (el ONNX no cambia aquí)."""
+    U = umbrales_meta(VALID, p, meta_rec)
+    pt_, yt_ = p[TEST4], y4[TEST4]
+    a_ = aplicar_niveles(p, U, hist)[TEST4]
+    nivel_ = np.where(pt_ >= U['alto'], 'alto', np.where(a_ == 1, 'medio', 'bajo'))
+    meta = json.loads((EXPORT / 'modelo_riesgo_conectado.json').read_text(encoding='utf-8'))
+    meta |= {'version': version,
+             'umbrales': {'medio': round(U['medio'], 4), 'alto': round(U['alto'], 4)},
+             'politica_alerta': {'nombre': nombre_pol, 'sensibilidad_objetivo_medio': meta_rec,
+                                 'histeresis': 'medio solo si la semana anterior también estaba sobre el umbral; alto enciende de inmediato' if hist else None,
+                                 'criterio': 'elegida con validación anidada por año (X10-X13); la prueba no se usó para elegir'},
+             'metricas_test': {k: round(float(v), 4) for k, v in metricas(yt_, a_, pt_).items()} |
+                              {'Brier calibrado': round(float(brier_score_loss(yt_, IsotonicRegression(out_of_bounds='clip').fit(
+                                  p[VALID], y4[VALID]).predict(pt_))), 4)},
+             'metricas_test_umbral_alto': {k: round(float(v), 4) for k, v in metricas(yt_, (pt_ >= U['alto']).astype(int)).items()},
+             'niveles_test': {n: {'semanas_%': round(float((nivel_ == n).mean() * 100), 1),
+                                  'terminaron_en_brote': round(float(yt_[nivel_ == n].mean()), 3)} for n in ('bajo', 'medio', 'alto')}}
+    meta |= (extra or {})
+    (EXPORT / 'modelo_riesgo_conectado.json').write_text(json.dumps(meta, ensure_ascii=False, indent=2, default=str), encoding='utf-8')
+    dt_ = D4[TEST4]
+    pd.DataFrame({'cod_divipola': dt_.cod_mpio.values, 'anio': dt_.anio.values, 'semana_epi': dt_.semana.values,
+                  'probabilidad': np.round(pt_, 4), 'nivel': nivel_, 'casos_reales': dt_.casos.values,
+                  'brote_semana': dt_.brote_sem.values, 'brote_t2_t4': yt_}).to_csv(EXPORT / 'backtest_conectado_2023_2024.csv', index=False)
+    print(f'Exportado el conectado {version}:', meta['niveles_test'])
+
+if GANADORA_X12 and POL_FINAL != (0.85, True) and (EXPORT / 'modelo_riesgo_conectado.json').exists():
+    exportar_politica(P_CON, *POL_FINAL, '4.3.0', GANADORA_X12)
+
+# %% X13 · Variable nueva: fase epidémica nacional (casos del país en t-2 frente a su historia)
+# El conectado falla en años con pocos brotes (2016-2017, X9). El país entero dice en qué fase está la temporada.
+# En producción sale del Boletín Epidemiológico Semanal del INS, igual que los casos del departamento.
+# REGLA, escrita antes de ver resultados (la misma que se usó con Chronos): la variable entra solo si sube el PR-AUC medio
+# de la validación temporal en más de 0,005 frente a X1 Y, con la política de niveles elegida en X12, su F1 en
+# validación anidada no baja. Si entra, se reentrena, se exporta un ONNX nuevo y se reporta la prueba una vez.
+nac = serie.groupby(['anio', 'semana'], as_index=False).casos.sum().sort_values(['anio', 'semana']).reset_index(drop=True)
+nac['c_rez'] = nac.casos.shift(REZAGO)
+nac['c_4s_rez'] = nac.casos.shift(REZAGO).rolling(4).sum()
+nac['c_rez_ant'] = nac.casos.shift(REZAGO + 4)
+# historia: el mismo indicador en la misma semana de los 5 años anteriores (sin mirar el año actual)
+nac['hist_4s'] = nac.groupby('semana').c_4s_rez.transform(lambda s: s.shift(1).rolling(5, min_periods=3).mean())
+nac['log_casos_pais_rez'] = np.log1p(nac.c_rez)
+nac['log_casos_pais_4s_rez'] = np.log1p(nac.c_4s_rez)
+nac['fase_pais_rez'] = np.log1p(nac.c_4s_rez) - np.log1p(nac.hist_4s)
+nac['tendencia_pais_rez'] = np.log1p(nac.c_rez) - np.log1p(nac.c_rez_ant)
+X_PAIS = ['log_casos_pais_rez', 'log_casos_pais_4s_rez', 'fase_pais_rez', 'tendencia_pais_rez']
+D = D.drop(columns=X_PAIS, errors='ignore').merge(nac[['anio', 'semana'] + X_PAIS], on=['anio', 'semana'], how='left')
+D4 = D4.drop(columns=X_PAIS, errors='ignore').merge(nac[['anio', 'semana'] + X_PAIS], on=['anio', 'semana'], how='left')
+assert (D4.y.values == y4).all(), 'el merge cambió el orden de D4'
+print('Faltantes en las variables del país:', D4[X_PAIS].isna().mean().round(3).to_dict())
+
+FEATS_X13 = CON41['feats'] + X_PAIS
+t0 = time.time()
+PAR_X13, cv_x13 = buscar(FEATS_X13, n_trials=20)
+print(f'Optuna X13: {time.time() - t0:.0f} s · PR-AUC val media {cv_x13:.3f} (X1: {cv_cx:.3f})')
+r13 = evaluar_a('conectado + fase epidémica nacional', FEATS_X13, PAR_X13)
+P13 = completa(r13['oof'], r13['pt'])
+
+filas13 = []
+for nombre, p in [('conectado 4.1 (X1)', P_CON), ('conectado + fase epidémica nacional (X13)', P13)]:
+    filas13 += [{'modelo': nombre, 'PR-AUC val (media)': cv_cx if p is P_CON else cv_x13} | f for f in evaluar_niveles(p, *POL_FINAL)]
+tabla13 = pd.DataFrame(filas13)
+# por año en validación anidada: ¿ayuda en los años con pocos brotes?
+for nombre, p in [('conectado 4.1 (X1)', P_CON), ('conectado + fase epidémica nacional (X13)', P13)]:
+    for v in VAL_ANIOS:
+        m = VALID & (anios4 == v)
+        a = aplicar_niveles(p, umbrales_meta(VALID & (anios4 != v), p, POL_FINAL[0]), POL_FINAL[1])[m]
+        tabla13 = pd.concat([tabla13, pd.DataFrame([{'modelo': nombre, 'conjunto': f'validación anidada {v}'} | metricas(y4[m], a)])])
+tabla13.to_csv(EXPORT / 'fase_nacional_modelo_a.csv', index=False)
+display(tabla13.round(3))
+
+f_x1 = tabla13[(tabla13.modelo == 'conectado 4.1 (X1)') & (tabla13.conjunto == 'validación anidada')].F1.iloc[0]
+f_13 = tabla13[(tabla13.modelo == 'conectado + fase epidémica nacional (X13)') & (tabla13.conjunto == 'validación anidada')].F1.iloc[0]
+ENTRA_X13 = (cv_x13 > cv_cx + 0.005) and (f_13 >= f_x1)
+print(f'\nFase nacional: PR-AUC val {cv_x13:.3f} frente a {cv_cx:.3f}; F1 validación anidada {f_13:.3f} frente a {f_x1:.3f} →',
+      'ENTRA (se exporta un ONNX nuevo)' if ENTRA_X13 else 'no entra: se queda el modelo de X1')
+
+if ENTRA_X13 and (EXPORT / 'modelo_riesgo_conectado.json').exists():
+    defs = json.loads((EXPORT / 'modelo_riesgo_conectado.json').read_text(encoding='utf-8')).get('definicion_variables_nuevas', {})
+    exportar_v4(r13, 'modelo_riesgo_conectado', f'requiere casos hasta t-{REZAGO} del municipio, su departamento, sus vecinos '
+                                                 'y el país, y el límite del canal de t+2 a t+4')
+    defs |= {'log_casos_pais_rez': f'log(1 + casos del país en t-{REZAGO}) (Boletín Epidemiológico Semanal del INS)',
+             'log_casos_pais_4s_rez': f'log(1 + casos del país de t-{REZAGO + 3} a t-{REZAGO})',
+             'fase_pais_rez': 'log_casos_pais_4s_rez - log(1 + promedio del mismo indicador en esa semana de los 5 años anteriores)',
+             'tendencia_pais_rez': f'log(1 + casos del país en t-{REZAGO}) - log(1 + casos del país en t-{REZAGO + 4})'}
+    exportar_politica(P13, *POL_FINAL, '4.4.0', GANADORA_X12 or str(POL_FINAL),
+                      extra={'modelo': 'HistGradientBoosting (Optuna, validación temporal) con el límite del canal futuro y la fase epidémica nacional',
+                             'definicion_variables_nuevas': defs,
+                             'advertencia': 'La prueba 2023-2024 ya se había mirado varias veces: las cifras pueden ser optimistas. La prueba limpia es 2025.'})
+    idx = np.random.default_rng(SEMILLA).choice(np.where(TEST4)[0], 300, replace=False)
+    D4.iloc[idx][['cod_mpio', 'anio', 'semana'] + FEATS_X13].assign(p_esperada=r13['m'].predict_proba(
+        D4.iloc[idx][FEATS_X13].to_numpy(np.float32))[:, 1]).to_csv(EXPORT / 'variables_conectado_muestra.csv', index=False)

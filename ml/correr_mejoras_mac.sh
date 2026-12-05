@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Corre en un Mac (o Linux) el cuaderno v4 con los experimentos X1-X11 y la v5 (Modelo A), y trae los resultados al repo.
+# Corre en un Mac (o Linux) el cuaderno v4 con los experimentos X1-X13 y la v5 (Modelo A), y trae los resultados al repo.
 #
 #   bash ml/correr_mejoras_mac.sh            # lo normal: ~30-40 min la primera vez (crea el entorno y descarga datos)
 #   bash ml/correr_mejoras_mac.sh --subir    # además hace commit y push de los resultados a feature/mejoras
-#   bash ml/correr_mejoras_mac.sh --sin-v5   # solo v4 + X1-X11 (lo que pide la rúbrica)
+#   bash ml/correr_mejoras_mac.sh --sin-v5   # solo v4 + X1-X13 (lo que pide la rúbrica)
 #   bash ml/correr_mejoras_mac.sh --completo # también Brasil, TabPFN y Chronos (mucho más lento; no cambia el conectado)
 #
 # Avance en vivo, en otra terminal:  tail -f data/ml_local/avance.log
@@ -83,7 +83,7 @@ if [ "$SUBIR" = 1 ]; then
   if git diff --cached --quiet; then
     echo "No hay resultados nuevos que subir."
   else
-    git commit -m "feat(ml): resultados de la corrida local (conectado, comparación justa X6-X9 y políticas X10-X11)"
+    git commit -m "feat(ml): resultados de la corrida local (conectado, comparación justa X6-X9 políticas X10-X12 y fase nacional X13)"
     git push origin feature/mejoras
   fi
 fi

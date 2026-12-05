@@ -44,6 +44,8 @@ Opciones: `--sin-v5` (solo lo que pide la rúbrica) y `--completo` (también Bra
 | ¿Dónde falla? | `metricas_por_anio_tamano_modelo_a.csv` | Por año (2023 frente a 2024) y en municipios con pocos casos |
 | ¿Se pueden bajar las falsas alarmas sin reentrenar? | `politicas_alerta_modelo_a.csv` (X10) | Umbral por tamaño de municipio e histéresis, elegidos con validación anidada. Reemplazan al 4.1 solo si cumplen la regla escrita en la celda: F1 igual o mejor, al menos 10 % menos falsas alarmas y no más de 5 puntos menos de anticipación. Si gana una, se exporta el conectado 4.2.0: mismo ONNX y backtest con los niveles nuevos |
 | ¿Se sostiene sin fijar umbrales con los mismos datos? | `validacion_anidada_modelo_a.csv` y `bootstrap_validacion_modelo_a.csv` (X11) | El conectado por encima del canal con rezago en validación anidada, con un intervalo que no cruce el 0 |
+| ¿"Bajo" vuelve a ser confiable con la histéresis? | `niveles_politica_modelo_a.csv` (X12) | Histéresis con un umbral "medio" más sensible. Gana si en validación anidada su "bajo" no termina en brote más que el del 4.1, mantiene 10 % menos falsas alarmas y no pierde más de 5 puntos de anticipación. Si gana, se exporta el 4.3.0 (mismo ONNX) |
+| ¿La fase de la temporada en el país ayuda en los años con pocos brotes? | `fase_nacional_modelo_a.csv` (X13) | Cuatro variables con los casos del país en t-2. Entra si sube el PR-AUC de validación en más de 0,005 y no baja el F1 en validación anidada. Si entra, se exporta un ONNX nuevo (4.4.0, 48 variables) |
 
 Las cifras de README, `ml/README.md` y `metas_rendimiento.md` se actualizan desde estas tablas, nunca a mano, y todas desde la misma corrida.
 
