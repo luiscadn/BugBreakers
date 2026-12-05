@@ -1,0 +1,17 @@
+modelo,meta,criterio,conjunto,valor,referencia,cumple,fuente
+Conectado 4.2.0,1 · Le gana al canal con el mismo dato,diferencia de F1 > 0 con IC 95 % por encima de 0,validación anidada,+0.046 [0.032; 0.060],canal con rezago t-2,True,bootstrap_validacion_modelo_a.csv
+Conectado 4.2.0,2 · Avisa antes,brotes avisados con ≥ 2 semanas: al menos el doble que el canal con rezago,validación anidada,67.5 %,23.4 %,True,validacion_anidada / politicas_alerta / anticipacion_comparacion
+Conectado 4.2.0,2 · Avisa antes,brotes avisados con ≥ 2 semanas: al menos el doble que el canal con rezago,prueba 2023-2024,72.2 %,26.1 %,True,validacion_anidada / politicas_alerta / anticipacion_comparacion
+Conectado 4.2.0,3 · Distingue riesgo de no riesgo,"ROC-AUC ≥ 0,85 (no depende de la proporción de brotes)",prueba 2023+,0.909,"0,50 = azar",True,comparacion_justa_modelo_a.csv
+Conectado 4.2.0,3 · Distingue riesgo de no riesgo,"ROC-AUC ≥ 0,85 (no depende de la proporción de brotes)","validación [2016, 2017, 2018, 2019, 2022]",0.914,"0,50 = azar",True,comparacion_justa_modelo_a.csv
+Conectado 4.2.0,4 · Sensibilidad con pocos falsos positivos,"sensibilidad ≥ 0,80 y falsos positivos ≤ 30 %",validación anidada,0.824 y 16.7 %,–,True,validacion_anidada / politicas_alerta
+Conectado 4.2.0,5 · Costo para la secretaría,≤ 6 semanas de falsa alarma por municipio al año,validación anidada,6.11,–,False,validacion_anidada / politicas_alerta
+Conectado 4.2.0,4 · Sensibilidad con pocos falsos positivos,"sensibilidad ≥ 0,80 y falsos positivos ≤ 30 %",prueba 2023-2024,0.891 y 29.1 %,–,True,validacion_anidada / politicas_alerta
+Conectado 4.2.0,5 · Costo para la secretaría,≤ 6 semanas de falsa alarma por municipio al año,prueba 2023-2024,5.40,–,True,validacion_anidada / politicas_alerta
+Conectado 4.2.0,6 · Probabilidades útiles,índice de habilidad de Brier > 0 frente a predecir siempre el promedio,prueba 2023+,0.47,promedio de brotes 64.4%,True,comparacion_justa_modelo_a.csv
+Conectado 4.2.0,6 · Probabilidades útiles,índice de habilidad de Brier > 0 frente a predecir siempre el promedio,"validación [2016, 2017, 2018, 2019, 2022]",0.51,promedio de brotes 29.5%,True,comparacion_justa_modelo_a.csv
+Conectado 4.2.0,7 · Niveles que separan,"""alto"" ≥ 1,25 veces el promedio de brotes y ""bajo"" ≤ 0,5 veces",prueba 2023-2024,alto 1.40× · bajo 0.34×,promedio 64.4%,True,backtest_conectado_2023_2024.csv
+Conectado 4.2.0,8 · Estable entre años,F1 no menor que el canal con rezago en al menos 4 de 5 años,validación anidada por año,4 de 5,pierde en 2016,True,fase_nacional_modelo_a.csv (política final) y metricas_por_anio_tamano_modelo_a.csv
+Base 1.0.0 (app),Ordena mejor que el azar (no es una alerta),"ROC-AUC > 0,5 con IC 95 % por encima de 0,5",prueba 2023-2024,0.560 [0.530; 0.590],"0,50 = azar",True,backtest_2023_2024.csv (remuestreo por municipio)
+Síntomas 2.0.0 (app),Aporta frente a la regla OPS,diferencia de F1 > 0 con IC 95 % por encima de 0,Tuluá (externa),F1 0.613 · sensibilidad 0.769,OPS: F1 0.605 · sensibilidad 0.754,sin intervalo: hay que calcularlo con las fichas,modelo_sintomas.json y metricas_modelos.csv
+Recorrido de síntomas (reglas + modelo),Seguridad,"≥ 90 % de los casos graves u hospitalizados en ""urgencias"" o ""consulta hoy""",fichas reales,sin medir,–,sin medir,pendiente: validación retrospectiva con fichas
