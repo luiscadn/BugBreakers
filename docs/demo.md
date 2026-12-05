@@ -21,6 +21,6 @@ Responde "No" a todo lo que no aparezca en el caso. Para cada caso, dile al jura
 
 - Hombre de 30 años, **fiebre = Sí y dolor detrás de los ojos = Sí** (el resto de síntomas, No). Empezó hace 3 días.
 - Resultado esperado: **Consulta y vigila**, sin prueba recomendada, con la lista de señales por las que debe ir a urgencias.
-- Con el Modelo B real de Carol (v2.0.0) da probabilidad 0,176, con umbral `prioridad_hoy` = 0,4154. Solo tiene 1 síntoma típico, así que no recomienda la prueba.
+- Con el Modelo B v7.0.0 da probabilidad 0,274, con umbral `prioridad_hoy` = 0,2852 (queda cerca: con la v2.0.0 daba 0,176 frente a 0,4154). Solo tiene 1 síntoma típico, así que no recomienda la prueba.
 - El caso anterior ("solo fiebre", 2 días) dejó de servir con el modelo real: da 0,438, por encima del umbral. Si Carol publica otra versión, correr `npm test`: `casos_demo.test.ts` avisa si este caso cambia de nivel.
 - Lo que demuestra: el modelo corre en el teléfono, sin internet (hacerlo en modo avión).

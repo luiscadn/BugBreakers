@@ -29,6 +29,10 @@ Por modelo: nombre, tipo, unidad, rango y orden exacto. Formato del JSON de meta
 
 El modelo elegido es una red neuronal (ver `modelo` en `modelo_sintomas.json`, versión 2.0.0): el ONNX tiene **una sola salida** `probabilidades` y la entrada se llama `X`. El resto del contrato no cambia: leer siempre el nombre de `entrada_onnx` y usar la columna 1 de la salida de probabilidades.
 
+#### Cambio en el Modelo B (5-dic): versión 7.0.0
+
+Mismas 10 variables, mismo orden y misma entrada `X`. El ONNX junta la red 2.0.0 (peso 0,2) y un Gradient Boosting (peso 0,8) y tiene **una sola salida** `probabilities` (forma `[n, 2]`), que la app y la API ya leen. El umbral `prioridad_hoy` pasa a **0,2852**. Detalle en `ml/resultados_v6.md`.
+
 ### Modelo A · `modelo_riesgo.onnx` (definido el 4-dic)
 
 - Entrada: `float32`, forma `[1, 12]`, al input cuyo nombre está en `entrada_onnx` de `modelo_riesgo.json`. Orden según el campo `variables` del JSON.

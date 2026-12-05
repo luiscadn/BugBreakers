@@ -1,7 +1,7 @@
 {
   "nombre": "modelo_sintomas",
-  "version": "2.0.0",
-  "modelo": "Red solo con datos de Tuluá (sin transfer)",
+  "version": "7.0.0",
+  "modelo": "Combinado red 0.20 + GB 0.80",
   "entrada_onnx": "X",
   "variables": [
     "fiebre",
@@ -18,37 +18,42 @@
   "codificacion": "síntomas 1 = sí, 0 = no; dias_enfermedad = días desde el inicio de síntomas; edad en años; sexo_f 1 = mujer; dato desconocido = NaN",
   "salida": "probabilidades[:, 1] = caso con signos de alarma o grave",
   "umbrales": {
-    "prioridad_hoy": 0.4154
+    "prioridad_hoy": 0.2852
   },
-  "balanceo": "submuestreo 1:1",
-  "datos": "pesos entrenados solo con el 15 % más antiguo de Tuluá; imputación y escalado calculados con Bucaramanga (sin 2017-2020)",
+  "criterio_umbral": "mejor F1 con sensibilidad >= 0,80 en la validación combinada (Bucaramanga 2023, validación de Tuluá, Caldas 2023)",
+  "peso_red_app": 0.2,
+  "datos": "Bucaramanga <=2022 (sin 2017-2020), 15 % más antiguo de Tuluá y Caldas <=2022; Caldas con etiqueta aproximada (algún signo de alarma o dengue grave)",
+  "hiperparametros": {
+    "lr": 0.03212994773166557,
+    "hojas": 24,
+    "min_hoja": 323,
+    "l2": 18.357724066322525,
+    "iters": 450,
+    "cw": "balanced"
+  },
   "uso": "solo si NO hay signos de alarma; las reglas OPS van primero. No es diagnóstico.",
   "metricas_test_bucaramanga": {
-    "recall": 0.6985,
-    "precisión": 0.3754,
-    "F1": 0.4883,
-    "PR-AUC": 0.5987,
-    "ROC-AUC": 0.6442,
-    "Brier": 0.226
+    "recall": 0.8594,
+    "precisión": 0.3905,
+    "F1": 0.537,
+    "PR-AUC": 0.6173,
+    "ROC-AUC": 0.6877,
+    "Brier": 0.1897
   },
   "metricas_tulua_prueba": {
-    "recall": 0.7689,
-    "precisión": 0.5102,
-    "F1": 0.6134,
-    "PR-AUC": 0.7186,
-    "ROC-AUC": 0.6859,
-    "Brier": 0.2204
+    "recall": 0.9984,
+    "precisión": 0.4572,
+    "F1": 0.6272,
+    "PR-AUC": 0.7496,
+    "ROC-AUC": 0.7306,
+    "Brier": 0.2177
   },
-  "importancia": {
-    "fiebre": 0.0,
-    "edad": 0.00657,
-    "cefalea": 0.00675,
-    "malgias": 0.00822,
-    "sexo_f": 0.00938,
-    "artralgia": 0.00943,
-    "dias_enfermedad": 0.02135,
-    "erupcionr": 0.02545,
-    "dolrretroo": 0.03427,
-    "diarrea": 0.1958
+  "metricas_test_caldas_2024": {
+    "recall": 0.9636,
+    "precisión": 0.3575,
+    "F1": 0.5216,
+    "PR-AUC": 0.589,
+    "ROC-AUC": 0.6776,
+    "Brier": 0.2249
   }
 }

@@ -7,12 +7,12 @@ Estado revisado el 4 de diciembre de 2026 sobre la rama `develop` (commit `c90ea
 | | Modelo A (riesgo de brote) | Modelo A conectado | Modelo B (síntomas) |
 | --- | --- | --- | --- |
 | Archivo | `modelo_riesgo` | `modelo_riesgo_conectado` | `modelo_sintomas` |
-| Versión | 1.0.0 | 1.0.0 | 2.0.0 |
-| Algoritmo | Gradient Boosting | Gradient Boosting | Red neuronal |
+| Versión | 1.0.0 | 1.0.0 | 7.0.0 (5-dic) |
+| Algoritmo | Gradient Boosting | Gradient Boosting | 0,2 × red neuronal 2.0.0 + 0,8 × Gradient Boosting |
 | Pregunta | ¿Habrá brote en el municipio en 2 a 4 semanas? | La misma, usando casos recientes | Sin signos de alarma, ¿qué tan probable es que sea un caso con signos de alarma o grave? |
 | Entradas | 12: época del año, lluvia, temperatura, humedad, altitud, casos históricos, El Niño (ONI) y calidad del agua (IRCA) | Las del A más casos hasta 2 semanas antes | 10: fiebre, dolor de cabeza, dolor detrás de los ojos, dolor muscular, dolor en articulaciones, erupción, diarrea, días de enfermedad, edad y sexo |
-| Salida | Probabilidad y nivel: bajo, medio (desde 0,1507) o alto (desde 0,2354) | Probabilidad | Probabilidad; "consulta hoy" desde 0,4154 |
-| Resultado en prueba | F1 0,78 · ROC-AUC 0,56 | F1 0,86 · ROC-AUC 0,89 | En Tuluá: sensibilidad 0,77 · F1 0,61 · ROC-AUC 0,69 |
+| Salida | Probabilidad y nivel: bajo, medio (desde 0,1507) o alto (desde 0,2354) | Probabilidad | Probabilidad; "consulta hoy" desde 0,2852 |
+| Resultado en prueba | F1 0,78 · ROC-AUC 0,56 | F1 0,86 · ROC-AUC 0,89 | En Tuluá: sensibilidad 1,00 · F1 0,63 · ROC-AUC 0,73 (ver `resultados_v6.md`) |
 | ¿Se usa? | Sí: app, API y panel | **No** | Sí: app y API |
 
 Ningún modelo diagnostica dengue. Detalle de datos y métricas en `README.md` y metas en `metas_rendimiento.md`.

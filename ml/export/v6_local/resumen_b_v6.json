@@ -1,0 +1,34 @@
+{
+ "elegido": "Gradient Boosting 3 fuentes",
+ "acuerdo_etiqueta": {
+  "Bucaramanga": {
+   "coincidencia": 0.9865873082404225,
+   "sensibilidad": 0.9613776137761377,
+   "especificidad": 0.999618514750763
+  },
+  "Tuluá": {
+   "coincidencia": 0.9743721461187215,
+   "sensibilidad": 0.9460570875665215,
+   "especificidad": 0.9996757457846952
+  }
+ },
+ "ic_dif_pr_auc": {
+  "Bucaramanga 2024+": [
+   0.013,
+   0.028
+  ],
+  "Tuluá (85 % más reciente)": [
+   0.018,
+   0.028
+  ],
+  "Caldas 2024": [
+   0.016,
+   0.051
+  ],
+  "Caldas 2015-2024 (solo vale para el modelo de la app: el nuevo entrenó con años previos)": [
+   0.072,
+   0.098
+  ]
+ },
+ "diferencia_onnx": 2.4597834949457997e-07
+}

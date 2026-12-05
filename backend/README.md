@@ -26,7 +26,7 @@ Sin `.env` usa SQLite local (`alerta_dengue.db`). Los ONNX se leen de `ml/export
 Revisión del 4-dic (noche): la base y el login funcionan, pero el servicio corría código viejo (modelos en `falso`, sin los endpoints del panel). Para que quede bien:
 - **Branch:** `develop` (y `main` al final), con Auto-Deploy activado. Después de cambiar la rama: *Manual Deploy > Deploy latest commit*.
 - **CORS:** la API ya acepta por código cualquier `https://alerta-dengue-*.onrender.com` (`cors_origin_regex` en `app/config.py`). `CORS_ORIGINS` solo hace falta para otros dominios. Si el panel dice "No se pudo conectar con la API" y `/v1/salud` responde, casi siempre es CORS: el nombre del Static Site tiene que empezar por `alerta-dengue-`.
-- **Comprobar:** `GET /v1/salud` debe decir `"modelos": {"riesgo": "1.0.0", "sintomas": "2.0.0"}`.
+- **Comprobar:** `GET /v1/salud` debe decir `"modelos": {"riesgo": "1.0.0", "sintomas": "7.0.0"}`.
 - **Plan gratis:** se duerme tras 15 min sin uso y tarda unos 50 s en despertar. Abrir `/v1/salud` unos minutos antes de la demo.
 
 - **Root directory:** `backend`
