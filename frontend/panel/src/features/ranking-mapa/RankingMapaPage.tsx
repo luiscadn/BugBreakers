@@ -26,6 +26,8 @@ import {
 } from './niveles'
 
 const CENTRO: [number, number] = [4.6, -74.1]
+// Colombia con margen (incluye San Andrés): el mapa no se aleja ni se sale de aquí.
+const LIMITES: [[number, number], [number, number]] = [[-7, -86], [16, -62]]
 const BORDE = { color: '#FFFFFF', weight: 1.2, opacity: 1 }
 const BORDE_ACTIVO = { color: '#16404A', weight: 3, opacity: 1 }
 
@@ -148,6 +150,20 @@ export default function RankingMapaPage() {
           sin_datos: '',
         }
   const textoValor = (valor: number) => (capa === 'riesgo' ? porcentaje(valor) : formato(valor, capa))
+  const textoZona = (cod: string) => {
+    const valor = valores?.[cod]
+    const detalle = valor === undefined ? '' : ` · ${textoValor(valor)}${infoCapa.unidad ? ` ${infoCapa.unidad}` : ''}`
+    return `${textoNivel(nivelZona(cod))}${detalle}`
+  }
+  const bordeDe = (cod: string) => (cod === elegida?.cod ? BORDE_ACTIVO : BORDE)
+
+  const zonasPorNivel = useMemo(() => {
+    const cuenta: Record<Nivel, number> = { bajo: 0, medio: 0, alto: 0, sin_datos: 0 }
+    for (const f of zonas?.features ?? []) cuenta[nivelZona(f.properties.cod)] += 1
+    return cuenta
+    // nivelZona depende de capa, valores, cortes y apiNivel
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zonas, capa, valores, cortes, apiNivel])
 
   const ranking = useMemo(
     () =>
@@ -265,7 +281,7 @@ export default function RankingMapaPage() {
       <div className="mapa-y-lado">
         <div>
           <div className="marco-mapa">
-            <MapContainer center={CENTRO} zoom={5} zoomSnap={0.25} className="mapa">
+            <MapContainer center={CENTRO} zoom={5} zoomSnap={0.25} minZoom={4.5} maxBounds={LIMITES} maxBoundsViscosity={0.8} className="mapa">
               {/* Fondo de OpenStreetMap, aclarado con CSS, para que el mapa no quede flotando. */}
               <TileLayer
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -277,20 +293,21 @@ export default function RankingMapaPage() {
                   <Encuadrar zonas={zonas} />
                   <GeoJSON
                     // La capa de Leaflet no se actualiza sola: la clave fuerza a recrearla al cambiar nivel o capa.
-                    key={`${ciudad?.cod ?? depto?.cod ?? 'pais'}-${capa}-${cortes.join('-')}`}
+                    key={`${ciudad?.cod ?? depto?.cod ?? 'pais'}-${capa}-${cortes.join('-')}-${elegida?.cod ?? ''}`}
                     data={zonas}
                     style={(f) => ({
-                      ...BORDE,
+                      ...bordeDe((f!.properties as PropsZona).cod),
                       fillColor: rellenoDe(nivelZona((f!.properties as PropsZona).cod)),
                       fillOpacity: 0.9,
                     })}
                     onEachFeature={(f, capaLeaflet) => {
                       const p = f.properties as PropsZona
                       const forma = capaLeaflet as L.Path
-                      capaLeaflet.bindTooltip(`${p.nombre}: ${textoNivel(nivelZona(p.cod))}`, { sticky: true })
+                      capaLeaflet.bindTooltip(`${p.nombre}: ${textoZona(p.cod)}`, { sticky: true })
+                      if (p.cod === elegida?.cod) forma.bringToFront()
                       capaLeaflet.on({
                         mouseover: () => forma.setStyle(BORDE_ACTIVO).bringToFront(),
-                        mouseout: () => forma.setStyle(BORDE),
+                        mouseout: () => forma.setStyle(bordeDe(p.cod)),
                         click: () => alHacerClic(p),
                       })
                     }}
@@ -313,11 +330,17 @@ export default function RankingMapaPage() {
                 <span className={`muestra${n === 'sin_datos' ? ' muestra-trama' : ''}`} style={{ backgroundColor: NIVELES[n].color }} />
                 <strong>{textoNivel(n)}</strong>
                 <small>{rangos[n]}</small>
+                {!cargando && <small>{zonasPorNivel[n]} {zonasPorNivel[n] === 1 ? 'zona' : 'zonas'}</small>}
               </li>
             ))}
           </ul>
           {respuesta?.fecha_dato && !enComunas && capa === 'riesgo' && (
-            <p className="pista">Predicción emitida el {respuesta.fecha_dato} · modelo {respuesta.version_modelo}</p>
+            <p className="pista">
+              Probabilidad de que el municipio tenga un brote en las 2 a 4 semanas siguientes. Es una estimación con
+              datos públicos, no una declaración oficial de brote. Modelo {respuesta.version_modelo}, cargado el{' '}
+              {respuesta.fecha_dato}.
+              {zonasPorNivel.sin_datos > 0 && ' Las zonas con trama no tienen predicción: el modelo no las cubre todavía.'}
+            </p>
           )}
         </div>
 
@@ -408,10 +431,12 @@ export default function RankingMapaPage() {
             <ol className="ranking">
               {ranking.map((z) => (
                 <li key={z.cod}>
-                  <span className="punto" style={{ backgroundColor: NIVELES[nivelZona(z.cod)].color }} />
-                  <span className="nombre">{z.nombre}</span>
-                  <span className="cifra">{textoValor(z.valor!)}</span>
-                  <span className="etiqueta">{NIVELES[nivelZona(z.cod)].texto}</span>
+                  <button type="button" onClick={() => alHacerClic(z)} aria-current={z.cod === elegida?.cod}>
+                    <span className="punto" style={{ backgroundColor: NIVELES[nivelZona(z.cod)].color }} />
+                    <span className="nombre">{z.nombre}</span>
+                    <span className="cifra">{textoValor(z.valor!)}</span>
+                    <span className="etiqueta">{NIVELES[nivelZona(z.cod)].texto}</span>
+                  </button>
                 </li>
               ))}
             </ol>

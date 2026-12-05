@@ -21,10 +21,10 @@ La URL de la API se configura con `VITE_API_URL` (ver `.env.example`; por defect
 | --- | --- | --- |
 | `/mapa` | Mapa por niveles y ranking (P1) | Conectado a `GET /v1/mapa/riesgo` |
 | `/login` | Inicio de sesión | Listo: `POST /v1/auth/login`; todas las demás rutas exigen sesión |
-| `/estadisticas` | Estadísticas por zona (P2) | Pendiente |
-| `/reportes` | Gestión de reportes (P3) | Pendiente |
+| `/estadisticas` | Estadísticas por zona (P2) | Listo: resumen, gráfica y tabla por semana |
+| `/reportes` | Gestión de reportes (P3) | Listo: filtros, paginación y cambio de estado con motivo |
 | `/municipio/:cod` | Serie del municipio (P4) | Listo: casos, canal endémico, predicción y señales |
-| `/exportar` | Exportar CSV (P5) | Pendiente |
+| `/exportar` | Exportar CSV (P5) | Listo: descarga con la sesión del usuario |
 
 Carpetas: `src/features/<pantalla>/` por funcionalidad y `src/shared/` para lo común (`Layout`, cliente `api.ts`).
 
@@ -63,6 +63,13 @@ python scripts/download_data.py --only sivigila_2022_2024   # desde la raíz, si
 python frontend/panel/scripts/preparar_mapa_demo.py
 ```
 
+## Detalles del mapa
+
+- La zona elegida queda resaltada y el ranking lateral se puede pulsar: hace lo mismo que el clic en el mapa.
+- Al pasar el cursor se ve el nivel y el valor; la leyenda dice cuántas zonas hay en cada nivel.
+- El mapa no se aleja ni se sale de Colombia.
+- La capa de riesgo explica qué significa (brote en 2 a 4 semanas, no es declaración oficial) y avisa si hay zonas sin predicción.
+
 ## Decisiones
 
 - **Toda la carga de datos del mapa está en `datosMapa.ts`.** Cuando exista `GET /v1/mapa/riesgo` (contrato 3.1), solo cambia ese archivo.
@@ -76,5 +83,6 @@ python frontend/panel/scripts/preparar_mapa_demo.py
 - El Modelo A real: hasta que esté, la capa de riesgo sale como simulada. `nivelPorProbabilidad` (`niveles.ts`) quedó sin usar: el nivel lo da la API.
 - La conexión con la API se probó con las pruebas del backend y compilando el panel, no en el navegador contra una API con datos.
 - Las señales de la comunidad por comuna siguen saliendo de un archivo simulado; la API aún no agrega por comuna.
-- Pantallas de estadísticas, reportes y exportar; pruebas con Vitest y despliegue en Render.
+- Pruebas con Vitest y despliegue en Render.
+- El mapa de reportes (P3 pedía lista y mapa): solo está la lista.
 - El login y la serie se probaron contra la API local por HTTP (login, permisos, forma de los datos) y compilando; falta revisarlos a ojo en el navegador.
