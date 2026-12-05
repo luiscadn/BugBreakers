@@ -24,6 +24,7 @@ class Modelo:
     umbrales: dict = field(default_factory=dict)
     entrada: str | None = None
     sesion: object | None = None
+    metricas: dict = field(default_factory=dict)  # metricas_test del JSON (prueba 2023-2024)
 
     def probabilidad(self, valores: dict) -> float:
         """Vector float32 [1, n] en el orden de `variables`; faltantes o None = NaN. Devuelve la columna 1."""
@@ -49,7 +50,8 @@ def cargar(nombre: str) -> Modelo:
     m = json.loads(meta.read_text(encoding="utf-8"))
     sesion = ort.InferenceSession(str(onnx), providers=["CPUExecutionProvider"])
     entrada = m.get("entrada_onnx") or sesion.get_inputs()[0].name
-    return Modelo(nombre, m.get("version", "?"), m["variables"], m.get("umbrales", {}), entrada, sesion)
+    return Modelo(nombre, m.get("version", "?"), m["variables"], m.get("umbrales", {}), entrada, sesion,
+                  m.get("metricas_test", {}))
 
 
 def manifiesto() -> dict:
