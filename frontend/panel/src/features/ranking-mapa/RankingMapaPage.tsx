@@ -325,6 +325,9 @@ export default function RankingMapaPage() {
   const casosPais = useMemo(() => municipios.reduce((s, x) => s + (x.observado.casos_anio ?? 0), 0), [municipios])
   const sobreCanalPais = useMemo(() => municipios.filter((x) => (x.observado.semanas_sobre_canal_4s ?? 0) > 0).length, [municipios])
   const altosPais = useMemo(() => municipios.filter((x) => x.modelo.nivel === 'alto').length, [municipios])
+  const conPrediccion = useMemo(() => municipios.filter((x) => x.modelo.nivel !== 'sin_datos').length, [municipios])
+  // Semanas que predice la emisión (t+2 a t+4); shortcut: no maneja años de 53 semanas, basta para el rótulo.
+  const horizonte = r?.modelo.semana ? `predice las semanas ${(r.modelo.semana + 1) % 52 + 1} a ${(r.modelo.semana + 3) % 52 + 1}` : ''
   // Pasos 3 y 4: el administrador va a Valle y Tuluá; una entidad, a su municipio de mayor probabilidad.
   const misTodos = propiosSesion ? municipios.filter((x) => propiosSesion.has(x.cod)) : []
   const munTour = propiosSesion ? (crearRanking(misTodos, 'comparado', 1)[0]?.cod ?? [...propiosSesion][0]) : '76834'
@@ -351,16 +354,19 @@ export default function RankingMapaPage() {
     {
       titulo: '3 · Predicción: qué estima el modelo',
       texto: () =>
-        `El Modelo A estima la probabilidad de brote en 2 a 4 semanas. Hoy pone ${fmt(altosPais)} de ${fmt(municipios.length)} municipios en alto, y en la prueba 2023–2024 no le ganó al canal endémico (F1 ${coma(r?.modelo.metricas_test.F1)} frente a ${coma(CANAL_ENDEMICO.F1)}). Por eso se usa para ordenar, no para declarar: «Riesgo comparado» reparte la probabilidad en tercios. En ${propiosSesion ? `tus municipios de ${nombreDeDepto(deptoTour)}` : nombreDeDepto(deptoTour)} van primero ${topDepto() || 'los municipios en rojo'}.`,
-      vista: 'modelo', modo: 'comparado', capas: { municipios: true, departamentos: true, agua: true }, depto: deptoTour, elegido: null,
+        fiable.fiable
+          ? `El Modelo A${r?.modelo.conectado ? ' conectado' : ''} estima la probabilidad de brote en 2 a 4 semanas. ${r?.modelo.conectado ? `Con los casos publicados hasta la semana ${r.modelo.semana} de ${r.modelo.anio}, pone ${fmt(altosPais)} de ${fmt(conPrediccion)} municipios en alto (${horizonte}).` : `Pone ${fmt(altosPais)} de ${fmt(conPrediccion)} municipios en alto.`} En la prueba 2023–2024 superó al canal endémico (F1 ${coma(r?.modelo.metricas_test.F1)} frente a ${coma(CANAL_ENDEMICO.F1)}): avisa antes de que el brote empiece. En ${propiosSesion ? `tus municipios de ${nombreDeDepto(deptoTour)}` : nombreDeDepto(deptoTour)} van primero ${topDepto() || 'los municipios en rojo'}.`
+          : `El Modelo A estima la probabilidad de brote en 2 a 4 semanas. Hoy pone ${fmt(altosPais)} de ${fmt(municipios.length)} municipios en alto, y en la prueba 2023–2024 no le ganó al canal endémico (F1 ${coma(r?.modelo.metricas_test.F1)} frente a ${coma(CANAL_ENDEMICO.F1)}). Por eso se usa para ordenar, no para declarar: «Riesgo comparado» reparte la probabilidad en tercios. En ${propiosSesion ? `tus municipios de ${nombreDeDepto(deptoTour)}` : nombreDeDepto(deptoTour)} van primero ${topDepto() || 'los municipios en rojo'}.`,
+      vista: 'modelo', modo: fiable.fiable ? 'riesgo' : 'comparado', capas: { municipios: true, departamentos: true, agua: true }, depto: deptoTour, elegido: null,
     },
     {
       titulo: `4 · Dentro de ${nombreTitulo(porCod[munTour]?.nombre ?? munTour)}`,
       texto: () => {
         const t = porCod[munTour]
-        return `${nombreTitulo(t?.nombre ?? munTour)}: el modelo estima ${pct(t?.modelo.probabilidad)} de probabilidad de brote; hay ${fmt(centrosPorMunicipio[munTour] ?? 0)} hospitales y clínicas en OpenStreetMap. Por debajo del municipio no hay casos ni predicción${comunasTour ? ': las comunas muestran cuánta gente vive en cada una, para repartir brigadas' : ''}.`
+        const estimado = t?.modelo.probabilidad != null ? `el modelo estima ${pct(t.modelo.probabilidad)} de probabilidad de brote` : 'el modelo no tiene predicción para este municipio'
+        return `${nombreTitulo(t?.nombre ?? munTour)}: ${estimado}; hay ${fmt(centrosPorMunicipio[munTour] ?? 0)} hospitales y clínicas en OpenStreetMap. Por debajo del municipio no hay casos ni predicción${comunasTour ? ': las comunas muestran cuánta gente vive en cada una, para repartir brigadas' : ''}.`
       },
-      vista: 'modelo', modo: 'comparado', capas: { municipios: true, comunas: true, centros: true, agua: true }, depto: deptoTour, elegido: munTour,
+      vista: 'modelo', modo: fiable.fiable ? 'riesgo' : 'comparado', capas: { municipios: true, comunas: true, centros: true, agua: true }, depto: deptoTour, elegido: munTour,
     },
   ]
   const irPaso = (i: number) => {
@@ -444,6 +450,11 @@ export default function RankingMapaPage() {
                 <ul>{fiable.motivos.map((t) => <li key={t}>{t}</li>)}</ul>
               </details>
             )}
+            {r?.modelo.conectado && (
+              <p className="nota-conectado">Usa los casos de hace 2 semanas y el SIVIGILA abierto llega a {r.modelo.anio}: esta es su
+                última predicción posible (semana {r.modelo.semana}, {horizonte}). Cubre los {fmt(r.modelo.municipios_con_prediccion ?? conPrediccion)} municipios
+                con más casos; el resto sale «sin predicción». Con el reporte semanal del INS predeciría la semana actual.</p>
+            )}
             <small>Prueba 2023–2024 · umbrales: medio ≥ {coma(r?.modelo.umbrales.medio)}, alto ≥ {coma(r?.modelo.umbrales.alto)} · metas en docs/metas_modelo_a.md</small>
           </div>
         )}
@@ -505,7 +516,7 @@ export default function RankingMapaPage() {
           <div className="kpi"><b>{fmt(kpi.municipios)}</b><small>municipios</small></div>
           {esModelo ? (
             <>
-              <div className="kpi alto"><b>{fmt(kpi.modelo.enAlto)}</b><small>en riesgo alto según el modelo ({fmt(kpi.modelo.pctAlto)} %)</small></div>
+              <div className="kpi alto"><b>{fmt(kpi.modelo.enAlto)}</b><small>en riesgo alto según el modelo ({fmt(kpi.modelo.pctAlto)} % de {fmt(kpi.modelo.conPrediccion)} con predicción)</small></div>
               <div className="kpi"><b>{fmt(kpi.modelo.enMedio)}</b><small>en riesgo moderado</small></div>
               <div className="kpi"><b>{fmt(kpi.modelo.poblacionEnAlto)}</b><small>personas en municipios en alto</small></div>
             </>

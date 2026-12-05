@@ -44,6 +44,8 @@ Opciones: `--sin-v5` (solo lo que pide la rúbrica) y `--completo` (también Bra
 | ¿Dónde falla? | `metricas_por_anio_tamano_modelo_a.csv` | Por año (2023 frente a 2024) y en municipios con pocos casos |
 | ¿Se pueden bajar las falsas alarmas sin reentrenar? | `politicas_alerta_modelo_a.csv` (X10) | Umbral por tamaño de municipio e histéresis, elegidos con validación anidada. Reemplazan al 4.1 solo si cumplen la regla escrita en la celda: F1 igual o mejor, al menos 10 % menos falsas alarmas y no más de 5 puntos menos de anticipación. Si gana una, se exporta el conectado 4.2.0: mismo ONNX y backtest con los niveles nuevos |
 | ¿Se sostiene sin fijar umbrales con los mismos datos? | `validacion_anidada_modelo_a.csv` y `bootstrap_validacion_modelo_a.csv` (X11) | El conectado por encima del canal con rezago en validación anidada, con un intervalo que no cruce el 0 |
+| ¿"Bajo" vuelve a ser confiable con la histéresis? | `niveles_politica_modelo_a.csv` (X12) | Histéresis con un umbral "medio" más sensible. Gana si en validación anidada su "bajo" no termina en brote más que el del 4.1, mantiene 10 % menos falsas alarmas y no pierde más de 5 puntos de anticipación. Si gana, se exporta el 4.3.0 (mismo ONNX) |
+| ¿La fase de la temporada en el país ayuda en los años con pocos brotes? | `fase_nacional_modelo_a.csv` (X13) | Cuatro variables con los casos del país en t-2. Entra si sube el PR-AUC de validación en más de 0,005 y no baja el F1 en validación anidada. Si entra, se exporta un ONNX nuevo (4.4.0, 48 variables) |
 
 Las cifras de README, `ml/README.md` y `metas_rendimiento.md` se actualizan desde estas tablas, nunca a mano, y todas desde la misma corrida.
 
@@ -141,14 +143,26 @@ La API lee `ml/export/` directamente. Desplegar `develop` en Render basta para q
 
 ### El conectado en producción
 
-`modelo_riesgo_conectado` (4.1.0) usa 44 variables. Su definición está en el JSON, en `definicion_variables_nuevas`. Necesita:
+`modelo_riesgo_conectado` (4.2.0 desde el 5-dic; antes 4.1.0) usa 44 variables. Su definición está en el JSON, en `definicion_variables_nuevas`. Necesita:
 
 - Casos semanales del municipio hasta t-2.
 - Casos del departamento.
 - Casos de los 5 municipios vecinos (`vecinos.json`).
 - El límite del canal de t+2 a t+4.
 
-No hay casos públicos después de 2024, así que hoy el panel lo muestra con el **backtest 2023–2024**: la serie del municipio enseña lo que predijo frente a lo que pasó. Para usarlo con datos actuales:
+No hay casos públicos después de 2024, así que el conectado no puede predecir la semana de hoy. Desde el 5-dic el **mapa del panel muestra su última emisión posible**: la última semana del backtest 2023–2024 (semana 48 de 2024, que predice las semanas 50 a 52), para los 150 municipios del modelo; el resto sale «sin predicción». La serie del municipio enseña lo que predijo frente a lo que pasó. Si el backtest del conectado no está en la base, el mapa vuelve al modelo base (`vigentes` en `backend/app/features/panel/mapa.py`).
+
+### Cambiar el conectado por un modelo nuevo (solo con desplegar)
+
+1. Exportar con los **mismos nombres** en `ml/export/`: `modelo_riesgo_conectado.onnx`, `modelo_riesgo_conectado.json` y `backtest_conectado_2023_2024.csv` (columnas `cod_divipola, anio, semana_epi, probabilidad, nivel, casos_reales, brote_semana, brote_t2_t4`).
+2. Subir la `version` del JSON (p. ej. `4.2.0`). Es la llave del cambio.
+3. Si cambian las variables o el orden: actualizar `casos_prueba_riesgo_conectado.json` y correr `cd backend && python -m pytest tests/test_modelo_riesgo.py` (paridad).
+4. Fusionar a `develop`. Al arrancar, la API ve que el backtest cargado no es de esa versión y lo carga sola (`sincronizar` en `backend/app/features/panel/backtest.py`). El mapa, el ranking, la fiabilidad y las métricas del panel pasan al modelo nuevo sin correr nada a mano.
+5. Volver al modelo anterior: revertir los archivos de `ml/export/` y desplegar; la API recarga el backtest de esa versión.
+
+El panel decide si el modelo es fiable con `metricas_test` del JSON (ROC-AUC ≥ 0,75, PR-AUC ≥ prevalencia + 0,10, F1 > 0,82 del canal endémico, precisión ≥ 0,80 y Brier menor que el de decir siempre la prevalencia). Si no las cumple, el panel lo dice y abre en «Riesgo comparado».
+
+Para usarlo con datos actuales:
 
 1. Recibir los casos semanales de una secretaría o del INS en la tabla `caso_semana`.
 2. Calcular las variables con la misma lógica del cuaderno, celdas V4·A2 y X1.
