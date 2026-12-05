@@ -159,8 +159,10 @@ Valores por código para pintar sobre el GeoJSON estático. Lo usan el panel y l
   "fecha_dato": "2024-12-01",
   "version_modelo": "1.0.0",
   "simulado": false,
+  "casos_hasta": {"anio": 2024, "semana": 52, "semanas": 4},
   "valores": [
-    {"cod": "76001", "nombre": "CALI", "probabilidad": 0.62, "nivel_riesgo": "alto"}
+    {"cod": "76001", "nombre": "CALI", "probabilidad": 0.62, "nivel_riesgo": "alto",
+     "casos_4s": 602, "incidencia_100k": 26.4}
   ]
 }
 ```
@@ -168,7 +170,8 @@ Valores por código para pintar sobre el GeoJSON estático. Lo usan el panel y l
 - `nivel_riesgo`: `bajo`, `medio`, `alto` o `sin_datos`. Con `sin_datos`, `probabilidad` va en `null`.
 - Devuelve todos los municipios (o departamentos); los que no tienen predicción esa semana van con `sin_datos`. Si aún no hay ninguna predicción, `anio`, `semana` y `fecha_dato` van en `null`.
 - `nivel=departamento`: `probabilidad` es el promedio de sus municipios ponderado por población, y `nivel_riesgo` sale de los umbrales del JSON del Modelo A.
-- **Pendiente:** casos recientes e incidencia. Los casos del SIVIGILA no están en la base; el panel los toma por ahora de un archivo estático.
+- `casos_4s` e `incidencia_100k` salen de la tabla `caso_semana`: suman las últimas 4 semanas **publicadas**, que no son las de hoy porque el SIVIGILA llega con retraso. `casos_hasta` dice hasta qué semana llegan (`null` si la tabla está vacía).
+- En `nivel=departamento`, `incidencia_100k` se calcula con la población de sus municipios y va en `null` si a alguno le falta.
 - `nivel=comuna` (extra): **sin implementar, responde `501`**. Cuando exista, no traerá riesgo predicho: cada valor será `{"cod", "nombre", "vulnerabilidad", "poblacion", "reportes_7d", "tests_7d", "pocos_datos"}` y `cod` será el `id` de la comuna del contrato 7 (`<cod_mpio>-<cod_comuna>`, ej. `76001-05`).
 
 #### 3.2 `GET /v1/panel/ranking`
@@ -214,13 +217,14 @@ Histórico de casos, predicción del Modelo A y señales de la app, por semana, 
   "fecha_dato": "2024-12-01",
   "simulado": false,
   "puntos": [
-    {"anio": 2024, "semana": 47, "casos": null, "probabilidad": 0.58, "nivel_riesgo": "alto",
+    {"anio": 2024, "semana": 47, "casos": 310, "incidencia_100k": 13.6, "limite_canal_endemico": 180.0,
+     "probabilidad": 0.58, "nivel_riesgo": "alto",
      "tests": 22, "tests_recomendacion": 9, "reportes": 5}
   ]
 }
 ```
 
-**Pendiente:** `casos` va siempre en `null`, porque los casos del SIVIGILA no están en la base. `probabilidad` va en `null` donde no hay predicción. `tests`, `tests_recomendacion` y `reportes` siguen la regla de menos de 5.
+`casos`, `incidencia_100k` y `limite_canal_endemico` (percentil 75 del canal endémico) salen de `caso_semana` y van en `null` en las semanas que el SIVIGILA aún no publica. La respuesta trae además `casos_hasta` (`{"anio", "semana"}`). `probabilidad` va en `null` donde no hay predicción. `tests`, `tests_recomendacion` y `reportes` siguen la regla de menos de 5.
 
 #### 3.4 `GET /v1/panel/estadisticas`
 

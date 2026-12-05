@@ -64,9 +64,9 @@ Código en `app/features/panel/` (`mapa.py`, `router.py`, `comun.py`); pruebas e
 
 | Ruta | Quién | Qué da |
 | --- | --- | --- |
-| `GET /v1/mapa/riesgo` | Público | Probabilidad y nivel por municipio o departamento |
+| `GET /v1/mapa/riesgo` | Público | Probabilidad y nivel por municipio o departamento, con casos recientes e incidencia |
 | `GET /v1/panel/ranking` | Entidad | Municipios ordenados por prioridad, con el criterio |
-| `GET /v1/panel/zonas/{cod}/serie` | Entidad | Predicción y señales de la app por semana |
+| `GET /v1/panel/zonas/{cod}/serie` | Entidad | Casos, canal endémico, predicción y señales de la app por semana |
 | `GET /v1/panel/estadisticas` | Entidad | Conteos por semana epidemiológica |
 | `GET /v1/panel/reportes`, `PATCH /v1/panel/reportes/{id}` | Entidad | Lista de reportes y cambio de estado con motivo |
 | `GET /v1/panel/exportar.csv` | Entidad | Las estadísticas en CSV |
@@ -79,4 +79,6 @@ Decisiones:
 - **La agregación por semana se hace en Python**, para que dé lo mismo en SQLite y en PostgreSQL.
 - **`simulado`:** `true` si hay registros con id `demo-…` o predicciones del modelo falso.
 
-Qué falta: el nivel comuna del mapa (`501`), los casos históricos del SIVIGILA en la serie (no están en la base; van en `null`) y un script que cargue los datos de demostración con id `demo-…`.
+- **"Casos recientes" son las últimas 4 semanas publicadas en `caso_semana`**, no las de hoy: el SIVIGILA llega con retraso. La respuesta dice el corte en `casos_hasta`.
+
+Qué falta: el nivel comuna del mapa (`501`) y un script que cargue los datos de demostración con id `demo-…`.
