@@ -79,7 +79,7 @@ class EvaluacionLugar(_RegistroCiudadano, Base):
 
 class TestSintomas(_RegistroCiudadano, Base):
     __tablename__ = "test_sintomas"
-    rango_edad: Mapped[str] = mapped_column(String(6))
+    rango_edad: Mapped[str | None] = mapped_column(String(6), nullable=True)  # None = no sabe la edad
     sintomas: Mapped[dict] = mapped_column(JSON)
     dias_enfermedad: Mapped[int | None] = mapped_column(Integer)
     signo_alarma: Mapped[bool] = mapped_column(Boolean)

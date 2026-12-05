@@ -10,8 +10,13 @@
  *    En `<head>` de `frontend/app/index.html`:
  *    ```html
  *    <meta name="theme-color" content="#0f766e" />
+ *    <meta name="apple-mobile-web-app-capable" content="yes" />
+ *    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+ *    <meta name="apple-mobile-web-app-title" content="Alerta Dengue" />
  *    <link rel="manifest" href="/manifest.webmanifest" />
+ *    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
  *    <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg" />
+ *    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
  *    ```
  *
  * 2. Importar y registrar `pwaConfig` en `frontend/app/vite.config.ts` y verificar el build:
@@ -81,6 +86,10 @@ export const pwaConfig: PwaConfig = {
   manifest: false,
   includeAssets: [
     'manifest.webmanifest',
+    'icons/icon-192.png',
+    'icons/icon-512.png',
+    'icons/icon-512-maskable.png',
+    'icons/apple-touch-icon.png',
     'icons/icon-192.svg',
     'icons/icon-512.svg',
     'municipios_coords.json',

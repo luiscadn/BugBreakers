@@ -153,13 +153,13 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
   3. Regresión logística balanceada.
   4. Random Forest (`max_depth` ≤ 12, ≤ 200 árboles, ONNX < 5 MB).
   5. SVM RBF calibrada.
-- [ ] Métricas: (en curso: faltan falsas alarmas por municipio y año, y con/sin 2020)
+- [x] Métricas: → `ml/README.md`, `ml/anticipacion.py`
   - Recall, precisión, F1, PR-AUC, Brier y curva de calibración.
   - **Semanas de anticipación frente al canal endémico** y falsas alarmas por municipio y año.
   - Desglose por tamaño de municipio.
-  - Con y sin 2020. (pendiente: no se hizo)
-- [ ] Experimentos para C3:
-  - Quitar el clima y medir cuánto aporta. (pendiente: no se hizo)
+  - Con y sin 2020.
+- [x] Experimentos para C3: → `ml/README.md` "Experimentos", `ml/export/experimentos_a.csv`
+  - Quitar el clima y medir cuánto aporta.
   - Versión con casos recientes, para mostrar cuánto aportaría si una secretaría conectara su flujo semanal.
   - IRCA como variable extra.
 - [x] **Exportar** a `ml/export/`: → `ml/export/`, `ml/README.md`, contrato 1
@@ -169,15 +169,15 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 ### 4. Cifras para la presentación
 
 - [x] Tabla de métricas por alternativa, para A y B. → `ml/README.md`, `ml/export/metricas_modelos.csv`
-- [ ] Gráfica de semanas de anticipación frente al canal endémico, con un ejemplo de municipio real. (en curso: hay histograma en la figura A9; falta el ejemplo de un municipio)
+- [ ] Gráfica de semanas de anticipación frente al canal endémico, con un ejemplo de municipio real. (en curso: hay histograma en la figura A9 y tabla en `ml/README.md`; falta el ejemplo de un municipio)
 - [x] Curva de calibración del Modelo A. → `ml/figuras/A9_anticipacion_calibracion_importancia.png`
 - [ ] Tabla de "dónde falla cada alternativa": municipios pequeños, brotes no climáticos, síntomas parecidos a otras virosis. (en curso: texto y tabla por tamaño en `ml/README.md`; no se midieron brotes no climáticos ni otras virosis)
-- [ ] La frase de C1 con números reales: "detecta X % de los brotes con Y semanas de anticipación frente al canal endémico, con Z falsas alarmas por municipio al año".
+- [x] La frase de C1 con números reales: "detecta X % de los brotes con Y semanas de anticipación frente al canal endémico, con Z falsas alarmas por municipio al año". → `ml/README.md` "Anticipación y falsas alarmas" (con el modelo conectado)
 - [ ] Guardar las figuras en `ml/figuras/` y pasarlas a María Juliana.
 
 ### 5. Cierre: prueba final y presentación
 
-- [ ] Correr los notebooks de principio a fin (semilla fija, `pip freeze` guardado).
+- [x] Correr los notebooks de principio a fin (semilla fija, `pip freeze` guardado). → `ml/notebooks/experimentos_modelo_a.ipynb`, `pip_freeze_colab.txt`; diferencias en `ml/README.md` "Reproducibilidad"
 - [ ] Preparar las respuestas para el jurado sobre los modelos (C3): por qué ganó el que ganó y dónde falla.
 
 **Listo cuando:**
@@ -415,51 +415,53 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 ### 1. Contratos y base
 
-- [ ] **Contrato 5**: formato JSON de las reglas OPS y del catálogo de precauciones (`id`, `texto`, `nivel_minimo`, `condiciones`, `contraindicaciones`, `prioridad`, `fuente`).
-- [ ] **Contrato 6**, con Luis,: firmas de las funciones. Propuesta:
+- [x] **Contrato 5**: formato JSON de las reglas OPS y del catálogo de precauciones (`id`, `texto`, `nivel_minimo`, `condiciones`, `contraindicaciones`, `prioridad`, `fuente`). (documentado en docs/contratos.md, contrato 5)
+- [x] **Contrato 6**, con Luis,: firmas de las funciones. Propuesta: (lógica en docs/contratos.md, contrato 6; falta que Luis confirme su parte)
   - `evaluarSintomas(respuestas) → {nivel, probabilidad, mensajes, version_modelo, version_reglas}`
   - `evaluarLugar(respuestas, paquete) → {probabilidad, nivel, frecuencia, factores, precauciones}`
   - `seleccionarPrecauciones(nivel, respuestas) → Precaucion[]`
-- [ ] Configurar Vitest en `frontend/app/` cuando Juan José suba el esqueleto. Mientras tanto, la lógica se escribe como TypeScript puro.
+- [x] Configurar Vitest en `frontend/app/` cuando Juan José suba el esqueleto. Mientras tanto, la lógica se escribe como TypeScript puro. (frontend/app/README.md)
 
 ### 2. Reglas clínicas y precauciones
 
-- [ ] **Reglas OPS de signos de alarma** (van primero): dolor abdominal intenso, vómito persistente, sangrado, somnolencia o irritabilidad, mareo al ponerse de pie y dificultad para respirar.
+- [x] **Reglas OPS de signos de alarma** (van primero): dolor abdominal intenso, vómito persistente, sangrado, somnolencia o irritabilidad, mareo al ponerse de pie y dificultad para respirar. (src/logic/sintomas.ts)
   - Cualquiera → "urgencias", sin consultar el modelo.
   - **"No sé" cuenta como sí.**
-- [ ] Escalamientos documentados:
+- [x] Escalamientos documentados: (src/logic/sintomas.ts y lugar.ts)
   - Regla de prueba: fiebre + al menos 2 síntomas típicos → recomendar la prueba.
   - Embarazo, menor de 1 año o mayor de 65 → "consulta hoy" aunque el modelo dé bajo.
   - 3 o más factores de entorno → el nivel de lugar sube un escalón.
   - "Sé de casos cerca" → sube un escalón.
   - Todo esto se presenta como regla, no como IA.
-- [ ] **Catálogo de precauciones** (JSON versionado), con condiciones. Ejemplos:
+- [x] **Catálogo de precauciones** (JSON versionado), con condiciones. Ejemplos: (src/logic/data/precauciones.json)
   - Con cortes de agua: "lava y tapa el tanque", no "vacíalo".
   - Riesgo alto: repelente y toldillo.
   - Llantas o recipientes: voltearlos o eliminarlos.
-- [ ] Motor `seleccionarPrecauciones` de 5 a 8 acciones, por prioridad y respetando contraindicaciones.
-- [ ] **Pasar el catálogo a José David** para cargarlo en la base y en el paquete offline.
-- [ ] Vitest:
+- [x] Motor `seleccionarPrecauciones` de 5 a 8 acciones, por prioridad y respetando contraindicaciones. (src/logic/precauciones.ts)
+- [x] **Esquemas JSON del contrato 5** y prueba de forma y de seguridad. (frontend/app/src/logic/data/schemas/ y src/tests/logic/contrato5.test.ts; contrato 5)
+- [x] **Traductor de registros** `registroDeLugar`, `registroDeSintomas` y `registroDeReporte`: solo sale lo que permite el contrato 4. (src/logic/registros.ts y src/tests/logic/registros.test.ts; contrato 6)
+- [ ] **Pasar el catálogo a José David** para cargarlo en la base y en el paquete offline. (en curso: está en el PR)
+- [x] Vitest: (src/tests/logic/)
   - Todo signo de alarma da "urgencias".
   - Un "no sé" nunca baja el nivel.
   - Con cortes de agua nunca aparece "vacía el tanque".
 
 ### 3. Modelos en el teléfono
 
-- [ ] Integrar `onnxruntime-web` con un **ONNX falso** que tenga las mismas entradas del contrato 1. Cuando llegue el Modelo B v0 de Carol, usar ese.
-- [ ] `evaluarSintomas`:
+- [x] Integrar `onnxruntime-web` con un **ONNX falso** que tenga las mismas entradas del contrato 1. Cuando llegue el Modelo B v0 de Carol, usar ese. (src/logic/modelos.ts; ONNX falsos en public/modelos)
+- [x] `evaluarSintomas`: (src/logic/sintomas.ts)
   - Reglas → vector `float32 [1, 10]` en el orden de `variables` del JSON ("no sé" = `NaN`) → input `entrada_onnx` → columna 1 → `consulta_hoy` si ≥ `umbrales.prioridad_hoy`, si no `consulta_vigila`.
   - Mensajes de la tabla del documento de solución.
-- [ ] `evaluarLugar`:
+- [x] `evaluarLugar`: (src/logic/lugar.ts)
   - Convertir las respuestas a variables del Modelo A con los percentiles del paquete: lluvia "nada / poca / normal / mucha" → percentil 10 / 35 / 60 / 90; calor → 25 / 50 / 75; urbano / rural → 0,9 / 0,3.
   - Probabilidad → nivel y frecuencia.
-- [ ] **Los 3 factores:** las variables que más se alejan de lo normal del municipio, ponderadas por la importancia del JSON del modelo. Texto en lenguaje simple: "lluvias por encima de lo normal hace 2 semanas".
-- [ ] Guardar en cada resultado `version_modelo` y `version_reglas`.
+- [x] **Los 3 factores:** las variables que más se alejan de lo normal del municipio, ponderadas por la importancia del JSON del modelo. Texto en lenguaje simple: "lluvias por encima de lo normal hace 2 semanas". (src/logic/lugar.ts)
+- [x] Guardar en cada resultado `version_modelo` y `version_reglas`. (contrato 6)
 
 ### 4. Modelos reales y revisión de textos
 
-- [ ] Cambiar al Modelo A y al Modelo B finales. **Paridad con Vitest** contra `casos_prueba_*.json` (diferencia < 0,0001).
-- [ ] **Revisar todos los textos de la app** contra la tabla de mensajes obligatorios:
+- [x] Cambiar al Modelo A y al Modelo B finales. **Paridad con Vitest** contra `casos_prueba_*.json` (diferencia < 0,0001). (Modelo B v2.0.0 y Modelo A v1.0.0 en public/modelos; paridad en src/tests/logic/paridad.test.ts; 12 variables del Modelo A en src/logic/lugar.ts y frontend/app/README.md)
+- [x] **Revisar todos los textos de la app** contra la tabla de mensajes obligatorios: (src/tests/logic/textos.test.ts; frontend/app/README.md, "Textos obligatorios")
   - No diagnóstico.
   - No tomar ibuprofeno, naproxeno ni aspirina.
   - Urgencias y 123.
@@ -468,7 +470,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 ### 5. Cierre: prueba final y presentación
 
-- [ ] Preparar 3 casos ficticios para la demo: urgencias, consulta hoy con prueba recomendada y consulta y vigila.
+- [x] Preparar 3 casos ficticios para la demo: urgencias, consulta hoy con prueba recomendada y consulta y vigila. (docs/demo.md y src/tests/logic/casos_demo.test.ts; verificados con el Modelo B real v2.0.0)
 - [ ] Hacer la demo de síntomas con Juan José durante la presentación.
 
 **Listo cuando:**
@@ -499,7 +501,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 ### 2. PWA y datos locales
 
-- [ ] `vite-plugin-pwa` sobre el esqueleto de Juan José (en curso: manifest, íconos y pwaConfig.ts listos; falta integrar en vite.config.ts cuando llegue package.json):
+- [x] `vite-plugin-pwa` sobre el esqueleto de Juan José → frontend/app/vite.config.ts, frontend/app/README.md:
   - Manifest (nombre, íconos, `display: standalone`).
   - Service worker con precache de la app, los JSON de reglas y precauciones, `municipios_coords.json`, los ONNX y **el WASM de onnxruntime-web**.
 - [x] `guardarRegistro` → frontend/app/src/offline/storage.ts, frontend/app/README.md:

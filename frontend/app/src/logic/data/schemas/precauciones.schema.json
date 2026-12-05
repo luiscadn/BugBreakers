@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "precauciones.schema.json",
+  "title": "Catálogo de precauciones (contrato 5)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "min_acciones", "max_acciones", "precauciones"],
+  "properties": {
+    "version": { "type": "string", "pattern": "^prec-\\d{4}\\.\\d+$" },
+    "min_acciones": { "type": "integer", "minimum": 1, "maximum": 12 },
+    "max_acciones": { "type": "integer", "minimum": 1, "maximum": 12 },
+    "precauciones": { "type": "array", "minItems": 5, "items": { "$ref": "#/definitions/precaucion" } }
+  },
+  "definitions": {
+    "condicion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["campo", "op", "valor"],
+      "properties": {
+        "campo": { "type": "string", "minLength": 1 },
+        "op": { "enum": ["eq", "neq", "in", "gte"] },
+        "valor": {}
+      }
+    },
+    "precaucion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "texto", "nivel_minimo", "condiciones", "contraindicaciones", "prioridad", "fuente"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "texto": { "type": "string", "minLength": 10, "maxLength": 140 },
+        "nivel_minimo": { "enum": ["bajo", "medio", "alto"] },
+        "condiciones": { "type": "array", "items": { "$ref": "#/definitions/condicion" } },
+        "contraindicaciones": { "type": "array", "items": { "$ref": "#/definitions/condicion" } },
+        "prioridad": { "type": "integer", "minimum": 1 },
+        "fuente": { "type": "string", "minLength": 3 }
+      }
+    }
+  }
+}

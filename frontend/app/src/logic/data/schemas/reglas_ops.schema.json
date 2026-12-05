@@ -1,0 +1,143 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "reglas_ops.schema.json",
+  "title": "Reglas OPS de la app (contrato 5)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version", "fuente", "signos_alarma", "signo_alarma_activan", "sintomas", "regla_prueba",
+    "ajustes_sintomas", "umbral_prioridad_hoy_defecto", "lugar", "mensajes", "textos_factores"
+  ],
+  "properties": {
+    "version": { "type": "string", "pattern": "^ops-\\d{4}\\.\\d+$" },
+    "fuente": { "type": "string", "minLength": 5 },
+    "signos_alarma": { "type": "array", "minItems": 6, "items": { "$ref": "#/definitions/pregunta" } },
+    "signo_alarma_activan": { "type": "array", "minItems": 1, "items": { "enum": ["si", "no_se"] } },
+    "sintomas": { "type": "array", "minItems": 7, "items": { "$ref": "#/definitions/pregunta" } },
+    "regla_prueba": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["descripcion", "requiere", "tipicos", "minimo_tipicos"],
+      "properties": {
+        "descripcion": { "type": "string", "minLength": 5 },
+        "requiere": { "type": "string", "minLength": 1 },
+        "tipicos": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "minimo_tipicos": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "ajustes_sintomas": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "explicacion"],
+        "properties": {
+          "id": { "enum": ["embarazo", "menor_1", "mayor_65"] },
+          "explicacion": { "type": "string", "minLength": 10 },
+          "edad_menor_que": { "type": "number", "minimum": 0 },
+          "edad_mayor_que": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "umbral_prioridad_hoy_defecto": { "type": "number", "minimum": 0, "maximum": 1 },
+    "lugar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "factores_entorno", "minimo_factores_entorno", "umbrales_defecto", "lluvia_percentil",
+        "calor_percentil", "pct_urbano_por_zona", "ajustes"
+      ],
+      "properties": {
+        "factores_entorno": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "minimo_factores_entorno": { "type": "integer", "minimum": 1 },
+        "umbrales_defecto": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["medio", "alto"],
+          "properties": {
+            "medio": { "type": "number", "minimum": 0, "maximum": 1 },
+            "alto": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "lluvia_percentil": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["nada", "poca", "normal", "mucha"],
+          "properties": {
+            "nada": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "poca": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "normal": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "mucha": { "type": "integer", "minimum": 0, "maximum": 100 }
+          }
+        },
+        "calor_percentil": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["menos", "igual", "mas"],
+          "properties": {
+            "menos": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "igual": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "mas": { "type": "integer", "minimum": 0, "maximum": 100 }
+          }
+        },
+        "pct_urbano_por_zona": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["urbana", "rural"],
+          "properties": {
+            "urbana": { "type": "number", "minimum": 0, "maximum": 1 },
+            "rural": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "ajustes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "explicacion"],
+            "properties": {
+              "id": { "enum": ["entorno_3_factores", "casos_cerca"] },
+              "explicacion": { "type": "string", "minLength": 10 }
+            }
+          }
+        }
+      }
+    },
+    "mensajes": {
+      "type": "object",
+      "required": [
+        "inicio_sintomas", "menor_de_edad", "no_diagnostico", "no_aines", "urgencias", "consulta_hoy",
+        "consulta_vigila", "recomienda_prueba", "riesgo_no_oficial", "consentimiento", "modelo_no_disponible"
+      ],
+      "additionalProperties": { "type": "string", "minLength": 1 },
+      "properties": {
+        "inicio_sintomas": { "type": "string", "minLength": 1 },
+        "menor_de_edad": { "type": "string", "minLength": 1 },
+        "no_diagnostico": { "type": "string", "minLength": 1 },
+        "no_aines": { "type": "string", "minLength": 1 },
+        "urgencias": { "type": "string", "minLength": 1 },
+        "consulta_hoy": { "type": "string", "minLength": 1 },
+        "consulta_vigila": { "type": "string", "minLength": 1 },
+        "recomienda_prueba": { "type": "string", "minLength": 1 },
+        "riesgo_no_oficial": { "type": "string", "minLength": 1 },
+        "consentimiento": { "type": "string", "minLength": 1 },
+        "modelo_no_disponible": { "type": "string", "minLength": 1 }
+      }
+    },
+    "textos_factores": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } }
+  },
+  "definitions": {
+    "pregunta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "pregunta", "ayuda"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "pregunta": { "type": "string", "minLength": 5 },
+        "ayuda": { "type": "string" }
+      }
+    }
+  }
+}

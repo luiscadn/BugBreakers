@@ -17,7 +17,7 @@ export type RangoEdad = '<1' | '1-4' | '5-14' | '15-44' | '45-64' | '65+';
 export type NivelSintomas = 'urgencias' | 'consulta_hoy' | 'consulta_vigila';
 export type TipoReporte = 'casos_en_zona' | 'criadero' | 'fumigacion_pendiente';
 
-export interface RespuestasLugar {
+export interface RespuestasLugarSync {
   zona: ZonaLugar | null;
   agua_almacenada: boolean;
   cortes_agua: boolean;
@@ -54,7 +54,7 @@ export interface RegistroSyncBase {
 
 export interface RegistroEvaluacionLugarSync extends RegistroSyncBase {
   tipo: 'evaluacion_lugar';
-  respuestas: RespuestasLugar;
+  respuestas: RespuestasLugarSync;
   probabilidad: number | null;
   nivel: NivelLugar;
   version_modelo: string | null;

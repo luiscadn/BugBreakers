@@ -2,7 +2,10 @@
 
 | Carpeta o archivo | Contenido |
 | --- | --- |
-| `notebooks/modelos_dengue_colab.ipynb` | Ingesta por API, EDA, limpieza, entrenamiento y exportación |
+| `notebooks/modelos_dengue_colab.ipynb` | Ingesta por API, EDA, limpieza, entrenamiento y exportación (corrida de los modelos entregados) |
+| `notebooks/experimentos_modelo_a.ipynb` | Segunda corrida completa, con los experimentos del Modelo A |
+| `notebooks/pip_freeze_colab.txt` | Versiones instaladas en Colab en la segunda corrida |
+| `anticipacion.py` | Anticipación y falsas alarmas del modelo base entregado, desde el backtest |
 | `export/` | ONNX, JSON de metadatos y casos de prueba |
 | `figuras/` | Gráficas del cuaderno |
 | `verificar_modelos.py` | Comprueba que cada ONNX reproduce las probabilidades de Colab |
@@ -93,7 +96,7 @@ Estima si habrá brote en un municipio entre 2 y 4 semanas después. Brote: caso
 | Validación (2022) | 7.384 | 38,2 % |
 | Prueba (2023–2024) | 14.200 | 64,6 % |
 
-Balanceo: submuestreo 1:1 (regresión logística y Random Forest). Se elige el modelo base por PR-AUC en validación. Umbrales fijados en 2022: `medio` maximiza F1; `alto` busca sensibilidad de 0,50.
+Balanceo: submuestreo 1:1 en regresión logística y Random Forest; el Gradient Boosting elegido se entrenó sin balancear. Se elige el modelo base por PR-AUC en validación. Umbrales fijados en 2022: `medio` maximiza F1; `alto` busca sensibilidad de 0,50.
 
 ### Resultados en prueba
 
@@ -136,8 +139,60 @@ Por tamaño de municipio (modelo base):
 - Se usan anomalías de clima respecto a lo normal del municipio, no valores absolutos. Las variables difieren de la lista del documento de solución; las vigentes están en el contrato 1.
 - **La prueba 2023–2024 no se usó una sola vez.** Tras ver los primeros resultados en prueba se cambió la regla del umbral (de sensibilidad 0,80 a F1 máximo en validación) y se agregaron Gradient Boosting y la versión conectada. Hiperparámetros y umbrales se calculan solo con 2022, pero las cifras de prueba pueden ser optimistas.
 
+### Anticipación y falsas alarmas (2023–2024)
+
+Inicio de brote: semana en brote cuya semana anterior no lo estaba. Falsa alarma: semana en alerta sin brote entre t+2 y t+4.
+
+Modelo entregado (142 municipios, 1.197 inicios; `python ml/anticipacion.py`):
+
+| Alternativa | Semanas en alerta | Inicios con aviso ≥ 2 semanas | Semanas de falsa alarma por municipio-año |
+| --- | --- | --- | --- |
+| Alertar siempre (control) | 100 % | 99 % | 18,4 |
+| Canal endémico | 51 % | 0 % | 1,8 |
+| Modelo A base | 93 % | 92 % | 16,2 |
+
+Corrida de experimentos (150 municipios, 1.242 inicios; `export/anticipacion_corrida_experimentos.csv`):
+
+| Alternativa | Semanas en alerta | Inicios con aviso ≥ 2 semanas | Semanas de falsa alarma por municipio-año |
+| --- | --- | --- | --- |
+| Alertar siempre (control) | 100 % | 99 % | 18,5 |
+| Canal endémico | 51 % | 0 % | 1,8 |
+| Persistencia estacional | 45 % | 45 % | 7,9 |
+| Modelo A base (Random Forest en esa corrida) | 95 % | 96 % | 16,8 |
+| Modelo A conectado | 72 % | 74 % | 6,9 |
+
+- El aviso del modelo base no vale como anticipación: casi iguala a alertar siempre.
+- Frase de impacto, con el modelo conectado: "Si una secretaría comparte sus casos semanales, el modelo avisa al menos 2 semanas antes en el 74 % de los inicios de brote. El canal endémico solo avisa cuando el brote ya empezó. El costo: 6,9 semanas de falsa alarma por municipio al año, frente a 1,8". Decir también que está en alerta el 72 % del tiempo.
+
+### Experimentos
+
+Gradient Boosting, corrida de experimentos (150 municipios). Fuente: `export/experimentos_a.csv`. "Sin 2020" solo quita esas filas del entrenamiento.
+
+| Modelo | Variante | PR-AUC validación | ROC-AUC validación | F1 prueba | ROC-AUC prueba |
+| --- | --- | --- | --- | --- | --- |
+| Base | completo | 0,563 | 0,713 | 0,782 | 0,578 |
+| Base | sin clima local | 0,546 | 0,699 | 0,780 | 0,568 |
+| Base | sin clima ni ONI | 0,455 | 0,577 | 0,722 | 0,502 |
+| Base | sin IRCA | 0,533 | 0,694 | 0,785 | 0,568 |
+| Base | entrenado sin 2020 | 0,556 | 0,720 | 0,785 | 0,560 |
+| Conectado | completo | 0,859 | 0,905 | 0,860 | 0,892 |
+| Conectado | sin clima local | 0,858 | 0,904 | 0,859 | 0,892 |
+| Conectado | sin clima ni ONI | 0,853 | 0,898 | 0,861 | 0,893 |
+| Conectado | sin IRCA | 0,859 | 0,905 | 0,860 | 0,892 |
+| Conectado | entrenado sin 2020 | 0,858 | 0,904 | 0,859 | 0,893 |
+
+- En el modelo base, el clima local aporta poco; lo que más aporta junto a él es el ONI (sin ambos queda en el azar en prueba).
+- En el modelo conectado el clima casi no aporta: mandan los casos recientes.
+- IRCA y 2020 cambian poco.
+
+### Reproducibilidad: por qué la segunda corrida difiere
+
+- Los modelos entregados se entrenaron con 142 municipios: en esa sesión de Colab faltaba la elevación de 8 (caché de altitud anterior a la selección final) y sus filas se descartaron.
+- En una corrida limpia entran los 150 (100.635 filas en vez de 95.243), gana Random Forest en validación (F1 de prueba 0,787; ONNX de 10,4 MB, por encima del límite de 5 MB) y el conectado queda en F1 0,860 y ROC-AUC 0,892.
+- **Se mantienen los modelos entregados:** la calidad es equivalente (F1 0,784 frente a 0,787) y la API y la app ya están integradas con ellos. El Modelo B salió idéntico.
+
 ### Pendiente
 
-- Experimentos sin clima y con/sin 2020.
-- Falsas alarmas por municipio y año, y ejemplo de anticipación en un municipio real.
+- Figura de ejemplo de anticipación en un municipio (el primer intento no era válido; la celda C1 ya está corregida).
+- Si se reentrena el Modelo A: usar los 150 municipios y limitar el Random Forest para que pese menos de 5 MB.
 - El modelo conectado todavía no se usa en la API: no hay casos semanales públicos después de 2024. La API usa el modelo base (ver contrato 1).

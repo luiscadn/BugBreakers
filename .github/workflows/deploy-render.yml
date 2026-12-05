@@ -1,0 +1,46 @@
+name: deploy-render
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Disparar deploy de alerta-dengue-api en Render
+        env:
+          HOOK_API: ${{ secrets.RENDER_DEPLOY_HOOK_API }}
+        run: |
+          if [ -n "$HOOK_API" ]; then
+            curl -fsS -X POST "$HOOK_API"
+            echo ""
+            echo "Deploy Hook de API disparado."
+          else
+            echo "RENDER_DEPLOY_HOOK_API no configurado; se omite."
+          fi
+
+      - name: Disparar deploy de alerta-dengue-app en Render (si existe hook)
+        env:
+          HOOK_APP: ${{ secrets.RENDER_DEPLOY_HOOK_APP }}
+        run: |
+          if [ -n "$HOOK_APP" ]; then
+            curl -fsS -X POST "$HOOK_APP"
+            echo ""
+            echo "Deploy Hook de App disparado."
+          else
+            echo "RENDER_DEPLOY_HOOK_APP no configurado aún; se omite."
+          fi
+
+      - name: Disparar deploy de alerta-dengue-panel en Render (si existe hook)
+        env:
+          HOOK_PANEL: ${{ secrets.RENDER_DEPLOY_HOOK_PANEL }}
+        run: |
+          if [ -n "$HOOK_PANEL" ]; then
+            curl -fsS -X POST "$HOOK_PANEL"
+            echo ""
+            echo "Deploy Hook de Panel disparado."
+          else
+            echo "RENDER_DEPLOY_HOOK_PANEL no configurado aún; se omite."
+          fi

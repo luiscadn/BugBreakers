@@ -96,6 +96,25 @@ export interface ResultadoLugar {
 }
 
 /** Paquete del municipio (contrato 2). Solo los campos que usa la lógica. */
+/**
+ * Datos del municipio que pide el Modelo A real (contrato 1), con la misma forma que
+ * `ml/export/paquetes_municipios.json` de Carol. Claves de semana "1".."53" y de mes "1".."12".
+ */
+export interface DatosModeloA {
+  elevacion: number | null;
+  irca_prev: number | null;
+  oni_ultimo?: number | null;
+  log_casos_hist_semana: Record<string, number>;
+  log_casos_hist_anual: number | null;
+  normales_semana: Record<string, { lluvia_4s: number; temp: number; hum: number }>;
+  percentiles_mes: Record<string, {
+    lluvia_2s: Record<'p10' | 'p35' | 'p60' | 'p90', number>;
+    lluvia_4s: Record<'p10' | 'p35' | 'p60' | 'p90', number>;
+    temp_2s: Record<'p25' | 'p50' | 'p75', number>;
+    hum_2s?: Record<'p25' | 'p50' | 'p75', number>;
+  }>;
+}
+
 export interface PaqueteMunicipio {
   cod_divipola: string;
   nombre: string;
@@ -112,6 +131,8 @@ export interface PaqueteMunicipio {
     temp_normal?: Record<string, number>;
   };
   percentiles_clima?: unknown;
+  /** Propuesta (por acordar con José David): bloque para el Modelo A real. Sin él, lo que falte va en NaN. */
+  modelo_a?: DatosModeloA | null;
   oni: { valor: number; trimestre: string; anio: number } | null;
   prediccion_vigente: unknown | null;
   centros: unknown[];

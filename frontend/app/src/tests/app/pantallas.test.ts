@@ -1,13 +1,17 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { aRespuestasLugar, aRespuestasSintomas, preguntarEmbarazo, respuesta3 } from '../../components/cuestionarios'
 import { clasificarMensajes, contador, pareceDatoPersonal } from '../../components/mensajes'
-import * as mock from '../../logic/mock'
+import * as mock from '../../logic'
+import { usarModelosDelDisco } from '../logic/ayuda'
+
+// La lógica real (Isabella) corre los ONNX: en Vitest se leen de public/modelos.
+beforeAll(() => usarModelosDelDisco())
 import { aPaqueteLogica } from '../../components/paquete'
 
 const ALARMA = mock.preguntasSignosAlarma().map((a) => a.id)
 const SINTOMAS = mock.preguntasSintomas().map((s) => s.id)
 
-describe('mock.ts expone la API de logic/index.ts de Isabella', () => {
+describe('logic/index.ts expone la API que usa services.ts', () => {
   it('exporta los mismos nombres que usa services.ts', () => {
     const esperados = [
       'evaluarSintomas', 'rangoEdad', 'VERSION_REGLAS', 'evaluarLugar', 'semanaEpi', 'seleccionarPrecauciones',
@@ -63,7 +67,7 @@ describe('conversión de respuestas', () => {
   })
 })
 
-describe('resultado de síntomas con el simulado', () => {
+describe('resultado de síntomas con la lógica real', () => {
   const sin = Object.fromEntries(ALARMA.map((id) => [id, 'no'])) as never
   const base = { alarma: sin, sintomas: Object.fromEntries(SINTOMAS.map((id) => [id, 'no'])) as never, dias_enfermedad: 2, edad: 30, sexo: 'm' as const, embarazo: 'no' as const }
 
@@ -91,7 +95,7 @@ describe('resultado de síntomas con el simulado', () => {
   })
 })
 
-describe('evaluarLugar simulado', () => {
+describe('evaluarLugar con la lógica real', () => {
   const paquete = { cod_divipola: '76001', nombre: 'Cali', departamento: 'Valle', version: '1', generado_en: '2026-12-01T00:00:00Z', lat: 3.4, lon: -76.5, variables_fijas: { altitud_m: 1000, pct_urbano: 0.9, anios_con_brote_5: 3, casos_hist_semana: {} }, oni: null, prediccion_vigente: null, centros: [] }
   const r = { cod_divipola: '76001', zona: 'urbana' as const, agua_almacenada: 'si' as const, cortes_agua: 'si' as const, llantas: 'si' as const, basura: 'no' as const, recipientes: 'no' as const, vegetacion: 'no' as const, lluvia_2s: 'mucha' as const, calor: 'mas' as const, casos_cerca: 'si' as const }
 
