@@ -160,3 +160,45 @@ def codigo_por_nombre(dpto: str, mpio: str, div: pd.DataFrame) -> str | None:
         if (d, m) in idx:
             return idx[(d, m)]
     return None
+
+
+# Centros que no sirven para una consulta por dengue: atienden una sola especialidad sin medicina general ni
+# urgencias. Se reconocen por el nombre (OSM y REPS) y, en OSM, por `healthcare:speciality`. Ver data_pipeline/README.md.
+_NO_DENGUE = re.compile(
+    r"\b(ODONTO\w*|DENTAL\w*|DENTIST\w*|ORTODON\w*|SONRIS\w*|ORAL|PSIQUIATR\w*|SALUD MENTAL|MENTAL|PSICOLOG\w*|"
+    r"ADICCION\w*|FARMACODEPEND\w*|DROGADIC\w*|REHABILITA\w*|FISIOTERAP\w*|TERAPIA\w*|OPTICA\w*|OPTOMETR\w*|"
+    r"OFTALMO\w*|OJOS|VISION|ESTETIC\w*|BELLEZA|SPA|PLASTICA|DERMATO\w*|PIEL|VETERINAR\w*|MASCOTA\w*|"
+    r"LABORATORIO\w*|IMAGENES|RADIOLOG\w*|DIAGNOSTICO|RENAL\w*|DIALISIS|NEFRO\w*|FERTILIDAD|REPRODUC\w*|"
+    r"CANCER\w*|ONCOLOG\w*|CANCEROLOG\w*|OCUPACIONAL|FRACTURA\w*|ORTOPED\w*|DROGUERIA\w*|FARMACIA\w*|"
+    r"NUTRICION\w*|AUDIOLOG\w*|AUDITIV\w*|OTORRINO\w*|UROLOG\w*|PROFAMILIA|"
+    r"SONRI\w*|SYNLAB|DAVITA|FRESENIUS|RTS|ADMINISTRATIVA|"
+    r"MULTIOPTICA\w*|DENT|DENTI\w*|ALTERNATIVA\w*|BIOLOGICA|GENOMIC\w*|ELECTRODIAGNOST\w*|DEPI\w*|AMBULANCIA\w*)\b")
+# Fuera aunque marquen urgencias: sus urgencias son de su especialidad (p. ej. urgencias psiquiátricas).
+_NUNCA = re.compile(r"\b(ODONTO\w*|DENTAL\w*|PSIQUIATR\w*|SALUD MENTAL|MENTAL|VETERINAR\w*|OPTICA\w*|DROGUERIA\w*|"
+                    r"FARMACIA\w*)\b")
+# Lo que atiende fiebre aunque el nombre mencione una especialidad ("Policlínico y Laboratorio del Sur").
+_SI_DENGUE = re.compile(r"\b(URGENCIA\w*|POLICLINIC\w*|MEDICINA GENERAL)\b")
+_ESPECIALIDAD_NO_DENGUE = {
+    "dentistry", "orthodontics", "oral_surgery", "psychiatry", "psychology", "psychotherapy", "addiction",
+    "rehabilitation", "physiotherapy", "ophthalmology", "optometry", "plastic_surgery", "dermatology", "cosmetic",
+    "dialysis", "nephrology", "oncology", "fertility", "radiology", "otolaryngology", "urology", "orthopaedics",
+    "occupational", "veterinary", "audiology", "speech_therapy",
+}
+
+
+def atiende_dengue(nombre: object, especialidad: object = None, urgencias: bool = False) -> bool:
+    """¿Sirve el centro para que alguien con fiebre consulte o vaya a urgencias? Falso si el nombre o la
+    especialidad de OSM dicen que es solo odontología, salud mental, estética, laboratorio, óptica, etc.
+    Si marca urgencias (`emergency=yes` en OSM) o el nombre dice urgencias o policlínico, sí sirve.
+
+    shortcut: decide por palabras del nombre; un centro general con un nombre engañoso (p. ej. "IPS Visión Salud")
+    se pierde. Si hace falta más precisión, cruzar con los servicios habilitados del REPS (urgencias, medicina general).
+    """
+    texto = normalizar(nombre) if isinstance(nombre, str) else ""
+    if _NUNCA.search(texto):
+        return False
+    if urgencias or _SI_DENGUE.search(texto):
+        return True
+    if isinstance(especialidad, str) and set(especialidad.split(";")) <= _ESPECIALIDAD_NO_DENGUE:
+        return False
+    return not _NO_DENGUE.search(texto)

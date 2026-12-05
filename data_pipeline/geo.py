@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from .comunes import atiende_dengue
 from .paths import APP_PUBLIC, PANEL_PUBLIC, RAW
 
 
@@ -120,11 +121,15 @@ def _municipio_de(puntos: list[tuple[float, float]], mun: dict) -> list[str | No
 
 
 def centros_salud(mun: dict) -> dict:
-    """Hospitales y clínicas de OSM como puntos, con el municipio que los contiene (para contarlos en la ficha)."""
+    """Hospitales y clínicas de OSM como puntos, con el municipio que los contiene (para contarlos en la ficha).
+    Sin los que no sirven para consultar por dengue (odontología, salud mental, estética…: `atiende_dengue`) ni las
+    clínicas sin nombre, que no se pueden comprobar."""
     path = RAW / "centros_osm_colombia.csv"
     if not path.exists():
         raise FileNotFoundError(f"Falta {path}. Corra: python scripts/download_data.py --only centros_osm_colombia")
     c = pd.read_csv(path)
+    c = c[c.apply(lambda x: atiende_dengue(x.nombre, x.get("especialidad"), x.urgencias == "yes"), axis=1)
+          & (c.nombre.notna() | (c.amenity == "hospital"))]
     cods = _municipio_de(list(zip(c.lon, c.lat)), mun)
     return {"type": "FeatureCollection", "features": [
         {"type": "Feature",

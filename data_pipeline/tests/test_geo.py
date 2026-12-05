@@ -28,7 +28,8 @@ def test_coords_con_cero_inicial():
 @pytest.mark.skipif(not (RAW / "centros_osm_colombia.csv").exists(), reason="falta centros_osm_colombia")
 def test_centros_salud_con_municipio():
     feats = geo.centros_salud(geo.municipios())["features"]
-    assert len(feats) > 3000
+    assert 2500 < len(feats) < 3333  # de 3.333 en OSM salen odontología, salud mental, estética, etc.
+    assert not any("odontolog" in (f["properties"]["nombre"] or "").lower() for f in feats)
     assert all(len(f["properties"]["cod_mpio"]) == 5 for f in feats)
     assert any(f["properties"]["cod_mpio"] == "76834" for f in feats)  # Tuluá
 
