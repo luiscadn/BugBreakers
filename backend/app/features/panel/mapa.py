@@ -4,13 +4,16 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+import datetime as dt
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ...db import get_db
-from ...models import CasoSemana, Municipio, PrediccionRiesgo
-from .comun import VERSIONES_SIMULADAS, fecha_local, nivel_riesgo
+from ...models import (CasoSemana, EvaluacionLugar, Municipio, PaqueteMunicipio, PrediccionRiesgo,
+                      ReporteComunitario, TestSintomas)
+from .comun import VERSIONES_SIMULADAS, fecha_local, nivel_riesgo, ocultar
 
 router = APIRouter(prefix="/v1/mapa", tags=["mapa"])
 
@@ -125,3 +128,72 @@ def riesgo(
             **resumen(preds),
             "casos_hasta": casos_hasta,
             "valores": valores}
+
+
+def casos_ultimo_anio(db: Session) -> tuple[dict[str, int], int | None]:
+    """Casos por municipio en el último año con datos (2024 hoy)."""
+    anio = db.scalar(select(func.max(CasoSemana.anio)))
+    if anio is None:
+        return {}, None
+    filas = db.execute(select(CasoSemana.cod_divipola, func.sum(CasoSemana.casos))
+                       .where(CasoSemana.anio == anio).group_by(CasoSemana.cod_divipola))
+    return {cod: int(c) for cod, c in filas}, anio
+
+
+def senales_7d(db: Session) -> dict[str, int]:
+    """Evaluaciones, cuestionarios y reportes de la app en los últimos 7 días, por municipio."""
+    desde = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=7)
+    total: dict[str, int] = {}
+    for tabla in (EvaluacionLugar, TestSintomas, ReporteComunitario):
+        for cod, n in db.execute(select(tabla.cod_divipola, func.count()).where(tabla.creado_en >= desde)
+                                 .group_by(tabla.cod_divipola)):
+            total[cod] = total.get(cod, 0) + n
+    return total
+
+
+def _redondo(valor, nd: int = 1):
+    return round(float(valor), nd) if valor is not None else None
+
+
+@router.get("/nacional")
+def nacional(
+    response: Response,
+    anio: int | None = Query(None, ge=2007, le=2100),
+    semana: int | None = Query(None, ge=1, le=53),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Todo lo que pinta el mapa nacional, en una respuesta: un registro por municipio (docs/mapa_nacional.md).
+
+    El panel lo une por `cod` con municipios.geojson y suma por `cod_dpto` para los departamentos.
+    """
+    response.headers["Cache-Control"] = "public, max-age=600"
+    vigente = semana_vigente(db, anio, semana)
+    preds = predicciones_de(db, *vigente) if vigente else {}
+    recientes, casos_hasta = casos_recientes(db)
+    del_anio, anio_casos = casos_ultimo_anio(db)
+    senales = senales_7d(db)
+    # Solo dos valores de cada paquete (no el JSON entero, que pesa unos 30 kB por municipio).
+    paquete = {cod: (irca, brotes) for cod, irca, brotes in db.execute(select(
+        PaqueteMunicipio.cod_divipola,
+        PaqueteMunicipio.json[("modelo_a", "irca_prev")].as_float(),
+        PaqueteMunicipio.json[("variables_fijas", "anios_con_brote_5")].as_float()))}
+
+    municipios = []
+    for m in db.scalars(select(Municipio).order_by(Municipio.cod_divipola)):
+        cod = m.cod_divipola
+        p = preds.get(cod)
+        casos, incidencia = recientes.get(cod, (0 if casos_hasta else None, None))
+        irca, brotes = paquete.get(cod, (None, None))
+        municipios.append({
+            "cod": cod, "cod_dpto": cod[:2], "nombre": m.nombre, "departamento": m.departamento,
+            "lat": _redondo(m.lat, 5), "lon": _redondo(m.lon, 5),
+            "nivel": p.nivel if p else "sin_datos",
+            "probabilidad": _redondo(p.probabilidad, 4) if p else None,
+            "casos_4s": casos, "incidencia_4s": _redondo(incidencia),
+            "casos_anio": del_anio.get(cod, 0) if anio_casos else None,
+            "poblacion": m.poblacion, "pct_urbano": _redondo(m.pct_urbano, 3), "altitud_m": _redondo(m.altitud_m, 0),
+            "irca": _redondo(irca), "anios_con_brote_5": int(brotes) if brotes is not None else None,
+            "senales_7d": ocultar(senales.get(cod, 0)),
+        })
+    return {"anio": vigente[0] if vigente else None, "semana": vigente[1] if vigente else None,
+            **resumen(preds), "casos_hasta": casos_hasta, "anio_casos": anio_casos, "municipios": municipios}
