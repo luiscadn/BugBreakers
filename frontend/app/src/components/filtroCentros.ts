@@ -51,11 +51,18 @@ const NO_DENGUE = re([
 /** Atención general: lo salva aunque tenga alguna palabra de NO_DENGUE (p. ej. "Policlínico y Laboratorio"). */
 const GENERAL = /hospital|centro de salud|puesto de salud|policlin|urgencia|unidad (medica|basica|intermedia)|red de salud|\bese\b|e\.s\.e/
 
+/**
+ * Señal mínima de que el lugar atiende personas enfermas. Un nombre sin ninguna ("Provida # 7", "Galileo",
+ * "Inversiones …") no se muestra si no tiene urgencias: no se sabe si es consultorio, farmacia u oficina.
+ */
+const ATENCION = /clinica|centro medico|\bips\b|i\.p\.s|unidad|\buba\b|medic|salud|pediatr|infantil|sanitas|comfandi|coomeva|cruz roja/
+
 export function esCentroParaDengue(c: CentroFiltrable): boolean {
   if (c.tiene_urgencias) return true
   const n = normalizar(c.nombre)
   if (NUNCA.test(n)) return false
   if (GENERAL.test(n) && !/hospihogar/.test(n)) return true
+  if (!ATENCION.test(n)) return false
   return !NO_DENGUE.test(n)
 }
 
