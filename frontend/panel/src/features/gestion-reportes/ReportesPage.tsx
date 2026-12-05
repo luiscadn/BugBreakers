@@ -1,9 +1,13 @@
-// Gestión de reportes (P3): lista y cambio de estado con motivo.
+// Gestión de reportes (P3): mapa por celdas de ~1 km, lista y cambio de estado con motivo.
 // Datos: GET /v1/panel/reportes y PATCH /v1/panel/reportes/{id} (contrato 3.5 y 3.6).
-import { useState, type FormEvent } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../shared/api'
 import { titulo } from '../../shared/municipios'
+import { celdas as agrupar } from './celdas'
+
+// El mapa se descarga aparte (MapLibre + deck.gl), como en el mapa nacional.
+const MapaReportes = lazy(() => import('./MapaReportes'))
 
 type Estado = 'recibido' | 'verificado' | 'atendido' | 'descartado'
 type Tipo = 'casos_en_zona' | 'criadero' | 'fumigacion_pendiente'
@@ -32,6 +36,8 @@ const SIGUIENTES: Record<Estado, { a: Estado; texto: string }[]> = {
   descartado: [],
 }
 const TAMANO = 25
+// El mapa pide hasta 200 reportes con los mismos filtros (el máximo que acepta la API).
+const TAMANO_MAPA = 200
 const fecha = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' })
 
 export default function ReportesPage() {
@@ -49,6 +55,18 @@ export default function ReportesPage() {
     queryKey: ['reportes', estado, tipo, pagina],
     queryFn: () => api<Respuesta>(`/v1/panel/reportes?${parametros}`),
   })
+  const [celda, setCelda] = useState<string | null>(null)
+  const paramMapa = new URLSearchParams({ pagina: '1', tamano: String(TAMANO_MAPA) })
+  if (estado) paramMapa.set('estado', estado)
+  if (tipo) paramMapa.set('tipo', tipo)
+  const enMapa = useQuery({
+    queryKey: ['reportes', 'mapa', estado, tipo],
+    queryFn: () => api<Respuesta>(`/v1/panel/reportes?${paramMapa}`),
+  })
+  const zonas = useMemo(() => agrupar(enMapa.data?.reportes ?? []), [enMapa.data])
+  const elegirCelda = useCallback((id: string | null) => { setCelda(id); setCambio(null) }, [])
+  // Con una zona elegida, la tabla muestra los reportes de esa celda (sin paginar); si no, la página actual.
+  const filas = celda ? (enMapa.data?.reportes ?? []).filter((r) => r.celda_geo === celda) : (lista.data?.reportes ?? [])
 
   const guardar = useMutation({
     mutationFn: () =>
@@ -67,6 +85,7 @@ export default function ReportesPage() {
     cambiar()
     setPagina(1)
     setCambio(null)
+    setCelda(null)
   }
   const enviar = (e: FormEvent) => {
     e.preventDefault()
@@ -98,20 +117,38 @@ export default function ReportesPage() {
         </label>
       </div>
 
+      <Suspense fallback={<p className="pista">Cargando mapa…</p>}>
+        <MapaReportes celdas={zonas} elegida={celda} alElegir={elegirCelda} />
+      </Suspense>
+      {enMapa.data && (
+        <p className="pista">
+          {zonas.length} zonas en el mapa
+          {enMapa.data.total > TAMANO_MAPA && ` · se muestran los ${TAMANO_MAPA} reportes más recientes de ${enMapa.data.total}`}
+          {enMapa.data.reportes.some((r) => !r.celda_geo) && ' · los reportes sin zona solo están en la lista'}
+        </p>
+      )}
+
       {lista.isPending && <p>Cargando…</p>}
       {lista.error && <p role="alert" className="error">{lista.error.message}</p>}
-      {lista.data && lista.data.reportes.length === 0 && <p>No hay reportes con ese filtro.</p>}
+      {lista.data && filas.length === 0 && <p>No hay reportes con ese filtro.</p>}
 
-      {lista.data && lista.data.reportes.length > 0 && (
+      {lista.data && filas.length > 0 && (
         <>
-          <p className="pista">{lista.data.total} reportes · página {pagina} de {paginas}</p>
+          {celda ? (
+            <p className="pista zona-elegida">
+              {filas.length} {filas.length === 1 ? 'reporte' : 'reportes'} en la zona {celda}
+              <button type="button" onClick={() => setCelda(null)}>Ver todos</button>
+            </p>
+          ) : (
+            <p className="pista">{lista.data.total} reportes · página {pagina} de {paginas}</p>
+          )}
           <div className="tabla-ancha">
             <table>
               <thead>
                 <tr><th>Recibido</th><th>Tipo</th><th>Municipio y zona</th><th>Descripción</th><th>Estado</th><th>Acción</th></tr>
               </thead>
               <tbody>
-                {lista.data.reportes.map((r) => (
+                {filas.map((r) => (
                   <tr key={r.id}>
                     <td>{fecha.format(new Date(r.creado_en))}</td>
                     <td>{TIPOS[r.tipo] ?? r.tipo} {r.simulado && <span className="simulado">Simulado</span>}</td>
@@ -134,10 +171,10 @@ export default function ReportesPage() {
               </tbody>
             </table>
           </div>
-          <div className="paginas">
+          {!celda && <div className="paginas">
             <button type="button" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>← Anterior</button>
             <button type="button" disabled={pagina >= paginas} onClick={() => setPagina(pagina + 1)}>Siguiente →</button>
-          </div>
+          </div>}
         </>
       )}
 
