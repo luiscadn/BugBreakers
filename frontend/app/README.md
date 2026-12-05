@@ -303,7 +303,7 @@ Las pantallas importan solo desde `src/logic` (`index.ts`). Firmas en `docs/cont
 
 **Lugar** (`lugar.ts`): respuestas + paquete del municipio → variables del Modelo A (lluvia nada/poca/normal/mucha → percentil 10/35/60/90; calor → 25/50/75; urbano/rural → 0,9/0,3 si el paquete no trae `pct_urbano`) → probabilidad → nivel con los umbrales del JSON → 3 o más factores de entorno sube un nivel; "sé de casos cerca" sube un nivel (tope: alto) → hasta 3 factores → 5 a 8 precauciones.
 
-**Precauciones** (`precauciones.ts` + `data/precauciones.json`): ver contrato 5.
+**Precauciones** (`precauciones.ts` + `data/precauciones.json`): ver contrato 5. **Primero van las que salen de las respuestas** (llantas, tanque, basura…) por prioridad, y después las generales (repelente, toldillo…) hasta completar 5 a 8. Así lo que la persona marcó nunca queda por fuera, aunque el riesgo sea alto.
 
 **Registros** (`registros.ts`): convierte el resultado de la lógica en el registro que se guarda y se sincroniza. Es el único lugar que decide qué sale del teléfono (solo `rango_edad`, nunca edad exacta, sexo ni embarazo). Ver contrato 6.
 
@@ -387,6 +387,10 @@ Para personas mayores y con baja alfabetización, que son buena parte de la pobl
 - **Volver:** botón "Volver" en todas las pantallas menos el inicio y los cuestionarios, que tienen su propio "Atrás".
 - **El cuestionario no se reinicia:** Mi zona y Síntomas guardan el avance (respuestas y pregunta actual) en `localStorage` (`arca:avance:lugar` y `arca:avance:sintomas`, prop `guardarComo` de `Flujo`). Al cambiar de pestaña y volver, siguen donde iban. El avance se borra al terminar, al salir desde la primera pregunta, con "Empezar de nuevo" o a las 2 horas. Solo se guarda si ya se respondió algo.
 - Pruebas: `src/tests/app/voz.test.ts` (elección de voz natural y sin internet, armado de la lectura, que "No estoy seguro" nunca dé menos riesgo que "Ninguno" y que cada síntoma del catálogo tenga pictograma).
+
+### Centros solo para dengue (Isabella, 5-dic)
+
+El REPS trae todo prestador habilitado (odontología, ortodoncia, ópticas, estética, terapias, laboratorios, atención en casa…) y OpenStreetMap repite algunos puestos de salud. `components/filtroCentros.ts` deja solo donde se puede consultar, hacer la prueba o ir a urgencias, y quita duplicados (se queda con el registro que tiene ubicación y teléfono). Nunca quita un centro con urgencias. Se aplica en la app, así que funciona aunque el paquete guardado en el teléfono sea anterior. Dos niveles: especialidades que nunca sirven (psiquiatría, oncología, ocular, odontología, estética) y una lista amplia revisada contra **todas las sedes IPS del REPS** de Tuluá, Cali y Bucaramanga (diagnóstico, laboratorios, salud laboral, audiología, dermatología, hogares…). Se conservan hospitales, centros y puestos de salud, ESE, clínicas pediátricas y materno infantiles. Pruebas en `src/tests/app/filtroCentros.test.ts`. Con los datos reales: Tuluá 49 → 40, Cali 80 → 72, Bucaramanga 53 → 50.
 
 ### Sin "X de cada 10" (Isabella, 5-dic)
 

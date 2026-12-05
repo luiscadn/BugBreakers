@@ -53,10 +53,28 @@ describe('seleccionarPrecauciones', () => {
     expect(seleccionarPrecauciones('bajo', r).map((x) => x.id)).toContain('llantas');
   });
 
-  it('ordenadas por prioridad', () => {
+  it('primero las de tus respuestas (por prioridad) y después las generales (por prioridad)', () => {
     const r = lugarBase(); r.agua_almacenada = 'si'; r.llantas = 'si';
-    const p = seleccionarPrecauciones('alto', r).map((x) => x.prioridad);
-    expect(p).toEqual([...p].sort((a, b) => a - b));
+    const p = seleccionarPrecauciones('alto', r);
+    const personal = new Set(['tapar_recipientes_agua', 'vaciar_recipientes_agua', 'llantas']);
+    const corte = p.findIndex((x) => !personal.has(x.id));
+    expect(p.slice(0, corte).map((x) => x.id).sort()).toEqual([...personal].sort());
+    const prioP = p.slice(0, corte).map((x) => x.prioridad);
+    const prioG = p.slice(corte).map((x) => x.prioridad);
+    expect(prioP).toEqual([...prioP].sort((a, b) => a - b));
+    expect(prioG).toEqual([...prioG].sort((a, b) => a - b));
+  });
+
+  it('con solo llantas en riesgo alto, la de llantas va primero (antes que el repelente)', () => {
+    const r = lugarBase(); r.llantas = 'si';
+    expect(seleccionarPrecauciones('alto', r)[0].id).toBe('llantas');
+  });
+
+  it('si marcas las 6 cosas, ninguna de tus acciones queda por fuera', () => {
+    const r = { ...lugarBase(), agua_almacenada: 'si', cortes_agua: 'si', llantas: 'si', basura: 'si', recipientes: 'si', vegetacion: 'si' } as const;
+    const ids = seleccionarPrecauciones('alto', r).map((x) => x.id);
+    for (const id of ['tanque_lavar_tapar', 'tapar_recipientes_agua', 'llantas', 'recipientes_voltear', 'basura', 'vegetacion']) expect(ids).toContain(id);
+    expect(ids).not.toContain('vaciar_recipientes_agua'); // con cortes de agua no se dice "vacía"
   });
 
   it('es determinista', () => {

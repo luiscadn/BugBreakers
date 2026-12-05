@@ -1,5 +1,5 @@
 /**
- * Asistente del panel: Zancu para entidades. Responde sin internet extra y sin generar texto.
+ * Asistente del panel: Repe (el repelente), para entidades. Zancu (el mosquito) queda en la app. Responde sin internet extra y sin generar texto.
  *
  * Orden (el mismo principio de seguridad que en la app):
  * 1) Zancu (frontend/app/src/chat): si detecta un signo de alarma o un pedido de diagnóstico, manda su respuesta.
@@ -142,7 +142,7 @@ const ACCIONES = panel([
 ], [{ a: '/reportes', texto: 'Ver reportes de la comunidad' }], ['¿Dónde intervengo primero?', '¿Cuántos reportes faltan por revisar?'])
 
 const AYUDA = panel([
-  'Hola, soy Zancu, el asistente del panel. Te respondo con los datos del mapa: prioridad de municipios, la ficha de un municipio («¿Cómo está Tuluá?»), reportes, qué tan confiable es el modelo y cómo leer el mapa.',
+  'Hola, soy Repe, el asistente del panel. Te respondo con los datos del mapa: prioridad de municipios, la ficha de un municipio («¿Cómo está Tuluá?»), reportes, qué tan confiable es el modelo y cómo leer el mapa.',
   'También sé de dengue: síntomas, criaderos y transmisión, con las mismas respuestas que doy a la ciudadanía en la app. Nunca hago diagnósticos.',
 ])
 
@@ -150,7 +150,7 @@ export function responderPanel(pregunta: string, datos: DatosPanel): Mensaje {
   const t = normalizar(pregunta)
   const zancu = responder(pregunta)
   const deZancu = (encabezado: boolean): Mensaje => ({
-    textos: encabezado ? ['Esto es lo que Zancu le explica a la ciudadanía en la app:', ...zancu.textos] : zancu.textos,
+    textos: encabezado ? ['Esto es lo que Zancu, el asistente de la app, le explica a la ciudadanía:', ...zancu.textos] : zancu.textos,
     // Las acciones «ir a…» son pantallas de la app; en el panel solo queda llamar al 123.
     enlaces: zancu.acciones.filter((x) => x.tipo === 'llamar').map((x) => ({ a: x.a, texto: x.texto })),
     sugerencias: SUGERENCIAS,

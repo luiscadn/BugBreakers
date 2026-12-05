@@ -41,11 +41,11 @@ function aPublica({ id, texto, nivel_minimo, prioridad, fuente }: PrecaucionCata
 }
 
 /**
- * 1. Filtra por nivel_minimo ≤ nivel.
- * 2. Quita las que no cumplen todas sus condiciones o cumplen alguna contraindicación.
- * 3. Ordena por prioridad (empate: orden del archivo).
- * 4. Toma hasta max_acciones; si quedan menos de min_acciones, completa con las generales
- *    (sin condiciones) de cualquier nivel que no estén ya y no estén contraindicadas.
+ * Las acciones salen de las respuestas de la persona; las generales solo completan la lista.
+ * 1. Personalizadas: las que tienen condiciones y se cumplen con las respuestas (y nivel_minimo ≤ nivel),
+ *    sin contraindicaciones, por prioridad. Van SIEMPRE primero: lo que marcaste nunca queda por fuera.
+ * 2. Generales del nivel (sin condiciones, nivel_minimo ≤ nivel), por prioridad, hasta max_acciones.
+ * 3. Si quedan menos de min_acciones, completa con generales de cualquier nivel no contraindicadas.
  */
 export function seleccionarPrecauciones(
   nivel: NivelRiesgo,
@@ -57,13 +57,21 @@ export function seleccionarPrecauciones(
   const permitida = ({ p }: { p: PrecaucionCatalogo }) => !p.contraindicaciones.some((c) => cumple(c, ctx));
   const porPrioridad = (a: { p: PrecaucionCatalogo; i: number }, b: { p: PrecaucionCatalogo; i: number }) =>
     a.p.prioridad - b.p.prioridad || a.i - b.i;
+  const delNivel = ({ p }: { p: PrecaucionCatalogo }) => ORDEN_NIVEL[p.nivel_minimo] <= ORDEN_NIVEL[nivel];
 
-  const elegidas = todas
-    .filter(({ p }) => ORDEN_NIVEL[p.nivel_minimo] <= ORDEN_NIVEL[nivel])
+  const personalizadas = todas
+    .filter(({ p }) => p.condiciones.length > 0)
+    .filter(delNivel)
     .filter(({ p }) => p.condiciones.every((c) => cumple(c, ctx)))
     .filter(permitida)
-    .sort(porPrioridad)
-    .slice(0, catalogo.max_acciones);
+    .sort(porPrioridad);
+  const generales = todas
+    .filter(({ p }) => p.condiciones.length === 0)
+    .filter(delNivel)
+    .filter(permitida)
+    .sort(porPrioridad);
+
+  const elegidas = [...personalizadas, ...generales].slice(0, catalogo.max_acciones);
 
   if (elegidas.length < catalogo.min_acciones) {
     const ya = new Set(elegidas.map(({ p }) => p.id));

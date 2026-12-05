@@ -1,8 +1,8 @@
-// Panel lateral del asistente (Zancu para entidades). Se carga al abrirlo: trae el modelo de intención (~600 kB).
+// Panel lateral del asistente del panel (Repe, el repelente). Se carga al abrirlo: trae el modelo de intención (~600 kB).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import Mosquito from '@app/components/Mosquito'
+import Repelente from '../../shared/ui/Repelente'
 import { api } from '../../shared/api'
 import { useSesion } from '../../shared/sesion'
 import { useNacional } from '../ranking-mapa/datosMapa'
@@ -50,10 +50,10 @@ export default function ChatAsistente({ onCerrar }: { onCerrar: () => void }) {
   const sugerencias = ultimo?.de === 'zancu' ? ultimo.m.sugerencias : SUGERENCIAS
 
   return (
-        <aside className="asis-panel" role="dialog" aria-label="Asistente Zancu">
+        <aside className="asis-panel" role="dialog" aria-label="Asistente Repe">
           <header>
-            <Mosquito tamano={40} estado="habla" />
-            <div><b>Zancu</b><small>Asistente del panel · no diagnostica</small></div>
+            <Repelente tamano={40} estado="habla" />
+            <div><b>Repe</b><small>Asistente del panel · no diagnostica</small></div>
             <button type="button" onClick={() => onCerrar()} aria-label="Cerrar el asistente">✕</button>
           </header>
           <div className="asis-chat" aria-live="polite">
@@ -72,7 +72,7 @@ export default function ChatAsistente({ onCerrar }: { onCerrar: () => void }) {
                         : <Link key={e.a} to={e.a} onClick={() => onCerrar()}>{e.texto}</Link>)}
                     </p>
                   )}
-                  {t.m.fuente === 'zancu' && <small>Base de conocimiento de Zancu (OPS y MinSalud), la misma de la app.</small>}
+                  {t.m.fuente === 'zancu' && <small>Base de conocimiento de Zancu, el asistente de la app (OPS y MinSalud).</small>}
                 </div>
               ))}
             <div ref={fin} />
@@ -82,7 +82,7 @@ export default function ChatAsistente({ onCerrar }: { onCerrar: () => void }) {
           </div>
           <form onSubmit={(e) => { e.preventDefault(); preguntar(texto) }}>
             <input ref={campo} value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={300}
-              placeholder="Escribe tu pregunta…" aria-label="Pregunta para Zancu" />
+              placeholder="Escribe tu pregunta…" aria-label="Pregunta para Repe" />
             <button type="submit" disabled={!texto.trim()}>Enviar</button>
           </form>
         </aside>

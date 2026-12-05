@@ -9,6 +9,7 @@ import { Icono } from '../../components/Iconos'
 import RequiereMunicipio from '../../components/RequiereMunicipio'
 import { useEnLinea } from '../../components/useEnLinea'
 import Ondas from '../../components/Ondas'
+import { filtrarCentros } from '../../components/filtroCentros'
 import { useApp } from '../../state/AppState'
 
 const MapaCentros = lazy(() => import('./MapaCentros'))
@@ -30,13 +31,16 @@ export default function Centros() {
     return Number.isFinite(la) && Number.isFinite(lo) ? [la, lo] : null
   }, [celda])
 
+  // Solo centros útiles para el dengue y sin duplicados (el REPS trae odontología, ópticas, estética…).
+  const utiles = useMemo(() => filtrarCentros(paquete?.centros ?? []), [paquete])
+
   const lista = useMemo<ConDistancia[]>(() => {
-    const base = (paquete?.centros ?? []).map((c) => ({
+    const base = utiles.map((c) => ({
       ...c, km: yo && c.lat !== null && c.lon !== null ? haversineKm({ lat: yo[0], lon: yo[1] }, { lat: c.lat, lon: c.lon }) : null,
     }))
     const filtrada = soloUrgencias ? base.filter((c) => c.tiene_urgencias) : base
     return filtrada.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity) || a.nombre.localeCompare(b.nombre))
-  }, [paquete, yo, soloUrgencias])
+  }, [utiles, yo, soloUrgencias])
 
   // La lista ya va ordenada por distancia: el primero con distancia conocida es el más cercano.
   const cercanoId = lista[0]?.km != null ? lista[0].id : null
@@ -46,7 +50,7 @@ export default function Centros() {
   const cercano = lista.find((c) => c.id === cercanoId) ?? null
   const telCercano = cercano ? enlaceLlamar(cercano.telefono) : null
   const resto = cercano ? lista.filter((c) => c.id !== cercano.id) : lista
-  const conUrgencias = (paquete?.centros ?? []).filter((c) => c.tiene_urgencias).length
+  const conUrgencias = utiles.filter((c) => c.tiene_urgencias).length
 
   return (
     <RequiereMunicipio>
@@ -56,7 +60,7 @@ export default function Centros() {
           <div className="relative">
             <p className="text-aux font-bold text-brote">Red de salud de {nombreMunicipio}</p>
             <h1 className="mt-1 text-display">Centros de salud</h1>
-            <p className="mt-2 text-marfil/80">{(paquete?.centros ?? []).length} centros, {conUrgencias} con urgencias. La lista funciona sin internet.</p>
+            <p className="mt-2 text-marfil/80">{utiles.length} centros para consultar por dengue, {conUrgencias} con urgencias. La lista funciona sin internet.</p>
 
             {cercano && (
               <div className="mt-5 rounded-[20px] bg-marfil p-4 text-petroleo">
