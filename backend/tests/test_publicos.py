@@ -33,3 +33,29 @@ def test_resumen_clima_nasa_sin_dias_pendientes():
 
 def test_manifiesto_sin_modelos(client):
     assert client.get("/v1/modelos/manifiesto").json()["sintomas"]["version"] == "falso"
+
+
+def test_paquete_sin_prediccion_usa_la_ultima_de_la_base(client):
+    """Tras recargar paquetes, `prediccion_vigente` llega en null: la API la completa con la última predicción real."""
+    import datetime as dt
+    from app.db import SessionLocal
+    from app.models import PaqueteMunicipio, PrediccionRiesgo
+    with SessionLocal() as db:
+        antes = db.get(PaqueteMunicipio, "76834").json
+        db.get(PaqueteMunicipio, "76834").json = {**antes, "prediccion_vigente": None}
+        db.query(PrediccionRiesgo).filter(PrediccionRiesgo.cod_divipola == "76834").delete()
+        db.commit()
+    assert client.get("/v1/municipios/76834/paquete").json()["prediccion_vigente"] is None
+    ahora = dt.datetime(2026, 12, 4, tzinfo=dt.timezone.utc)
+    with SessionLocal() as db:
+        db.add(PrediccionRiesgo(cod_divipola="76834", anio=2026, semana_epi=48, probabilidad=0.65, nivel="alto",
+                                factores=[], version_modelo="1.0.0", emitida_en=ahora))
+        db.add(PrediccionRiesgo(cod_divipola="76834", anio=2099, semana_epi=1, probabilidad=0.1, nivel="bajo",
+                                factores=[], version_modelo="4.1.0-backtest", emitida_en=ahora))   # el backtest no cuenta
+        db.commit()
+    p = client.get("/v1/municipios/76834/paquete").json()["prediccion_vigente"]
+    assert (p["nivel"], p["probabilidad"], p["semana_epi"], p["horizonte"]) == ("alto", 0.65, 48, "t+2 a t+4")
+    with SessionLocal() as db:
+        db.query(PrediccionRiesgo).filter(PrediccionRiesgo.cod_divipola == "76834").delete()
+        db.get(PaqueteMunicipio, "76834").json = antes
+        db.commit()

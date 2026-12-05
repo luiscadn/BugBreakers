@@ -1,4 +1,7 @@
-"""POST /v1/sync (contrato 4): lote de registros anónimos del teléfono, idempotente por UUID."""
+"""POST /v1/sync (contrato 4): lote de registros anónimos del teléfono, idempotente por UUID.
+
+POST /v1/reportes/estado (contrato 4.1): el teléfono pregunta en qué va cada reporte que envió.
+"""
 
 from __future__ import annotations
 
@@ -112,3 +115,25 @@ def sync(request: Request, lote: Lote, db: Session = Depends(get_db)) -> dict:
         _insertar_sin_duplicar(db, TABLA[tipo], filas)
     db.commit()
     return {"aceptados": aceptados, "rechazados": rechazados}
+
+
+UUID4 = r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+
+
+class ConsultaEstados(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ids: list[Annotated[str, Field(pattern=UUID4)]] = Field(max_length=MAX_LOTE)
+
+
+@router.post("/reportes/estado")
+@limiter.limit("30/minute")
+def estado_reportes(request: Request, consulta: ConsultaEstados, db: Session = Depends(get_db)) -> dict:
+    """Estado de los reportes cuyo id conoce el teléfono (recibido, verificado, atendido o descartado).
+
+    Sin sesión: el id es un UUID al azar que solo existe en el teléfono que hizo el reporte, así que conocerlo es la
+    llave. Solo devuelve el estado: ni la descripción, ni la zona, ni el motivo que escribió la entidad. Un id que no
+    existe simplemente no aparece en la respuesta.
+    """
+    filas = db.execute(select(ReporteComunitario.id, ReporteComunitario.estado)
+                       .where(ReporteComunitario.id.in_(consulta.ids))) if consulta.ids else []
+    return {"estados": {i: e for i, e in filas}}
