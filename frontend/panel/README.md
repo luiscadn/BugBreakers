@@ -62,7 +62,7 @@ Luego `npm run dev` y entrar con ese usuario. Todo lo de demostración sale rotu
 
 ## Mapa nacional
 
-Visor con el diseño del de DataBridge Hack (guía en `docs/mapa_nacional.md`): panel lateral oscuro y mapa a la derecha. MapLibre dibuja el mapa base (estilo oscuro de CARTO, sin clave; sin internet, fondo plano) y deck.gl las capas. Código en `src/features/ranking-mapa/`: `RankingMapaPage.tsx` (pantalla), `capasDeck.ts` (capas), `logica.ts` (cálculos con prueba) y `datosMapa.ts` (carga).
+Visor con el diseño del de DataBridge Hack (guía en `docs/mapa_nacional.md`): panel lateral y mapa a la derecha, con la paleta del logo en tema claro. MapLibre dibuja el mapa base (estilo claro «positron» de CARTO, sin clave; sin internet, fondo plano) y deck.gl las capas. Código en `src/features/ranking-mapa/`: `RankingMapaPage.tsx` (pantalla), `capasDeck.ts` (capas), `logica.ts` (cálculos con prueba) y `datosMapa.ts` (carga).
 
 - **Datos:** `GET /v1/mapa/nacional` (contrato 3.0), un registro por municipio. Si la API no responde, pinta los casos de 2024 de `public/demo/casos_2024.json` con un aviso.
 - **Ámbito:** todo el país o un departamento (selector, migas o clic). Indicadores, ranking, terciles y descarga se calculan sobre lo visible.
@@ -74,6 +74,29 @@ Visor con el diseño del de DataBridge Hack (guía en `docs/mapa_nacional.md`): 
 - **Descarga:** lista del ámbito en CSV con `;` y coma decimal, ordenada por el color elegido.
 - `npm run dev`: MapLibre está excluido del preempaquetado de Vite (`vite.config.ts`); si no, su worker no carga.
 - El mapa se descarga aparte (`React.lazy`, unos 570 kB comprimidos) para que el login no lo cargue.
+
+## Paleta y usabilidad del visor
+
+**Paleta** (la del logo y la del resto del panel):
+
+- Interfaz: verde azulado `#02484B` para acciones y títulos, menta `#CAE7E1` para lo activo o al pasar el cursor, crema `#FCF8F1` de fondo.
+- Riesgo: bajo `#A8D5BA`, moderado `#F4D35E`, alto `#D95335`, sin datos `#D5DBDE`. Verde-amarillo-rojo se usa **solo** para riesgo.
+- Casos, incidencia, años con brote y población por comuna: un solo tono, del menta al verde azulado, para que no se lean como riesgo.
+- Inundaciones en azul y hospitales en morado, que no chocan con los colores anteriores.
+
+**Usabilidad** (heurísticas de Nielsen aplicadas):
+
+| Heurística | Qué se hizo |
+| --- | --- |
+| Estado del sistema visible | Aviso «Cargando el mapa…» sobre el mapa mientras llegan los datos |
+| Lenguaje del usuario | Sin siglas en la ficha: «Calidad del agua», «Hospitales y clínicas», «Código DANE», «Señales de la app (7 días)» |
+| Control y libertad | La ficha se cierra con ✕; Esc deshace un paso (recorrido → comuna → municipio → país); botón «Restablecer vista» |
+| Consistencia | Mismos colores y botones que el resto del panel; tuteo en todos los textos |
+| Prevención y recuperación de errores | El aviso de «casi todo en alto» trae el botón «Ver riesgo comparado»; los errores dicen qué pasó y qué hacer |
+| Reconocer antes que recordar | «¿Cómo leer este mapa?» siempre a mano; pista cuando no hay municipio elegido; leyenda fija |
+| Accesibilidad | Foco visible con teclado; el nivel de riesgo va en una etiqueta con texto oscuro, no en texto de color |
+
+Falta revisarlo a ojo en el navegador (contraste real sobre el mapa base y tamaños en pantallas pequeñas).
 
 ## Detalles del mapa
 
