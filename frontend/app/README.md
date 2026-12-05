@@ -387,13 +387,17 @@ Según la OPS, el dengue se complica entre el día 3 y el 7, cuando baja la fieb
 - **Privacidad:** se guarda solo en el teléfono (`localStorage` `arca:seguimiento`), no se envía, y "Borrar mis datos" lo elimina. Termina solo después del día 14 o con "Ya me recuperé".
 - **Límite:** no hay notificaciones programadas; el recordatorio aparece al abrir la app. Las notificaciones push necesitarían un servidor y permiso del usuario.
 
+### Reporte escrito libremente (Isabella, 5-dic)
+
+En Reportar, además de los tres tipos, está **"Escribir lo que vi"**: la persona escribe con sus palabras (mínimo 10 caracteres) y Arca **propone el tipo** por palabras clave (`components/clasificarReporte.ts`), que se puede cambiar con un toque. La API solo acepta tres tipos (contrato 4), así que no cambia el contrato: el texto viaja completo en `descripcion` y el panel lo muestra en "Reportes" y en "Reportes recientes" del resumen. Pruebas en `src/tests/app/reporte.test.ts`.
+
 ### Ronda de 10 minutos (Isabella, 5-dic)
 
 Convierte el riesgo en acción medible. El Aedes pasa de huevo a adulto en unos 7 días: si cada semana se elimina el agua quieta, no alcanza a nacer.
 - **Se arma sola** con cada resultado de Mi zona (sin tarjeta extra; el subtítulo de "Qué hacer esta semana" enlaza a ella). Si ya había una ronda esa semana, conserva lo marcado (`actualizarRonda`). Crea una lista con las precauciones que son **tareas de la casa** (lavar y tapar el tanque, voltear recipientes, llantas, basura, plantas, floreros, reportar) en primera persona ("Lavé el tanque con cepillo y lo tapé"), más "Recorrí la casa buscando agua quieta". Los hábitos (repelente, toldillo, manga larga) siguen en el resultado, pero no van en la lista.
 - **Pantalla `/ronda`:** porcentaje en anillo, semanas seguidas (≥ 80 % cuenta), fecha de la próxima ronda, lista para marcar, celebración de Zancu al 100 % e historial por semana en barras.
-- **Dónde vive:** en **Mi zona** (es sobre tu casa), no en el inicio, para no saturarlo. La portada de Mi zona muestra "Tu ronda de esta semana" con su progreso, si ya existe.
-- **Cada semana:** a los 7 días la pestaña Mi zona muestra un punto rojo y la tarjeta dice "Toca tu ronda de esta semana"; la semana anterior pasa al historial. Zancu responde "¿cómo va mi ronda?".
+- **Dónde vive:** en una píldora de la **cabecera** ("Ronda 2/5" con mini anillo), donde antes estaba "Al día", para no sumar tarjetas a ninguna pantalla. Se toca y abre `/ronda`.
+- **Cada semana:** a los 7 días la píldora se resalta en verde ("Tu ronda") y la semana anterior pasa al historial. Zancu responde "¿cómo va mi ronda?".
 - **Lógica** pura en `src/logic/ronda.ts`, con pruebas en `src/tests/logic/ronda.test.ts`. Se guarda solo en el teléfono (`arca:ronda`); "Borrar mis datos" la elimina.
 
 ### Zancu: el mosquito que conversa (Isabella, 4-dic)

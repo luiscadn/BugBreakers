@@ -21,7 +21,7 @@ const VisorMapa = lazy(() => import('../ranking-mapa/RankingMapaPage'))
 type Ranking = { anio: number | null; semana: number | null; simulado: boolean }
 type Semana = { anio: number; semana: number; tests: number | null; reportes: Record<string, number | null> }
 type Estadisticas = { simulado: boolean; semanas: Semana[] }
-type Reporte = { id: string; tipo: string; municipio: string | null; estado: string; creado_en: string; simulado: boolean }
+type Reporte = { id: string; tipo: string; municipio: string | null; estado: string; creado_en: string; simulado: boolean; descripcion?: string | null }
 type Reportes = { total: number; simulado: boolean; reportes: Reporte[] }
 type Mapa = { simulado: boolean; valores: { cod: string; nivel_riesgo: NivelRiesgo }[] }
 
@@ -182,6 +182,7 @@ export default function ResumenPage() {
                     <span className={`actividad-icono tono-${estado.tono === 'aviso' ? 'aviso' : estado.tono === 'ok' ? 'ok' : 'neutro'}`}><Icono nombre={estado.icono} /></span>
                     <div>
                       <strong>{TIPOS[r.tipo] ?? r.tipo}</strong> {r.simulado && <Simulado />}
+                      {r.descripcion && <q className="actividad-cita">{r.descripcion}</q>}
                       <p>{r.municipio ? titulo(r.municipio) : 'Sin municipio'} · <Etiqueta tono={estado.tono}>{estado.texto}</Etiqueta></p>
                       <small>{haceCuanto(r.creado_en)}</small>
                     </div>
