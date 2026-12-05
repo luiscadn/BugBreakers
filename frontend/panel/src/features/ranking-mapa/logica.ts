@@ -271,8 +271,15 @@ export function textoIrca(irca: number | null): string {
  * Lista para descargar: CSV con `;` y coma decimal, que Excel en español abre sin asistente.
  * Las columnas llevan el prefijo de su bloque (`real_`, `modelo_`) para que nadie confunda una estimación con un dato.
  */
-export function csvMunicipios(municipios: Municipio[], modo: Modo): string {
-  const columnas: [string, (m: Municipio) => unknown][] = [
+/** Encabezado y filas de la lista del mapa, ordenadas por el color elegido. Las usan el CSV y el Excel. */
+export function filasMunicipios(municipios: Municipio[], modo: Modo): (string | number | null)[][] {
+  const columnas = columnasMunicipio()
+  const orden = [...municipios].sort((a, b) => (valorDe(b, modo) ?? -1) - (valorDe(a, modo) ?? -1))
+  return [columnas.map(([c]) => c), ...orden.map((m) => columnas.map(([, f]) => f(m) ?? null))]
+}
+
+function columnasMunicipio(): [string, (m: Municipio) => string | number | null][] {
+  return [
     ['cod', (m) => m.cod],
     ['nombre', (m) => m.nombre],
     ['departamento', (m) => m.departamento],
@@ -289,14 +296,13 @@ export function csvMunicipios(municipios: Municipio[], modo: Modo): string {
     ['irca', (m) => m.contexto.irca],
     ['senales_app_7d', (m) => m.comunidad.senales_7d],
   ]
+}
+
+export function csvMunicipios(municipios: Municipio[], modo: Modo): string {
   const celda = (v: unknown) => {
     if (v == null) return ''
     const t = typeof v === 'number' ? String(v).replace('.', ',') : String(v)
     return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t
   }
-  const orden = [...municipios].sort((a, b) => (valorDe(b, modo) ?? -1) - (valorDe(a, modo) ?? -1))
-  return (
-    '﻿' +
-    [columnas.map(([c]) => c).join(';'), ...orden.map((m) => columnas.map(([, f]) => celda(f(m))).join(';'))].join('\r\n')
-  )
+  return '\ufeff' + filasMunicipios(municipios, modo).map((f) => f.map(celda).join(';')).join('\r\n')
 }

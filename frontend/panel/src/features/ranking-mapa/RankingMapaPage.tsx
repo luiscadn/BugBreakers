@@ -31,6 +31,7 @@ import {
   RGB_NIVEL,
   VISTAS,
   csvMunicipios,
+  filasMunicipios,
   esPropio,
   fiabilidad,
   indicadores,
@@ -46,6 +47,7 @@ import {
 import { NIVELES, ORDEN_NIVELES } from './niveles'
 import Simulado from '../../shared/ui/Simulado'
 import { useSesion } from '../../shared/sesion'
+import { descargarXlsx } from '../../shared/xlsx'
 
 // En «Riesgo comparado» el color es la posición en tercios, no el nivel del modelo.
 const TERCIO: Record<string, string> = { alto: 'alto', medio: 'medio', bajo: 'bajo' }
@@ -380,14 +382,16 @@ export default function RankingMapaPage() {
     if (P.vistaCamara) mapa.current?.flyTo({ ...P.vistaCamara, duration: 1600 })
   }
 
+  const nombreArchivo = `dengue_${depto || propios ? nombreDepto.toLowerCase().replace(/\s+/g, '_') : 'colombia'}_${vista}_${modo}`
   const descargar = () => {
     const blob = new Blob([csvMunicipios(enAmbito, modo)], { type: 'text/csv;charset=utf-8' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `dengue_${depto || propios ? nombreDepto.toLowerCase().replace(/\s+/g, '_') : 'colombia'}_${vista}_${modo}.csv`
+    a.download = `${nombreArchivo}.csv`
     a.click()
     URL.revokeObjectURL(a.href)
   }
+  const descargarExcel = () => descargarXlsx(`${nombreArchivo}.xlsx`, filasMunicipios(enAmbito, modo), nombreDepto)
 
   const restablecer = () => {
     setPaso(-1)
@@ -654,10 +658,12 @@ export default function RankingMapaPage() {
             })}
           </ol>
         )}
-        <button type="button" className="boton-sec" onClick={descargar} disabled={!enAmbito.length}>
-          Descargar lista de {nombreDepto} (CSV)
-        </button>
-        <small className="pista">El CSV separa las columnas: «real_» son casos notificados y «modelo_» la estimación.</small>
+        <div className="descargas">
+          <span>Descargar lista de {nombreDepto}:</span>
+          <button type="button" className="boton-sec" onClick={descargar} disabled={!enAmbito.length}>CSV</button>
+          <button type="button" className="boton-sec" onClick={descargarExcel} disabled={!enAmbito.length}>Excel (.xlsx)</button>
+        </div>
+        <small className="pista">Las columnas «real_» son casos notificados y «modelo_» la estimación.</small>
 
         <p className="fuentes">
           «Datos reales» son casos notificados al SIVIGILA (INS) y OpenDengue, con meses de retraso. «Predicción» es una

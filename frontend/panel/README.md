@@ -74,7 +74,9 @@ Todas las pantallas menos el mapa usan estos componentes. **Deuda conocida:** el
 - **Root directory:** `frontend/panel` · **Build:** `npm ci && npm run build` · **Publish:** `dist`.
 - **Reescritura a `index.html`:** está en `render.yaml` y también en `public/_redirects`, para que las rutas del panel funcionen al recargar.
 - **API:** la variable de entorno `VITE_API_URL=https://alerta-dengue-api.onrender.com` va en el servicio de Render (ya está en `render.yaml`). Se lee al compilar: si se cambia, hay que volver a desplegar. En desarrollo sigue siendo `http://localhost:8000`, para no escribir en producción por accidente.
-- **Usuario de demostración:** `demo@alertadengue.co`, creado en producción con `python -m app.features.panel.demo --usuario …` (ver `backend/README.md`). Solo ve Cali, Tuluá y Bucaramanga, con datos rotulados como simulados.
+- **Usuarios de demostración:** `demo@alertadengue.co` (administrador, todo el país), `gobernacion.valle@…` y `gobernacion.santander@…` (todo su departamento) y `secretaria.cali@…` y `secretaria.tulua@…` (un municipio). Se crean con `python -m app.features.panel.demo --usuarios-prueba …` (ver `backend/README.md`). Los datos de demostración salen rotulados como simulados.
+- **Descargas:** la página Exportar baja Excel (`/v1/panel/exportar.xlsx`) o CSV. La lista del mapa y la tabla de reportes también se bajan en los dos formatos; el Excel se arma en el navegador con `write-excel-file` (`src/shared/xlsx.ts`), que se carga solo al pulsar el botón.
+- **Mapa de reportes:** un recuadro dice cuántas zonas y reportes hay y lista las cinco zonas con más reportes por verificar. Al elegir una (en la lista o en el mapa), el mapa se acerca, la lista de abajo se filtra y el recuadro muestra el detalle por estado y tipo.
 
 ## Marca
 

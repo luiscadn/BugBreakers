@@ -22,7 +22,15 @@ Solución para el Hackathon "Innovando contra el dengue" (Loka × IEEE WIE, Univ
 | Panel de entidades (Dengue en Claro) | https://alerta-dengue-panel.onrender.com |
 | API y su documentación (Swagger) | https://alerta-dengue-api.onrender.com/docs |
 
-**Usuario de demostración del panel:** `demo@alertadengue.co`, una entidad que ve Cali, Tuluá y Bucaramanga. La clave no se publica en el repositorio: el equipo la entrega al jurado en la presentación.
+**Usuarios de demostración del panel** (todos con la misma clave, que no se publica en el repositorio: el equipo la entrega al jurado en la presentación):
+
+| Usuario | Rol | Qué ve |
+| --- | --- | --- |
+| `demo@alertadengue.co` | Administrador | Todo el país |
+| `gobernacion.valle@alertadengue.co` | Gobernación | Los 42 municipios del Valle del Cauca |
+| `gobernacion.santander@alertadengue.co` | Gobernación | Los 87 municipios de Santander |
+| `secretaria.cali@alertadengue.co` | Secretaría municipal | Cali |
+| `secretaria.tulua@alertadengue.co` | Secretaría municipal | Tuluá |
 
 - El plan gratuito de Render duerme la API tras unos 15 minutos sin uso: la primera petición puede tardar cerca de un minuto.
 - En el panel hay reportes y cuestionarios **de demostración** para que no esté vacío. Van rotulados con la etiqueta «Simulado» en cada pantalla; lo que no lleva la etiqueta es dato real.
