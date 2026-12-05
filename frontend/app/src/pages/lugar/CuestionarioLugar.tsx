@@ -4,6 +4,7 @@ import { Aviso } from '../../components/Avisos'
 import { aRespuestasLugar } from '../../components/cuestionarios'
 import Flujo, { type Pregunta, type Valores } from '../../components/Flujo'
 import { aPaqueteLogica } from '../../components/paquete'
+import RiskRings from '../../components/RiskRings'
 import RequiereMunicipio from '../../components/RequiereMunicipio'
 import { evaluarLugar, mensajes, ModeloNoDisponible, paqueteMunicipio } from '../../services'
 import { useApp } from '../../state/AppState'
@@ -57,12 +58,18 @@ export default function CuestionarioLugar() {
 
   return (
     <RequiereMunicipio>
-      {estado?.tipo === 'calculando' && <p role="status" className="tarjeta text-center text-lg font-semibold">Calculando el riesgo de tu zona…</p>}
+      {estado?.tipo === 'calculando' && (
+        <div role="status" className="flex flex-col items-center gap-4 pt-16">
+          <RiskRings nivel="sin_datos" tamano="lg" />
+          <p className="font-display text-h2">Calculando el riesgo de tu zona…</p>
+        </div>
+      )}
       {estado?.tipo === 'error' && (
-        <div className="space-y-4">
+        <div className="space-y-4 pt-4">
+          <h1>No pudimos calcular el riesgo</h1>
           <Aviso tipo="error">{estado.texto}</Aviso>
           <button type="button" className="btn btn-primario" onClick={() => { setEstado(null); setIntento((n) => n + 1) }}>Volver a intentar</button>
-          <Link to="/" className="btn btn-suave">Volver al inicio</Link>
+          <Link to="/" className="btn btn-secundario">Volver al inicio</Link>
         </div>
       )}
       {estado === null && (

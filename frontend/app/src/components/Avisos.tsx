@@ -1,3 +1,5 @@
+import { Icono } from './Iconos'
+
 /** Mensajes obligatorios, copiados TAL CUAL de reglas_ops.json de Isabella (clave `mensajes`).
  *  Su prueba src/tests/logic/textos.test.ts exige que este archivo traiga el texto literal, y
  *  src/tests/app/avisos.test.ts comprueba que sigan idénticos a mensajes(). No cambiar la redacción sin avisarle. */
@@ -29,15 +31,22 @@ export const CLAVE_MENSAJE = {
 export function AvisosResultado({ incluir, extra = [] }: { incluir: ('noDiagnostico' | 'noIbuprofeno' | 'estimacion')[]; extra?: string[] }) {
   const textos = [...extra, ...incluir.map((k) => TEXTOS[k])].filter((t, i, l) => l.indexOf(t) === i)
   return (
-    <aside className="space-y-2 rounded-2xl border border-slate-300 bg-slate-100 p-4 text-sm text-slate-800" aria-label="Avisos importantes">
-      {textos.map((t) => <p key={t}>{t}</p>)}
+    <aside className="contenedor-info space-y-3" aria-label="Avisos importantes">
+      {textos.map((t) => <p key={t} className="flex gap-3"><Icono nombre="info" className="mt-0.5 h-5 w-5 shrink-0 text-turquesa" /><span>{t}</span></p>)}
     </aside>
   )
 }
 
+/** Mensaje en línea. `info` = contenedor agua; `alerta` = ámbar suave; `error` = urgencia suave. Siempre con icono y texto. */
 export function Aviso({ tipo = 'info', children }: { tipo?: 'info' | 'alerta' | 'error'; children: React.ReactNode }) {
-  const c = tipo === 'error' ? 'border-red-600 bg-red-50 text-red-950'
-    : tipo === 'alerta' ? 'border-amber-600 bg-amber-50 text-amber-950'
-    : 'border-turquesa bg-agua text-slate-900'
-  return <div role={tipo === 'info' ? 'note' : 'alert'} className={`rounded-xl border-l-4 p-3 text-sm ${c}`}>{children}</div>
+  const c = tipo === 'error' ? 'bg-urgencia-fondo border-urgencia'
+    : tipo === 'alerta' ? 'bg-riesgo-moderado-fondo border-riesgo-moderado'
+    : 'bg-agua border-turquesa'
+  const icono = tipo === 'info' ? 'info' : 'alerta'
+  return (
+    <div role={tipo === 'info' ? 'note' : 'alert'} className={`flex gap-3 rounded-contenedor border-l-[6px] p-4 text-petroleo ${c}`}>
+      <Icono nombre={icono} className={`mt-0.5 h-5 w-5 shrink-0 ${tipo === 'error' ? 'text-urgencia' : tipo === 'alerta' ? 'text-riesgo-moderado' : 'text-turquesa'}`} />
+      <div className="min-w-0">{children}</div>
+    </div>
+  )
 }

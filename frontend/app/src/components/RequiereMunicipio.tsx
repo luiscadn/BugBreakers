@@ -6,9 +6,9 @@ export default function RequiereMunicipio({ children }: { children: React.ReactN
   const { municipio } = useApp()
   if (municipio) return <>{children}</>
   return (
-    <div className="tarjeta space-y-3 text-center">
-      <h2 className="text-xl font-bold">Primero elige tu municipio</h2>
-      <p className="text-slate-700">Lo necesitamos para darte los datos de tu zona.</p>
+    <div className="space-y-4 pt-4">
+      <h1>Primero elige tu municipio</h1>
+      <p className="contenedor-info">Lo necesitamos para darte los datos de tu zona. Se guarda solo en tu teléfono.</p>
       <Link to="/" className="btn btn-primario">Elegir municipio</Link>
     </div>
   )
