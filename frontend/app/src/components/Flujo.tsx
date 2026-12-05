@@ -48,14 +48,14 @@ export default function Flujo({ preguntas, onTerminar, onCancelar, nombre }: Pro
       <div>
         <div className="flex items-center justify-between text-sm font-semibold text-slate-700">
           <button type="button" onClick={() => (i === 0 ? onCancelar() : setI(i - 1))}
-            className="min-h-tactil -ml-2 flex items-center gap-1 rounded-lg px-2 text-marca-700">
+            className="min-h-tactil -ml-2 flex items-center gap-1 rounded-lg px-2 text-turquesa">
             <Icono nombre="atras" className="h-5 w-5" /> {i === 0 ? 'Salir' : 'Atrás'}
           </button>
           <span>Pregunta {i + 1} de {visibles.length}</span>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar"
           aria-valuemin={1} aria-valuemax={visibles.length} aria-valuenow={i + 1} aria-label="Avance del cuestionario">
-          <div className="h-full rounded-full bg-marca-600 transition-all" style={{ width: `${((i + 1) / visibles.length) * 100}%` }} />
+          <div className="h-full rounded-full bg-turquesa transition-all" style={{ width: `${((i + 1) / visibles.length) * 100}%` }} />
         </div>
       </div>
 
@@ -71,7 +71,7 @@ export default function Flujo({ preguntas, onTerminar, onCancelar, nombre }: Pro
             return (
               <button key={o.valor} type="button" aria-pressed={activa}
                 onClick={() => responder(o.valor, q.corta?.(o.valor) ?? false)}
-                className={`${OPCION} ${activa ? 'border-marca-600 bg-marca-50 text-marca-800' : 'border-slate-300 bg-white hover:border-marca-600'}`}>
+                className={`${OPCION} ${activa ? 'border-turquesa bg-agua text-petroleo' : 'border-slate-300 bg-white hover:border-turquesa'}`}>
                 {activa && <span aria-hidden="true">✓ </span>}{o.etiqueta}
                 {o.detalle && <span className="block text-base font-normal text-slate-600">{o.detalle}</span>}
               </button>
@@ -123,7 +123,7 @@ function Edad({ inicial, onOk }: { inicial?: number; onOk: (v: number | null) =>
       <div className="grid grid-cols-2 gap-2" role="group" aria-label="Unidad de edad">
         {(['anios', 'meses'] as const).map((u) => (
           <button key={u} type="button" aria-pressed={unidad === u} onClick={() => setUnidad(u)}
-            className={`min-h-tactil rounded-xl border-2 py-2 font-semibold ${unidad === u ? 'border-marca-600 bg-marca-50 text-marca-800' : 'border-slate-300 bg-white'}`}>
+            className={`min-h-tactil rounded-xl border-2 py-2 font-semibold ${unidad === u ? 'border-turquesa bg-agua text-petroleo' : 'border-slate-300 bg-white'}`}>
             {u === 'anios' ? 'Años' : 'Meses (menores de 2 años)'}
           </button>
         ))}

@@ -43,7 +43,7 @@ export default function Centros() {
         {errorPaquete && <Aviso tipo="error">{errorPaquete}</Aviso>}
 
         <button type="button" aria-pressed={soloUrgencias} onClick={() => setSoloUrgencias((v) => !v)}
-          className={`min-h-tactil rounded-full border-2 px-4 py-2 font-semibold ${soloUrgencias ? 'border-marca-600 bg-marca-50 text-marca-800' : 'border-slate-300 bg-white'}`}>
+          className={`min-h-tactil rounded-full border-2 px-4 py-2 font-semibold ${soloUrgencias ? 'border-turquesa bg-agua text-petroleo' : 'border-slate-300 bg-white'}`}>
           {soloUrgencias ? '✓ ' : ''}Solo con urgencias
         </button>
 

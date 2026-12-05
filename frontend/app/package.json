@@ -13,6 +13,8 @@
     "modelos": "node scripts/copiar-modelos.mjs"
   },
   "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "^5.3.0",
+    "@fontsource/manrope": "^5.3.0",
     "dexie": "^4.4.7",
     "leaflet": "1.9.4",
     "onnxruntime-web": "1.20.1",

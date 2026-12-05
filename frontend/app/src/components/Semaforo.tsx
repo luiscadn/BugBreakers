@@ -1,32 +1,19 @@
-import type { NivelRiesgo as NivelLugar } from '../services'
+import type { NivelRiesgo } from '../services'
+import RiskRings from './RiskRings'
+import { infoNivel } from './riesgo'
 
-const ESTILO: Record<NivelLugar, { clase: string; etiqueta: string; forma: string }> = {
-  bajo: { clase: 'border-emerald-700 bg-emerald-50 text-emerald-950', etiqueta: 'Riesgo bajo', forma: '●' },
-  medio: { clase: 'border-amber-600 bg-amber-50 text-amber-950', etiqueta: 'Riesgo medio', forma: '▲' },
-  alto: { clase: 'border-red-700 bg-red-50 text-red-950', etiqueta: 'Riesgo alto', forma: '■' },
-}
+export const etiquetaNivel = (n: NivelRiesgo) => infoNivel(n).etiqueta
 
-export const etiquetaNivel = (n: NivelLugar) => ESTILO[n].etiqueta
-
-/** Semáforo: el color nunca va solo; siempre lleva forma y texto escrito. */
-export default function Semaforo({ nivel }: { nivel: NivelLugar }) {
-  const e = ESTILO[nivel]
-  const orden: NivelLugar[] = ['bajo', 'medio', 'alto']
+/** Nivel de riesgo: anillos + palabra + símbolo (el color nunca va solo). */
+export default function Semaforo({ nivel, animar = false }: { nivel: NivelRiesgo; animar?: boolean }) {
+  const e = infoNivel(nivel)
   return (
-    <div role="status" className={`rounded-2xl border-2 p-4 ${e.clase}`}>
-      <p className="flex items-center gap-3 text-2xl font-extrabold">
-        <span aria-hidden="true" className="text-3xl leading-none">{e.forma}</span>
+    <div role="status" aria-live="polite" className={`flex items-center gap-4 rounded-contenedor p-4 ${e.claseFondo} ${e.claseTexto}`}>
+      <RiskRings nivel={nivel} tamano="md" animar={animar} />
+      <p className="font-display text-h2">
+        <span aria-hidden="true" className="mr-2">{e.simbolo}</span>
         {e.etiqueta}
       </p>
-      <ol className="mt-3 grid grid-cols-3 gap-1.5 text-center text-xs font-semibold" aria-label="Escala de riesgo">
-        {orden.map((n) => (
-          <li key={n}
-            className={`rounded-md px-1 py-1.5 ${n === nivel ? 'bg-slate-900 text-white' : 'bg-white/70 text-slate-600'}`}
-            aria-current={n === nivel ? 'true' : undefined}>
-            {n === 'bajo' ? 'Bajo' : n === 'medio' ? 'Medio' : 'Alto'}
-          </li>
-        ))}
-      </ol>
     </div>
   )
 }

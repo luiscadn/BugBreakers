@@ -38,6 +38,6 @@ export function AvisosResultado({ incluir, extra = [] }: { incluir: ('noDiagnost
 export function Aviso({ tipo = 'info', children }: { tipo?: 'info' | 'alerta' | 'error'; children: React.ReactNode }) {
   const c = tipo === 'error' ? 'border-red-600 bg-red-50 text-red-950'
     : tipo === 'alerta' ? 'border-amber-600 bg-amber-50 text-amber-950'
-    : 'border-marca-600 bg-marca-50 text-slate-900'
+    : 'border-turquesa bg-agua text-slate-900'
   return <div role={tipo === 'info' ? 'note' : 'alert'} className={`rounded-xl border-l-4 p-3 text-sm ${c}`}>{children}</div>
 }

@@ -48,7 +48,7 @@ export default function ResultadoSintomasPantalla() {
       </div>
 
       {prueba && !urgente && (
-        <section className="tarjeta border-marca-600 bg-marca-50" aria-label="Recomendación de prueba">
+        <section className="tarjeta border-turquesa bg-agua" aria-label="Recomendación de prueba">
           <h2 className="text-lg font-bold">{M.recomienda_prueba}</h2>
           <p className="mt-1">En un centro de salud pueden hacerte la prueba y confirmar.</p>
         </section>

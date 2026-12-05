@@ -31,7 +31,7 @@ export default function Consentimiento({ etiquetaBoton, obligatorio = false, gua
     <div className="tarjeta space-y-3">
       <label className="flex cursor-pointer items-start gap-3">
         <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)}
-          className="mt-1 h-6 w-6 shrink-0 accent-marca-600" />
+          className="mt-1 h-6 w-6 shrink-0 accent-turquesa" />
         <span className="text-base">{TEXTOS.consentimiento}</span>
       </label>
       <button type="button" className="btn btn-primario" disabled={ocupado || (obligatorio && !ok)}

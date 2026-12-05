@@ -18,6 +18,10 @@ interface Estado {
   cargandoPaquete: boolean
   errorPaquete: string | null
   pendientes: number
+  /** true mientras hay un envío en curso (se deriva del evento "online" y del resultado del sync). */
+  enviando: boolean
+  /** true si el último intento de envío falló por la red. */
+  errorEnvio: boolean
   elegirMunicipio: (m: Municipio) => void
   usarMiUbicacion: () => Promise<void>
   olvidarMunicipio: () => void
@@ -33,6 +37,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [cargandoPaquete, setCargando] = useState(false)
   const [errorPaquete, setError] = useState<string | null>(null)
   const [pendientes, setPendientes] = useState(0)
+  const [enviando, setEnviando] = useState(false)
+  const [errorEnvio, setErrorEnvio] = useState(false)
 
   // Municipio recordado de la visita anterior.
   useEffect(() => {
@@ -70,7 +76,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   // Envío automático (al abrir y al volver el internet) y revisión de versiones de modelos.
   useEffect(() => {
-    const parar = iniciarAutoSync((r) => setPendientes(r.pendientes))
+    const alVolverInternet = () => setEnviando(true)
+    window.addEventListener('online', alVolverInternet)
+    const pararAuto = iniciarAutoSync((r) => {
+      setPendientes(r.pendientes)
+      setEnviando(false)
+      setErrorEnvio(Boolean(r.error_red))
+    })
+    const parar = () => { pararAuto(); window.removeEventListener('online', alVolverInternet) }
     verificarManifiestoModelos().catch(() => undefined)
     return parar
   }, [])
@@ -111,8 +124,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const valor = useMemo(
-    () => ({ municipio, celda, paquete, paqueteDesactualizado, cargandoPaquete, errorPaquete, pendientes, elegirMunicipio, usarMiUbicacion, olvidarMunicipio }),
-    [municipio, celda, paquete, paqueteDesactualizado, cargandoPaquete, errorPaquete, pendientes, elegirMunicipio, usarMiUbicacion, olvidarMunicipio],
+    () => ({ municipio, celda, paquete, paqueteDesactualizado, cargandoPaquete, errorPaquete, pendientes, enviando, errorEnvio, elegirMunicipio, usarMiUbicacion, olvidarMunicipio }),
+    [municipio, celda, paquete, paqueteDesactualizado, cargandoPaquete, errorPaquete, pendientes, enviando, errorEnvio, elegirMunicipio, usarMiUbicacion, olvidarMunicipio],
   )
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }
