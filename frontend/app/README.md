@@ -266,12 +266,15 @@ Para validar la app desplegada por HTTPS (Render Static Site, con `public/_redir
 5. **Recuperar conexión:** desactivar el modo avión y esperar el evento `online` (o pulsar **"Enviar ahora"**). Confirmar que el contador baja a **0 pendientes**.
 6. **Verificar sin duplicados:** revisar en el panel de entidades (o base de datos) que los 3 registros llegaron exactamente una vez.
 
-### 8. Qué falta en offline / PWA
+### 8. Estado de despliegue y cierre offline / PWA
 
-- Cerrar revisión del **Contrato 6** con Isabella en [`docs/contratos.md`](../../docs/contratos.md).
-- ~~Integrar `pwaConfig` y `index.html`~~, ~~ejecutar `npm run typecheck` y `npm test` (242 pruebas)~~ y ~~verificar precache WASM/ONNX en `dist/sw.js` (`npm run build`)~~: completado y verificado en `feature/app-offline-vite` (listo para merge a `develop`).
-- Desplegar `frontend/app/` en Render como Static Site (`VITE_API_URL` apuntando a la API desplegada y regla `/* /index.html 200` de `public/_redirects`).
-- Ejecutar la prueba real en modo avión y verificar carga sin red de `.onnx` y `.wasm` en dispositivo físico.
+- **Desplegado y verificado (4-dic):**
+  - App ciudadana (Static Site Render, auto-deploy por `RENDER_DEPLOY_HOOK_APP` en `.github/workflows/deploy-render.yml`): `https://alerta-dengue-app.onrender.com`
+  - API conectada (`VITE_API_URL`): `https://alerta-dengue-api.onrender.com`
+  - Reescritura SPA (`/* → /index.html`, HTTP `200` en rutas como `/sintomas`), `sw.js`, `manifest.webmanifest` y `apple-touch-icon.png` activos por HTTPS.
+  - **Contrato 6** implementado en [`src/services.ts`](src/services.ts) y [`docs/contratos.md`](../../docs/contratos.md).
+  - Prueba real en modo avión e instalación como PWA completada en iPhone (sin App Store, vía Safari → Agregar a pantalla de inicio).
+- **Pendiente final:** apoyar la prueba de punta a punta del equipo (y probar también en Android si se usa en la demo).
 
 ---
 
