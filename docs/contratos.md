@@ -6,7 +6,7 @@ Cada dueño llena su sección antes de las **17:00 del viernes 4-dic**. Cambiar 
 | --- | --- | --- | --- |
 | 1. Variables de cada modelo | Carol | José David, Isabella | Pendiente |
 | 2. Esquema del paquete del municipio | José David | Isabella, Luis, Juan José | Borrador |
-| 3. Endpoints y cuerpos JSON de la API | José David (públicos), María Juliana (panel y mapa) | Equipo móvil, María Juliana | Borrador (públicos) |
+| 3. Endpoints y cuerpos JSON de la API | José David (públicos), María Juliana (panel y mapa) | Equipo móvil, María Juliana | Borrador (públicos); panel y mapa implementados |
 | 4. Lote de `/v1/sync` | José David y Luis | José David, Luis | Acordado (alineado con `backend/app/features/sync/router.py`) |
 | 5. Reglas OPS y catálogo de precauciones | Isabella | José David, Juan José | Pendiente |
 | 6. Firmas de las funciones de la app | Isabella y Luis | Juan José | Borrador (Luis listo; falta Isabella) |
@@ -24,6 +24,10 @@ Por modelo: nombre, tipo, unidad, rango y orden exacto. Formato del JSON de meta
 - `umbrales.prioridad_hoy` del JSON separa "consulta hoy" de "consulta y vigila".
 - Paridad contra `casos_prueba_sintomas.json`: diferencia menor a 0,0001.
 - Vómito, dolor abdominal y sangrado no entran al modelo: son signos de alarma (contrato 5).
+
+#### Cambio en el Modelo B (4-dic, noche)
+
+El modelo elegido es una red neuronal (ver `modelo` en `modelo_sintomas.json`, versión 2.0.0): el ONNX tiene **una sola salida** `probabilidades` y la entrada se llama `X`. El resto del contrato no cambia: leer siempre el nombre de `entrada_onnx` y usar la columna 1 de la salida de probabilidades.
 
 ### Modelo A
 
@@ -46,9 +50,11 @@ Lo sirve `GET /v1/municipios/{cod}/paquete`. La app (Luis) lo guarda en IndexedD
   "lon": -76.5225,
   "variables_fijas": {
     "altitud_m": 1009,
+    "poblacion": 1785267,
     "pct_urbano": 0.98,
     "anios_con_brote_5": 3,
     "casos_hist_semana": {"1": 12.4, "2": 13.1, "...": 0, "53": 10.2},
+    "incid_hist_semana": {"1": 0.69, "2": 0.73, "...": 0, "53": 0.57},
     "temp_normal": {"1": 24.1, "2": 24.3, "...": 0, "53": 23.9}
   },
   "percentiles_clima": {
@@ -87,7 +93,7 @@ Reglas:
 - Las claves de `casos_hist_semana` y `temp_normal` son la semana epidemiológica (`"1"` a `"53"`). Las de `percentiles_clima.mes` son el mes (`"1"` a `"12"`).
 - La app elige el mes actual del teléfono para convertir "nada / poca / normal / mucha lluvia" en percentil 10 / 35 / 60 / 90, y "menos / igual / más calor" en 25 / 50 / 75.
 - `prediccion_vigente` puede ser `null` si aún no hay modelo. La app muestra entonces "sin predicción" y usa solo las reglas.
-- Unidades: lluvia en mm acumulados, temperatura en °C (NASA POWER, sesgada en montaña) y humedad en %. `casos_hist_semana` es el promedio de casos de esa semana en 2020–2024: **casos, no incidencia**, hasta tener la población del DANE. Por lo mismo, `pct_urbano` va en `null`.
+- Unidades: lluvia en mm acumulados, temperatura en °C (NASA POWER, sesgada en montaña) y humedad en %. `casos_hist_semana` es el promedio de casos de esa semana en 2020–2024 e `incid_hist_semana` lo mismo por 100.000 habitantes. `poblacion` es el Censo 2018 (grilla de 1 km del DANE) y `pct_urbano` la fracción de esa población en celdas de ciudad o intermedias. Ambos van en `null` para `27493` (Nuevo Belén de Bajirá, creado después del censo).
 - `centros`: hasta 20 IPS del municipio, primero las públicas (sin profesionales independientes, que son personas naturales). El `id` es el `codigohabilitacionsede` del REPS. Los del REPS llevan `lat`, `lon`, `telefono` y `tiene_urgencias` en `null`, porque el REPS no los trae. **En Cali, Tuluá y Bucaramanga van primero hasta 60 centros de OpenStreetMap con coordenadas** (`id` = `osm-n…` o `osm-w…`, `tipo` = `Hospital` o `Clínica`, `tiene_urgencias` = `true` si OSM lo marca). Están ordenados: urgencias, hospitales, clínicas y luego por distancia a la cabecera.
 
 ## 3. Endpoints de la API · José David y María Juliana
@@ -102,7 +108,7 @@ Swagger (`/docs`) es la fuente definitiva una vez desplegado. Base: `https://<ap
 | `GET /v1/municipios` | — | `[{"cod_divipola": "76001", "nombre": "CALI", "departamento": "VALLE DEL CAUCA", "lat": 3.43, "lon": -76.52}]` (1.122 elementos; también está como archivo estático `municipios_coords.json`, contrato 7) |
 | `GET /v1/municipios/{cod}/paquete` | `cod` de 5 dígitos | Paquete del contrato 2. `404` si el código no existe |
 | `GET /v1/modelos/manifiesto` | — | `{"riesgo": {"version": "1.0.0", "onnx": "/static/modelos/modelo_riesgo.onnx", "meta": "/static/modelos/modelo_riesgo.json"}, "sintomas": {...}, "reglas": {"version": "ops-2026.1", "url": "..."}}` |
-| `GET /v1/clima/{cod}/reciente` | `cod` | `{"cod_divipola": "76001", "hasta": "2026-12-03", "lluvia_2s": 41.2, "lluvia_4s": 95.0, "temp_2s": 24.6, "humedad_2s": 81.0, "percentiles": {"lluvia_2s": 64, "lluvia_4s": 70, "temp_2s": 58, "humedad_2s": 61}, "fuente": "open-meteo"}` (caché de 24 h) |
+| `GET /v1/clima/{cod}/reciente` | `cod` | `{"cod_divipola": "76001", "hasta": "2026-12-03", "lluvia_2s": 41.2, "lluvia_4s": 95.0, "temp_2s": 24.6, "humedad_2s": 81.0, "percentiles": {"lluvia_2s": 64, "lluvia_4s": 70, "temp_2s": 58, "humedad_2s": 61}, "fuente": "nasa-power"}` (caché de 24 h; `hasta` es el último día con dato, unos 3 días atrás) |
 | `POST /v1/riesgo/evaluar` | `{"cod_divipola": "76001", "respuestas": {...cuestionario del lugar...}, "usar_clima_real": true}` | `{"probabilidad": 0.41, "nivel": "medio", "frecuencia": "4 de cada 10", "factores": [...], "ajustes_reglas": ["entorno_3_factores"], "version_modelo": "1.0.0"}` |
 | `POST /v1/sintomas/evaluar` | `{"cod_divipola": "76001", "alarma": {"dolor_abdominal_intenso": "no", "vomito_persistente": "no", "sangrado": "no", "somnolencia": "no", "mareo_al_pararse": "no_se", "dificultad_respirar": "no"}, "variables": {"fiebre": 1, "cefalea": 1, "dolrretroo": null, "malgias": 1, "artralgia": 0, "erupcionr": 0, "diarrea": 0, "dias_enfermedad": 2, "edad": 34, "sexo_f": 1}, "embarazo": false}`. `null` = "no sé" | `{"nivel": "urgencias" \| "consulta_hoy" \| "consulta_vigila", "recomienda_prueba": true, "probabilidad": 0.27 \| null, "ajuste_regla": "embarazo" \| "menor_1" \| "mayor_65" \| null, "mensajes": ["..."], "version_modelo": "1.0.0", "version_reglas": "ops-2026.1"}`. Con signo de alarma (o "no sé" en uno), `nivel` = `urgencias` y `probabilidad` = `null`: no se consulta el modelo |
 | `GET /v1/centros?lat=&lon=&radio_km=10` | Coordenadas y radio (máximo 50 km) | `[{"id": "...", "nombre": "...", "direccion": "...", "telefono": "...", "lat": 3.45, "lon": -76.53, "distancia_km": 1.8, "tiene_urgencias": true}]`, ordenado por distancia |
@@ -114,21 +120,185 @@ Errores: `{"detalle": "texto"}` con `400`, `401`, `403`, `404`, `413`, `422` (va
 Notas de la implementación (4-dic, 21:00):
 - `GET /v1/auth/yo` con el token devuelve `usuario_id`, `rol` y `municipios`. Login limitado a 10 por minuto por IP.
 - `GET /v1/centros`: los centros con coordenadas se filtran por radio; los del REPS sin coordenadas se agregan para el municipio más cercano al punto, con `distancia_km` = `null`.
-- `POST /v1/riesgo/evaluar` con `usar_clima_real`: solo la lluvia real (Open-Meteo) reemplaza la respuesta; la temperatura sale de las respuestas, porque la de Open-Meteo no es comparable con los percentiles de NASA POWER.
+- Clima reciente de **NASA POWER**, la misma fuente de los percentiles del paquete. Open-Meteo se descartó para esto: en la validación de 2023 dio entre 1,4 y 2,5 veces más lluvia y unos 5 °C más en Cali, así que siempre caía en percentiles altos (`reporte_calidad.md`, "Validaciones").
+- `POST /v1/riesgo/evaluar` con `usar_clima_real`: los percentiles reales de lluvia, temperatura y humedad reemplazan las respuestas del cuestionario.
 - Mientras no estén los ONNX en `ml/export/`, los modelos son falsos (0,5) y `version_modelo` = `"falso"`.
 
 ### Administración · José David (implementado)
 
 | Método y ruta | Entrada | Salida |
 | --- | --- | --- |
-| `POST /v1/admin/predicciones/recalcular` | Token de rol `admin` | `202` `{"estado": "en_curso"}`. Corre en segundo plano unos 2-3 minutos: predice la semana epidemiológica actual para los 1.122 municipios con lluvia real de Open-Meteo, guarda en la tabla `prediccion_riesgo` y llena `prediccion_vigente` de cada paquete |
+| `POST /v1/admin/predicciones/recalcular` | Token de rol `admin` | `202` `{"estado": "en_curso"}`. Corre en segundo plano, menos de 1 minuto: predice la semana epidemiológica actual para los 1.122 municipios con clima reciente de NASA POWER (12 peticiones regionales), guarda en la tabla `prediccion_riesgo` y llena `prediccion_vigente` de cada paquete |
 | `GET /v1/admin/predicciones/estado` | Token de rol `admin` | `{"estado": "sin_correr" \| "en_curso" \| "listo" \| "error", "anio": 2026, "semana_epi": 48, "municipios": 1122, "con_clima_real": 1122, "version_modelo": "falso"}` |
 
 Para el mapa (María Juliana): leer `prediccion_riesgo` filtrando el `anio` y la `semana_epi` más recientes. Columnas: `cod_divipola`, `probabilidad`, `nivel` (`bajo`, `medio`, `alto`), `factores`, `version_modelo` y `emitida_en`.
 
-### Panel y mapa · María Juliana
+### Panel y mapa · María Juliana (implementado el 4-dic en `backend/app/features/panel/`)
 
-Pendiente: `/v1/mapa/riesgo`, `/v1/panel/*`.
+Reglas comunes:
+
+- Los `/v1/panel/*` exigen `Authorization: Bearer <JWT>` del login de José David. Sin token: `401`. Un usuario `entidad` que pide un municipio que no es suyo: `403`. `/v1/mapa/riesgo` es público.
+- `cod` es el código DIVIPOLA como texto: 5 dígitos para municipio, 2 para departamento. Es el mismo valor que `cod_mpio`, `cod_dpto` o `id` de comuna en los GeoJSON del contrato 7, y con él se unen los datos al mapa.
+- La semana se pide con `anio` y `semana` (epidemiológica, 1–53). Si no se envían, se usa la última semana disponible.
+- Toda respuesta trae `fecha_dato` (fecha de corte) y `simulado` (`true` si incluye datos de demostración).
+- Un grupo de 1 a 4 registros no devuelve el número: el conteo va en `null` y `pocos_datos` en `true`. El cero sí se muestra.
+- Errores con el formato de toda la API: `{"detalle": "mensaje"}`.
+- `simulado` es `true` si la respuesta incluye registros de demostración (id que empieza por `demo-`) o predicciones del modelo falso.
+
+#### 3.1 `GET /v1/mapa/riesgo`
+
+Valores por código para pintar sobre el GeoJSON estático. Lo usan el panel y la app.
+
+| Parámetro | Tipo | Obligatorio | Notas |
+| --- | --- | --- | --- |
+| `nivel` | `departamento` \| `municipio` \| `comuna` | Sí | |
+| `depto` | texto, 2 dígitos | No | Con `nivel=municipio`, filtra los municipios de ese departamento |
+| `anio`, `semana` | entero | No | Por defecto, la última disponible |
+
+```json
+{
+  "nivel": "municipio",
+  "anio": 2024,
+  "semana": 48,
+  "fecha_dato": "2024-12-01",
+  "version_modelo": "1.0.0",
+  "simulado": false,
+  "valores": [
+    {"cod": "76001", "nombre": "CALI", "probabilidad": 0.62, "nivel_riesgo": "alto"}
+  ]
+}
+```
+
+- `nivel_riesgo`: `bajo`, `medio`, `alto` o `sin_datos`. Con `sin_datos`, `probabilidad` va en `null`.
+- Devuelve todos los municipios (o departamentos); los que no tienen predicción esa semana van con `sin_datos`. Si aún no hay ninguna predicción, `anio`, `semana` y `fecha_dato` van en `null`.
+- `nivel=departamento`: `probabilidad` es el promedio de sus municipios ponderado por población, y `nivel_riesgo` sale de los umbrales del JSON del Modelo A.
+- **Pendiente:** casos recientes e incidencia. Los casos del SIVIGILA no están en la base; el panel los toma por ahora de un archivo estático.
+- `nivel=comuna` (extra): **sin implementar, responde `501`**. Cuando exista, no traerá riesgo predicho: cada valor será `{"cod", "nombre", "vulnerabilidad", "poblacion", "reportes_7d", "tests_7d", "pocos_datos"}` y `cod` será el `id` de la comuna del contrato 7 (`<cod_mpio>-<cod_comuna>`, ej. `76001-05`).
+
+#### 3.2 `GET /v1/panel/ranking`
+
+Zonas ordenadas por prioridad, con el criterio a la vista.
+
+| Parámetro | Tipo | Obligatorio | Notas |
+| --- | --- | --- | --- |
+| `depto` | texto, 2 dígitos | No | Sin él, todos los municipios que el usuario puede ver |
+| `anio`, `semana` | entero | No | |
+| `limite` | entero | No | Por defecto 20, máximo 100 |
+
+```json
+{
+  "anio": 2024,
+  "semana": 48,
+  "fecha_dato": "2024-12-01",
+  "simulado": true,
+  "criterio": "prioridad = 0,6 × probabilidad de brote + 0,25 × cuestionarios con recomendación de prueba + 0,15 × reportes sin descartar; los dos últimos son de 7 días y se dividen por el máximo de la lista",
+  "zonas": [
+    {"posicion": 1, "cod": "76001", "nombre": "Cali", "departamento": "Valle del Cauca",
+     "prioridad": 0.81, "probabilidad": 0.62, "nivel_riesgo": "alto",
+     "tests_recomendacion_7d": 34, "reportes_7d": 12, "pocos_datos": false}
+  ]
+}
+```
+
+Los pesos del criterio son una propuesta y se pueden ajustar; la respuesta siempre los declara. Solo entran los municipios con predicción o con señales. Los conteos ocultos (1 a 4) no suman a la prioridad, para que el orden no los revele.
+
+#### 3.3 `GET /v1/panel/zonas/{cod}/serie`
+
+Histórico de casos, predicción del Modelo A y señales de la app, por semana, para un municipio.
+
+| Parámetro | Tipo | Obligatorio | Notas |
+| --- | --- | --- | --- |
+| `cod` (ruta) | texto, 5 dígitos | Sí | |
+| `desde`, `hasta` | `AAAA-SS` (año y semana) | No | Por defecto, todas las semanas con predicción o señales |
+
+```json
+{
+  "cod": "76001",
+  "nombre": "Cali",
+  "fecha_dato": "2024-12-01",
+  "simulado": false,
+  "puntos": [
+    {"anio": 2024, "semana": 47, "casos": null, "probabilidad": 0.58, "nivel_riesgo": "alto",
+     "tests": 22, "tests_recomendacion": 9, "reportes": 5}
+  ]
+}
+```
+
+**Pendiente:** `casos` va siempre en `null`, porque los casos del SIVIGILA no están en la base. `probabilidad` va en `null` donde no hay predicción. `tests`, `tests_recomendacion` y `reportes` siguen la regla de menos de 5.
+
+#### 3.4 `GET /v1/panel/estadisticas`
+
+Conteos agregados por semana epidemiológica. La agregación se hace en la API (hace el papel de la vista `estadistica_zona_semana`). Los reportes descartados no cuentan.
+
+| Parámetro | Tipo | Obligatorio | Notas |
+| --- | --- | --- | --- |
+| `cod` | texto, 5 dígitos | No | Sin él, suma los municipios del usuario |
+| `desde`, `hasta` | fecha `AAAA-MM-DD` | No | Por defecto, las últimas 8 semanas |
+
+```json
+{
+  "cod": "76001",
+  "desde": "2024-10-06",
+  "hasta": "2024-12-01",
+  "fecha_dato": "2024-12-01",
+  "simulado": true,
+  "semanas": [
+    {"anio": 2024, "semana": 48, "evaluaciones_lugar": 120, "tests": 64,
+     "tests_recomendacion": 21, "pct_recomendacion": 32.8, "signos_alarma": 6,
+     "reportes": {"casos_en_zona": 8, "criadero": 11, "fumigacion_pendiente": null},
+     "pocos_datos": true}
+  ]
+}
+```
+
+`pocos_datos` es `true` si algún conteo de la semana se ocultó.
+
+#### 3.5 `GET /v1/panel/reportes`
+
+Reportes comunitarios para revisar. No traen ningún dato personal.
+
+| Parámetro | Tipo | Obligatorio | Notas |
+| --- | --- | --- | --- |
+| `cod` | texto, 5 dígitos | No | |
+| `estado` | `recibido` \| `verificado` \| `atendido` \| `descartado` | No | |
+| `tipo` | `casos_en_zona` \| `criadero` \| `fumigacion_pendiente` | No | |
+| `pagina`, `tamano` | entero | No | Por defecto 1 y 50 |
+
+```json
+{
+  "total": 37,
+  "pagina": 1,
+  "tamano": 50,
+  "simulado": true,
+  "reportes": [
+    {"id": "a9d2c1e0-0000-4000-8000-000000000000", "tipo": "criadero",
+     "cod_divipola": "76001", "municipio": "Cali", "celda_geo": "3.45,-76.53",
+     "descripcion": "Llantas con agua en el lote de la esquina",
+     "creado_en": "2024-12-01T08:15:00-05:00", "estado": "recibido",
+     "motivo_estado": null, "actualizado_en": null, "simulado": true}
+  ]
+}
+```
+
+#### 3.6 `PATCH /v1/panel/reportes/{id}`
+
+Cambia el estado de un reporte y deja registro en `Auditoria`. El motivo y la fecha del cambio se guardan ahí, y de ahí salen `motivo_estado` y `actualizado_en`.
+
+```json
+{"estado": "verificado", "motivo": "Confirmado en visita del 2-dic"}
+```
+
+- `motivo` es obligatorio, de 5 a 280 caracteres.
+- Transiciones válidas: `recibido → verificado`, `verificado → atendido`, y `recibido` o `verificado → descartado`. Cualquier otra responde `409`.
+- Responde `200` con el reporte actualizado, en el mismo formato de 3.5. `404` si el id no existe; `422` si falta el motivo.
+
+#### 3.7 `GET /v1/panel/exportar.csv`
+
+Las mismas estadísticas de 3.4 en CSV, para informes. Mismos parámetros (`cod`, `desde`, `hasta`).
+
+- Una fila por municipio y semana. Responde `text/csv; charset=utf-8` (con BOM, para Excel) con `Content-Disposition: attachment; filename="estadisticas_<cod>_<desde>_<hasta>.csv"`.
+- Columnas: `cod_divipola, municipio, anio, semana, evaluaciones_lugar, tests, tests_recomendacion, pct_recomendacion, signos_alarma, reportes_casos_en_zona, reportes_criadero, reportes_fumigacion_pendiente, pocos_datos`.
+- Los conteos ocultos van vacíos. Cada exportación queda en `Auditoria`.
 
 ## 4. Lote de `/v1/sync` · José David y Luis
 
@@ -326,11 +496,13 @@ export function seleccionarPrecauciones(
 | --- | --- | --- | --- |
 | `departamentos.geojson` | `frontend/panel/public/geo/` y `frontend/app/public/geo/` | `cod_dpto` (2 dígitos), `nombre` | 33 |
 | `municipios.geojson` | `frontend/panel/public/geo/` y `frontend/app/public/geo/` | `cod_mpio` (5 dígitos, DIVIPOLA), `cod_dpto`, `nombre` | 1.122 |
-| `comunas.geojson` | `frontend/panel/public/geo/` | `id` (`<cod_mpio>-<cod_comuna>`, ej. `76001-05`), `cod_mpio`, `nombre`, `tipo` (`Comuna`, `Localidad`, `Corregimiento`), geometría `MultiPolygon` | 465 (el DANE trae 466 polígonos; San Javier, `05001-13`, venía partida y se une) |
+| `comunas.geojson` | `frontend/panel/public/geo/` | `id` (`<cod_mpio>-<cod_comuna>`, ej. `76001-05`), `cod_mpio`, `nombre`, `tipo` (`Comuna`, `Localidad`, `Corregimiento`), `personas`, `viviendas` y `densidad_km2` (Censo 2018, suma de la grilla de 1 km; `null` en 28 comunas sin celdas pobladas dentro, casi todas corregimientos), geometría `MultiPolygon` | 465 (el DANE trae 466 polígonos; San Javier, `05001-13`, venía partida y se une) |
 | `municipios_coords.json` | `frontend/app/public/` | Arreglo `[{"cod": "76001", "nombre": "CALI", "depto": "VALLE DEL CAUCA", "lat": 3.43, "lon": -76.52}]`, sin geometría | 1.122 |
 
 Reglas:
 - Coordenadas en WGS84 (lat/lon), geometría simplificada a unos 200 m y 5 decimales.
 - Los nombres van en mayúsculas, como en el DANE. Para mostrarlos con tildes y formato de título, se convierten en el frontend.
 - **La llave para unir datos es siempre el código**, nunca el nombre. Lo que devuelve `/v1/mapa/riesgo` trae `cod_dpto`, `cod_mpio` o `id` de comuna según el nivel.
+- En `nivel=comuna`, `personas` y `densidad_km2` sirven para colorear **población expuesta** sin esperar a la API. Leyenda: "población expuesta", nunca "riesgo".
+- Casos observados por municipio y semana (2022–2024) están en la tabla `caso_semana` de la API (`cod_divipola, anio, semana_epi, casos, incidencia_100k, canal_p75`), para `/v1/mapa/riesgo` (casos recientes) y `/v1/panel/zonas/{cod}/serie`.
 - Para un municipio que no esté en los datos (p. ej. los códigos cambiados `27086` y `94663`), el frontend pinta "sin datos" en gris.

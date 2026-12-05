@@ -23,6 +23,7 @@ Este archivo es el tablero de avance del equipo. Cada quien mantiene al día **s
 4. **Tarea a medias o bloqueada:** se deja `- [ ]` y se agrega al final `(en curso)` o `(bloqueada: motivo)`. Por ejemplo: `- [ ] Endpoint /v1/sync (bloqueada: falta contrato 4)`.
 5. **Hitos:** quien entrega un hito de "Orden de hitos" pone `✅` al inicio de su línea cuando lo cumple.
 6. **Tarea nueva que no estaba:** se agrega en el bloque que corresponde de tu sección, con `- [ ]`.
+7. **Librería nueva = dependencia en el mismo commit:** `backend/requirements.txt` (con versión fija), `scripts/requirements.txt` o el `package.json` de la app o del panel (con `npm install`, subiendo `package-lock.json`). Una tarea no se marca si la parte no instala en un entorno limpio. Detalle en `AGENTS.md`, regla 12.
 
 **Documentar (cada tarea deja rastro escrito):**
 - **Qué se hizo y cómo se usa:** en el README de tu carpeta (`backend/README.md`, `data_pipeline/README.md`, `ml/README.md`, `frontend/app/README.md`, `frontend/panel/README.md`). Debe decir cómo se corre, cómo se prueba y qué falta.
@@ -92,20 +93,20 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 
 ### 1. Datos y decisión del Modelo B
 
-- [ ] Abrir Colab y cargar los datos de síntomas. Opción rápida: `!git clone` del repo + `!python scripts/download_data.py --only casos_bucaramanga,casos_tulua,casos_casanare`.
-- [ ] Explorar `clasfinal`:
+- [x] Abrir Colab y cargar los datos de síntomas. Opción rápida: `!git clone` del repo + `!python scripts/download_data.py --only casos_bucaramanga,casos_tulua,casos_casanare`. → `ml/notebooks/modelos_dengue_colab.ipynb`, `ml/README.md`
+- [x] Explorar `clasfinal`: → `ml/README.md`, `ml/notebooks/modelos_dengue_colab.ipynb` (B1 y B2)
   - Unificar Bucaramanga: `1` y `DENGUE-89SIN-89SIGNOS-89DE-89ALARMA` → 1 (sin signos); `2` y `DENGUE-89CON-89SIGNOS...` → 2 (con signos); `3` y `DENGUE-89GRAVE` → 3 (grave). Descartar `0` y `-89`.
   - En Tuluá, `1.0` = `1` y `2.0` = `2`.
   - Contar clases por ciudad y por año.
-- [ ] **Proponer al equipo** el camino del Modelo B, con los conteos en la mano:
+- [x] **Proponer al equipo** el camino del Modelo B, con los conteos en la mano: → `AGENTS.md` sección 3
   - **Camino 1:** "¿me hago la prueba?", con negativos de Bangladesh o Ecuador. Requiere descargar y armonizar esas bases.
   - **Camino 2:** "¿riesgo de complicarse?" (con signos de alarma o grave, frente a sin signos), solo con datos de Colombia: entrenar con Bucaramanga y validar con Tuluá.
-- [ ] **Borrador del contrato 1:** variables de cada modelo con nombre, tipo, unidad, rango y orden. Si la decisión cambia algo, se actualiza y se avisa a Isabella y José David.
+- [ ] **Borrador del contrato 1:** variables de cada modelo con nombre, tipo, unidad, rango y orden. Si la decisión cambia algo, se actualiza y se avisa a Isabella y José David. (en curso: Modelo B en el contrato 1; falta el Modelo A)
 - [ ] Llevar a los mentores de Loka la definición de brote y la pregunta del Modelo B.
 
 ### 2. Modelo B versión 0
 
-- [ ] Mapear las columnas SIVIGILA al esquema común:
+- [x] Mapear las columnas SIVIGILA al esquema común: → `ml/README.md`, `ml/notebooks/modelos_dengue_colab.ipynb` (B1)
 
 | SIVIGILA | Variable del modelo |
 | --- | --- |
@@ -117,18 +118,18 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
   **Decidido (4-dic): camino 2.** 10 variables en ese orden (contrato 1). Vómito, dolor abdominal y sangrado no entran: son signos de alarma.
 
   Los valores van `1` = sí y `2` = no, que se convierte a 0. Hay que revisar los valores raros, como `fiebre` = 3.
-- [ ] **Ojo con la fuga de información:** la etiqueta "con signos de alarma" se define por los signos de alarma. Por eso `dolor_abdo`, `vomito` persistente, `somnolenci`, `hipotensio`, `hepatomeg`, `hem_mucosa`, `caida_plaq`, `aum_hemato`, `acum_liqui`, `pac_hos_` y `conducta` **no pueden ser variables**. Solo se usan síntomas tempranos y edad.
-- [ ] Partición:
+- [x] **Ojo con la fuga de información:** la etiqueta "con signos de alarma" se define por los signos de alarma. Por eso `dolor_abdo`, `vomito` persistente, `somnolenci`, `hipotensio`, `hepatomeg`, `hem_mucosa`, `caida_plaq`, `aum_hemato`, `acum_liqui`, `pac_hos_` y `conducta` **no pueden ser variables**. Solo se usan síntomas tempranos y edad. → `ml/README.md`
+- [x] Partición: → `ml/README.md` (la red elegida usa además el 15 % más antiguo de Tuluá)
   - Entrenar con Bucaramanga y validar y probar con Tuluá (validación externa). Si hay tiempo, también partición temporal por `fec_not`.
-- [ ] Entrenar las 4 alternativas con la misma partición:
+- [ ] Entrenar las 4 alternativas con la misma partición: (en curso: en la alternativa 1 se usó la regla de grupos de riesgo de la OPS; la definición de caso se aplica en las reglas de la app, no como modelo. Ver `ml/README.md`)
   1. Definición de caso OPS (regla: fiebre + 2 síntomas típicos).
   2. Regresión logística calibrada.
   3. Random Forest.
   4. SVM RBF calibrada.
-- [ ] Métricas:
+- [x] Métricas: → `ml/README.md`, `ml/export/modelo_sintomas.json`
   - Sensibilidad para los casos que se complican (la prioritaria), especificidad, ROC-AUC y Brier.
   - `umbrales.prioridad_hoy` elegido en validación. El JSON lleva `variables`, `entrada_onnx` y `umbrales`.
-- [ ] **Exportar la versión 0** a `ml/export/`:
+- [x] **Exportar la versión 0** a `ml/export/`: → `ml/export/`, contrato 1 (exportado desde PyTorch por ser una red)
   - `modelo_sintomas.onnx` (skl2onnx, `zipmap=False`).
   - `modelo_sintomas.json` (formato del documento de solución).
   - `casos_prueba_sintomas.json` (20 entradas con la probabilidad esperada).
@@ -156,9 +157,9 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
   - Recall, precisión, F1, PR-AUC, Brier y curva de calibración.
   - **Semanas de anticipación frente al canal endémico** y falsas alarmas por municipio y año.
   - Desglose por tamaño de municipio.
-  - Con y sin 2020.
+  - Con y sin 2020. (pendiente: no se hizo)
 - [ ] Experimentos para C3:
-  - Quitar el clima y medir cuánto aporta.
+  - Quitar el clima y medir cuánto aporta. (pendiente: no se hizo)
   - Versión con casos recientes, para mostrar cuánto aportaría si una secretaría conectara su flujo semanal.
   - IRCA como variable extra.
 - [ ] **Exportar** a `ml/export/`:
@@ -202,7 +203,7 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 ### 1. Arranque
 
 - [x] Correr la descarga completa: `python scripts/download_data.py`, unos 15–20 min, en segundo plano.
-- [ ] Bajar a mano la población del DANE (proyecciones municipales 2018–2042) a `data/raw/dane_poblacion_municipal.xlsx`.
+- [x] Población municipal: en lugar del Excel manual, Censo 2018 sumado por código desde la grilla del DANE (`download_data.py --only poblacion_grilla`); da `poblacion`, `pct_urbano` e incidencia en la serie y los paquetes, y exposición por comuna en `comunas.geojson`. → `data_pipeline/README.md`, contratos 2 y 7
 - [x] Borradores de los **contratos 2** (paquete del municipio), **4** (lote de sync, con Luis) y **7** (GeoJSON). Endpoints públicos (parte del contrato 3). → `docs/contratos.md`
 - [x] Esqueleto de `backend/`:
   - `app/main.py` con `/v1/salud`, `app/db.py`, `app/models.py` y `requirements.txt` con versiones fijas. → `backend/README.md`
@@ -252,13 +253,13 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
   - Rechazo de campos personales.
   - Paridad de los modelos.
   - `/v1/salud`.
-- [ ] Cerrar `reporte_calidad.md`. Por cada problema: cuántas filas afecta y qué se decidió. Totales anuales frente al INS (2022–2024 ya cuadran).
+- [x] Cerrar `reporte_calidad.md`. Por cada problema: cuántas filas afecta y qué se decidió. Totales anuales frente al INS (2022–2024 ya cuadran). → `data_pipeline/reporte_calidad.md` (sección "Validaciones", la genera `--solo calidad`)
 - [x] GitHub Actions que corra pytest en cada PR. → `backend/README.md`
 
 ### 5. Cierre: prueba final y presentación
 
 - [ ] Despertar la API (`/v1/salud`) antes de la prueba de punta a punta y 5 minutos antes de presentar.
-- [ ] Sección de datos del README: cómo reproducir desde cero, fuentes y el paso manual del DANE.
+- [x] Sección de datos del README: cómo reproducir desde cero, fuentes y problemas. Ya no hay paso manual del DANE (población desde la grilla). → `README.md`, sección "Datos"
 - [ ] Diapositiva de ingeniería de datos (C2): fuentes, pipeline y problemas encontrados con cantidades.
 - [ ] Hacer el merge `develop` → `main`, junto con María Juliana.
 
@@ -279,31 +280,31 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 
 ### 1. Esqueleto y primer mapa
 
-- [ ] Crear `frontend/panel/` con Vite + React + TypeScript, react-router, TanStack Query, react-leaflet y Recharts.
-- [ ] **Primer mapa (gana tiempo y motiva al equipo):**
+- [x] Crear `frontend/panel/` con Vite + React + TypeScript, react-router, TanStack Query, react-leaflet y Recharts. → `frontend/panel/README.md`
+- [x] **Primer mapa (gana tiempo y motiva al equipo):** → `frontend/panel/README.md`
   - Mientras José David publica los GeoJSON, usar `data/raw/geo/geo_departamentos.geojson` y `geo_municipios.geojson`.
   - Pintar un coroplético con los casos de 2024 de `data/raw/sivigila_2022_2024.csv`, convertido a un JSON pequeño con un script local.
-- [ ] Borrador de los endpoints del panel y del mapa (parte del contrato 3).
+- [x] Borrador de los endpoints del panel y del mapa (parte del contrato 3). → contrato 3, "Panel y mapa"
 
 ### 2. Mapa por niveles
 
-- [ ] Mapa coroplético con 3 niveles (bajo, medio, alto) más gris para "sin datos" o "pocos datos".
-- [ ] Drill-down: país (departamentos) → clic → municipios del departamento → clic en una ciudad con comunas → comunas.
-- [ ] Ficha al hacer clic: nombre, nivel escrito, probabilidad, casos recientes y **fecha del dato**.
-- [ ] Leyenda con texto, no solo color. Por debajo del municipio dice "vulnerabilidad" o "población expuesta", no "riesgo predicho".
-- [ ] Datos de demostración (reportes y tests ficticios) rotulados como **simulados**.
+- [x] Mapa coroplético con 3 niveles (bajo, medio, alto) más gris para "sin datos" o "pocos datos". → `frontend/panel/README.md`
+- [x] Drill-down: país (departamentos) → clic → municipios del departamento → clic en una ciudad con comunas → comunas. → `frontend/panel/README.md`
+- [ ] Ficha al hacer clic: nombre, nivel escrito, probabilidad, casos recientes y **fecha del dato**. (en curso: falta la probabilidad, depende del Modelo A)
+- [ ] Leyenda con texto, no solo color. Por debajo del municipio dice "vulnerabilidad" o "población expuesta", no "riesgo predicho". (en curso: en comunas dice "señales de la comunidad"; faltan vulnerabilidad y población)
+- [ ] Datos de demostración (reportes y tests ficticios) rotulados como **simulados**. (en curso: listos en el mapa por comuna; faltan en reportes y estadísticas)
 
 ### 3. Endpoints del panel
 
 Van en `backend/`, sobre las tablas y el login de José David.
 
-- [ ] `GET /v1/mapa/riesgo?nivel=departamento|municipio|comuna&semana=`: valores por código para pintar sobre el GeoJSON.
-- [ ] `GET /v1/panel/ranking?depto=&semana=`: prioridad = riesgo del Modelo A + cuestionarios con recomendación de prueba + reportes de los últimos 7 días.
-- [ ] `GET /v1/panel/zonas/{cod}/serie`: casos históricos, predicción (`backtest_2023_2024.csv` de Carol, luego `PrediccionRiesgo`) y señales de la app por semana.
-- [ ] `GET /v1/panel/estadisticas`, con la vista `estadistica_zona_semana`. **Grupos de menos de 5 → "pocos datos".**
-- [ ] `GET /v1/panel/reportes` y `PATCH /v1/panel/reportes/{id}`: estados recibido → verificado → atendido, o descartado, con motivo obligatorio y registro en `Auditoria`.
-- [ ] `GET /v1/panel/exportar.csv`.
-- [ ] pytest: un usuario `entidad` solo ve sus municipios, y los grupos de menos de 5 salen ocultos.
+- [ ] `GET /v1/mapa/riesgo?nivel=departamento|municipio|comuna&semana=`: valores por código para pintar sobre el GeoJSON. (en curso: departamento y municipio listos; comuna responde 501)
+- [x] `GET /v1/panel/ranking?depto=&semana=`: prioridad = riesgo del Modelo A + cuestionarios con recomendación de prueba + reportes de los últimos 7 días. → `backend/README.md`, contrato 3
+- [ ] `GET /v1/panel/zonas/{cod}/serie`: casos históricos, predicción (`backtest_2023_2024.csv` de Carol, luego `PrediccionRiesgo`) y señales de la app por semana. (en curso: predicción y señales listas; faltan los casos históricos, que no están en la base)
+- [x] `GET /v1/panel/estadisticas`, con la vista `estadistica_zona_semana`. **Grupos de menos de 5 → "pocos datos".** → `backend/README.md`, contrato 3
+- [x] `GET /v1/panel/reportes` y `PATCH /v1/panel/reportes/{id}`: estados recibido → verificado → atendido, o descartado, con motivo obligatorio y registro en `Auditoria`. → `backend/README.md`, contrato 3
+- [x] `GET /v1/panel/exportar.csv`. → `backend/README.md`, contrato 3
+- [x] pytest: un usuario `entidad` solo ve sus municipios, y los grupos de menos de 5 salen ocultos. → `backend/tests/test_panel.py`
 
 ### 4. Pantallas y despliegue
 

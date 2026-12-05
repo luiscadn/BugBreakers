@@ -16,6 +16,8 @@ from .features.clima.router import router as clima
 from .features.evaluacion.router import router as evaluacion
 from .features.modelos.router import router as modelos
 from .features.municipios.router import router as municipios
+from .features.panel.mapa import router as mapa
+from .features.panel.router import router as panel
 from .features.salud.router import router as salud
 from .features.sync.router import router as sync
 from .seguridad import limiter
@@ -55,7 +57,7 @@ def _limite(_: Request, e: RateLimitExceeded):
     return JSONResponse({"detalle": "demasiadas peticiones; intenta en un minuto"}, status_code=429)
 
 
-for r in (salud, municipios, centros, clima, modelos, evaluacion, sync, auth, admin):
+for r in (salud, municipios, centros, clima, modelos, evaluacion, sync, auth, admin, mapa, panel):
     app.include_router(r)
 
 if settings.modelos_dir.exists():

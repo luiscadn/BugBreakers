@@ -282,6 +282,45 @@ def geo_comunas(out: Path) -> dict:
     return _arcgis_geojson("Comuna_Localidad/Serv_Comuna_Localidad_2018/FeatureServer/0")
 
 
+GRILLA = f"{DANE_GIS}/Grilla_DANE/Serv_Grilla_DANE/FeatureServer/1"
+
+
+def poblacion_grilla(out: Path) -> pd.DataFrame:
+    """Personas y viviendas (Censo 2018) por municipio y grado de urbanización, sumadas en el servidor del DANE
+    desde la grilla de 1 km (G3). degurba_l1 (verificado con Cali y Bogotá): 3 = ciudad, 2 = intermedio, 1 = rural.
+
+    Reemplaza al Excel manual de proyecciones: es el conteo del censo, no la proyección de cada año.
+    """
+    stats = json.dumps([{"statisticType": "sum", "onStatisticField": c, "outStatisticFieldName": c}
+                        for c in ("personas", "viviendas")])
+    filas = []
+    for where in ("dpto_cod < '50'", "dpto_cod >= '50'"):  # dos mitades: el servidor devuelve máximo 2.000 filas
+        j = _get(f"{GRILLA}/query", params={"where": where, "groupByFieldsForStatistics": "mpio_cod,degurba_l1",
+                                            "outStatistics": stats, "f": "json"}).json()
+        assert "features" in j and not j.get("exceededTransferLimit"), str(j)[:200]
+        filas += [f["attributes"] for f in j["features"]]
+    return pd.DataFrame(filas).rename(columns={"mpio_cod": "cod_mpio"})
+
+
+def grilla_comunas(out: Path) -> dict:
+    """Celdas de 1 km con población (G3) de los municipios que tienen comunas (G2), para la exposición por comuna."""
+    comunas = json.loads(_path("geo_comunas").read_text(encoding="utf-8")) if _path("geo_comunas").exists()         else geo_comunas(_path("geo_comunas"))
+    cods = sorted({f["properties"]["COD_MPIO"] for f in comunas["features"]})
+    feats = []
+    for cod in cods:
+        j = _get(f"{GRILLA}/query", params={"where": f"mpio_cod = '{cod}' AND personas > 0",
+                                            "outFields": "n6_cod,mpio_cod,personas,viviendas,degurba_l1",
+                                            "returnGeometry": "false", "returnCentroid": "true", "outSR": 4326,
+                                            "f": "json"}).json()
+        assert "features" in j and not j.get("exceededTransferLimit"), (cod, str(j)[:200])
+        for f in j["features"]:
+            c = f.get("centroid") or {}
+            if "x" in c:
+                feats.append({"type": "Feature", "properties": f["attributes"],
+                              "geometry": {"type": "Point", "coordinates": [round(c["x"], 5), round(c["y"], 5)]}})
+    return {"type": "FeatureCollection", "features": feats}
+
+
 # nombre -> (función, columnas/propiedades que deben existir). Las geo_* se guardan como .geojson
 
 SOURCES = {
@@ -302,6 +341,8 @@ SOURCES = {
     "geo_departamentos": (geo_departamentos, {"DPTO_CCDGO", "DPTO_CNMBRE"}),
     "geo_municipios": (geo_municipios, {"MPIO_CDPMP", "MPIO_CNMBRE", "DPTO_CCDGO"}),
     "geo_comunas": (geo_comunas, {"COD_MPIO", "COD_LOC_COM", "NOM_LOC_COM"}),
+    "poblacion_grilla": (poblacion_grilla, {"cod_mpio", "degurba_l1", "personas", "viviendas"}),
+    "geo_grilla_comunas": (grilla_comunas, {"mpio_cod", "personas"}),
 }
 
 
@@ -364,9 +405,6 @@ def main() -> int:
             errors.append(name)
             print(f"  ! {name} falló: {e}")
 
-    print("\nPoblación DANE (manual): descargar 'Proyecciones municipales 2018-2042' de "
-          "https://www.dane.gov.co/index.php/estadisticas-por-tema/demografia-y-poblacion/proyecciones-de-poblacion "
-          "y guardarlo en data/raw/dane_poblacion_municipal.xlsx")
     if errors:
         print(f"\nFallaron: {', '.join(errors)}. Vuelva a correr con --only {','.join(errors)}")
         return 1

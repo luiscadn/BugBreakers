@@ -11,7 +11,7 @@ python -m data_pipeline.run
 
 cd backend
 pip install -r requirements.txt
-python -m app.cargar                                     # 1.122 municipios, paquetes y centros
+python -m app.cargar                                     # 1.122 municipios, paquetes, centros y casos 2022–2024 (caso_semana)
 python -m app.cargar --usuario admin@demo.co "<clave de 10+>" admin
 uvicorn app.main:app --reload                            # http://localhost:8000/docs
 python -m pytest -q
@@ -50,9 +50,33 @@ tests/          pytest (base SQLite temporal, modelos falsos)
 - **RLS activado sin políticas en todas las tablas** (`crear_tablas`): la API de datos de Supabase (claves anon/authenticated) no ve nada. El backend entra como `postgres`, que se salta RLS.
 - **La carga reemplaza paquetes y centros, pero no borra municipios**, porque `PrediccionRiesgo` apunta a ellos.
 - Las pruebas activan las llaves foráneas en SQLite para fallar igual que PostgreSQL.
-- **Recálculo de predicciones en segundo plano** (`POST /v1/admin/predicciones/recalcular`, `202`): pide clima de los 1.122 municipios a Open-Meteo en lotes de 100, con 11 s entre lotes por el límite de 600 consultas por minuto. Tarda unos 2-3 minutos; el avance se ve en `GET /v1/admin/predicciones/estado`. Hasta tener el Modelo A real, todas las predicciones dan 0,5 (`version_modelo` = `falso`).
+- **Recálculo de predicciones en segundo plano** (`POST /v1/admin/predicciones/recalcular`, `202`): pide el clima reciente de toda Colombia a NASA POWER (API regional: 4 bloques × 3 variables) y asigna a cada municipio la celda más cercana. Tarda menos de 1 minuto; el avance se ve en `GET /v1/admin/predicciones/estado`. Hasta tener el Modelo A real, todas las predicciones dan 0,5 (`version_modelo` = `falso`).
 - **Despliegue:** `render.yaml` en la raíz (New > Blueprint). Pide `DATABASE_URL` y `CORS_ORIGINS`; `JWT_SECRET` lo genera Render.
 - **CI:** `.github/workflows/pruebas.yml` corre pytest de la API y del pipeline en cada PR y push a `develop` o `main`.
+- **Clima reciente de NASA POWER, no de Open-Meteo:** es la fuente de los percentiles del paquete. Open-Meteo da otra escala (validación en `data_pipeline/reporte_calidad.md`).
 - Probado contra Supabase (4-dic): salud, municipios, paquete, centros, `/v1/sync` dos veces sin duplicar (rama `ON CONFLICT` de PostgreSQL) y login.
 
 Para el panel: proteger rutas con `Depends(requiere_rol("entidad", "admin"))` de `app.seguridad`.
+
+## Panel y mapa (María Juliana)
+
+Código en `app/features/panel/` (`mapa.py`, `router.py`, `comun.py`); pruebas en `tests/test_panel.py`. Formatos en el contrato 3 de `docs/contratos.md`, secciones 3.1 a 3.7.
+
+| Ruta | Quién | Qué da |
+| --- | --- | --- |
+| `GET /v1/mapa/riesgo` | Público | Probabilidad y nivel por municipio o departamento |
+| `GET /v1/panel/ranking` | Entidad | Municipios ordenados por prioridad, con el criterio |
+| `GET /v1/panel/zonas/{cod}/serie` | Entidad | Predicción y señales de la app por semana |
+| `GET /v1/panel/estadisticas` | Entidad | Conteos por semana epidemiológica |
+| `GET /v1/panel/reportes`, `PATCH /v1/panel/reportes/{id}` | Entidad | Lista de reportes y cambio de estado con motivo |
+| `GET /v1/panel/exportar.csv` | Entidad | Las estadísticas en CSV |
+
+Decisiones:
+
+- **Permisos:** un usuario `entidad` solo ve los municipios de su token; pedir otro responde `403`. `admin` (o lista vacía) ve todos.
+- **Privacidad:** los conteos de 1 a 4 registros salen en `null` con `pocos_datos`. El porcentaje se oculta si alguno de sus dos números está oculto, y los conteos ocultos no suman a la prioridad del ranking.
+- **El motivo de un cambio de estado vive en `Auditoria`**, no en el reporte, para no cambiar la tabla ya creada en Supabase.
+- **La agregación por semana se hace en Python**, para que dé lo mismo en SQLite y en PostgreSQL.
+- **`simulado`:** `true` si hay registros con id `demo-…` o predicciones del modelo falso.
+
+Qué falta: el nivel comuna del mapa (`501`), los casos históricos del SIVIGILA en la serie (no están en la base; van en `null`) y un script que cargue los datos de demostración con id `demo-…`.

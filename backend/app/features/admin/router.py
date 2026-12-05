@@ -3,46 +3,40 @@
 from __future__ import annotations
 
 import datetime as dt
-import time
 
 import httpx
+import numpy as np
 from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlalchemy import delete, select
 
 from ...db import SessionLocal
 from ...models import Auditoria, PaqueteMunicipio, PrediccionRiesgo
 from ...seguridad import requiere_rol
-from ..clima.router import open_meteo_lote, resumir
+from ..clima.router import nasa_regional, resumir
 from ..evaluacion.logica import NIVELES, UMBRALES_LUGAR_DEFECTO, TEXTO_FACTOR, variables_lugar
 from ..evaluacion.router import anio_semana_epi
 from ..modelos.servicio import cargar
 
 router = APIRouter(prefix="/v1/admin", tags=["admin"])
-LOTE_CLIMA = 100
-PAUSA_S = 11  # ~550 puntos por minuto; los 1.122 municipios tardan unos 2 minutos
 
 
 def _clima_por_municipio(paquetes: list[PaqueteMunicipio]) -> dict[str, dict]:
-    """Percentiles de lluvia real por municipio. Si Open-Meteo falla en un lote, esos quedan sin clima real."""
+    """Percentiles de clima reciente por municipio con la celda NASA POWER más cercana a su cabecera.
+    Si NASA POWER falla, nadie tiene clima real y la predicción usa solo las variables fijas."""
+    try:
+        celdas = nasa_regional()
+    except httpx.HTTPError:
+        return {}
+    if not celdas:
+        return {}
+    coords = np.array([(la, lo) for la, lo, _ in celdas])
     out = {}
-    for i in range(0, len(paquetes), LOTE_CLIMA):
-        grupo = paquetes[i:i + LOTE_CLIMA]
-        if i:
-            time.sleep(PAUSA_S)  # Open-Meteo gratis: 600 consultas por minuto (cada punto cuenta)
+    for p in paquetes:
+        k = int(np.argmin(((coords - (p.json["lat"], p.json["lon"])) ** 2).sum(axis=1)))
         try:
-            dailies = open_meteo_lote([(p.json["lat"], p.json["lon"]) for p in grupo])
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code != 429:
-                continue
-            time.sleep(61)
-            try:
-                dailies = open_meteo_lote([(p.json["lat"], p.json["lon"]) for p in grupo])
-            except httpx.HTTPError:
-                continue
-        except httpx.HTTPError:
+            out[p.cod_divipola] = resumir(celdas[k][2], p.json)["percentiles"]
+        except (ValueError, KeyError):
             continue
-        for p, d in zip(grupo, dailies):
-            out[p.cod_divipola] = resumir(d, p.json)["percentiles"]
     return out
 
 
@@ -65,7 +59,7 @@ _ESTADO: dict = {"estado": "sin_correr"}  # último recálculo (en memoria; se p
 def recalcular_todo(usuario_id: int | None) -> dict:
     """Predicción de la semana epidemiológica actual para todos los municipios.
 
-    Guarda en `prediccion_riesgo` (lo que pinta el mapa) y actualiza `prediccion_vigente` de cada paquete.
+    Clima reciente de NASA POWER (misma fuente que los percentiles). Guarda en `prediccion_riesgo` (lo que pinta el mapa) y actualiza `prediccion_vigente` de cada paquete.
     Repetirlo en la misma semana reemplaza las predicciones de esa semana.
     """
     anio, semana = anio_semana_epi(dt.date.today())
@@ -96,7 +90,7 @@ def _tarea(usuario_id: int | None) -> None:
 
 @router.post("/predicciones/recalcular", status_code=202)
 def recalcular(tareas: BackgroundTasks, u: dict = Depends(requiere_rol("admin"))) -> dict:
-    """Lanza el recálculo en segundo plano (tarda unos 2-3 minutos por el clima). Ver el avance en GET .../estado."""
+    """Lanza el recálculo en segundo plano (menos de un minuto: 12 peticiones regionales a NASA POWER). Ver GET .../estado."""
     if _ESTADO.get("estado") == "en_curso":
         return _ESTADO
     tareas.add_task(_tarea, int(u["sub"]))
