@@ -17,12 +17,13 @@ function armarPreguntas(): Pregunta[] {
     })),
     ...preguntasSintomas().map((s): Pregunta => ({
       tipo: 'opciones', id: s.id, titulo: s.pregunta, ayuda: s.ayuda || undefined, opciones: SNS,
+      seccion: 'Tus síntomas', icono: s.id === 'fiebre' ? 'termometro' : 'sintomas',
     })),
-    { tipo: 'numero', id: 'dias_enfermedad', titulo: '¿Hace cuántos días empezaron los síntomas?', ayuda: '0 = empezaron hoy.', min: 0, max: 30, unidad: 'días', permitirNoSe: true, inicial: 1 },
-    { tipo: 'edad', id: 'edad', titulo: '¿Qué edad tiene la persona?', ayuda: 'La edad no sale de tu teléfono; solo se envía un rango.' },
-    { tipo: 'opciones', id: 'sexo', titulo: '¿Cuál es el sexo de la persona?', opciones: [
+    { tipo: 'numero', id: 'dias_enfermedad', titulo: '¿Hace cuántos días empezaron los síntomas?', ayuda: '0 = empezaron hoy.', seccion: 'Tus síntomas', icono: 'historial', min: 0, max: 30, unidad: 'días', permitirNoSe: true, inicial: 1 },
+    { tipo: 'edad', id: 'edad', titulo: '¿Qué edad tiene la persona?', seccion: 'Sobre la persona', icono: 'personas', ayuda: 'La edad no sale de tu teléfono; solo se envía un rango.' },
+    { tipo: 'opciones', id: 'sexo', titulo: '¿Cuál es el sexo de la persona?', seccion: 'Sobre la persona', icono: 'personas', opciones: [
       { valor: 'f', etiqueta: 'Mujer' }, { valor: 'm', etiqueta: 'Hombre' }, { valor: 'no_se', etiqueta: 'Prefiero no decirlo' }] },
-    { tipo: 'opciones', id: 'embarazo', titulo: '¿Está en embarazo?', opciones: SNS, mostrarSi: preguntarEmbarazo },
+    { tipo: 'opciones', id: 'embarazo', titulo: '¿Está en embarazo?', seccion: 'Sobre la persona', icono: 'personas', opciones: SNS, mostrarSi: preguntarEmbarazo },
   ]
 }
 

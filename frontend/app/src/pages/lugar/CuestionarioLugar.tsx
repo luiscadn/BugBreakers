@@ -4,27 +4,43 @@ import { Aviso } from '../../components/Avisos'
 import { aRespuestasLugar } from '../../components/cuestionarios'
 import Flujo, { type Pregunta, type Valores } from '../../components/Flujo'
 import { aPaqueteLogica } from '../../components/paquete'
-import RiskRings from '../../components/RiskRings'
+import { Icono, type NombreIcono } from '../../components/Iconos'
+import { LOGO_SRC } from '../../components/Logo'
+import Ondas from '../../components/Ondas'
 import RequiereMunicipio from '../../components/RequiereMunicipio'
 import { evaluarLugar, mensajes, ModeloNoDisponible, paqueteMunicipio } from '../../services'
+import { titulo } from '../../api/municipios'
 import { useApp } from '../../state/AppState'
 
 const SNS = [{ valor: 'si', etiqueta: 'Sí' }, { valor: 'no', etiqueta: 'No' }, { valor: 'no_se', etiqueta: 'No sé' }]
 
+const ENTORNO = 'Tu casa y tu entorno'
+const CLIMA = 'El clima'
+
 // 10 preguntas: zona, 6 del entorno, lluvia, calor y casos cerca.
 const PREGUNTAS: Pregunta[] = [
-  { tipo: 'opciones', id: 'zona', titulo: '¿Vives en zona urbana o rural?', opciones: [{ valor: 'urbana', etiqueta: 'Urbana (pueblo o ciudad)' }, { valor: 'rural', etiqueta: 'Rural (vereda o campo)' }] },
-  { tipo: 'opciones', id: 'agua_almacenada', titulo: '¿Guardas agua en tanques, albercas o canecas?', ayuda: 'Agua quieta por varios días.', opciones: SNS },
-  { tipo: 'opciones', id: 'cortes_agua', titulo: '¿Hay cortes de agua en tu barrio?', opciones: SNS },
-  { tipo: 'opciones', id: 'llantas', titulo: '¿Hay llantas viejas cerca de tu casa?', opciones: SNS },
-  { tipo: 'opciones', id: 'basura', titulo: '¿Se acumula basura cerca?', ayuda: 'Bolsas, escombros o lotes con desechos.', opciones: SNS },
-  { tipo: 'opciones', id: 'recipientes', titulo: '¿Hay botellas, baldes o recipientes que se llenan con lluvia?', opciones: SNS },
-  { tipo: 'opciones', id: 'vegetacion', titulo: '¿Hay mucha maleza o vegetación espesa alrededor?', opciones: SNS },
-  { tipo: 'opciones', id: 'lluvia_2s', titulo: '¿Cuánto llovió en las últimas 2 semanas?', opciones: [
-    { valor: 'nada', etiqueta: 'Nada' }, { valor: 'poca', etiqueta: 'Poca' }, { valor: 'normal', etiqueta: 'Lo normal' }, { valor: 'mucha', etiqueta: 'Mucha' }] },
-  { tipo: 'opciones', id: 'calor', titulo: '¿Has sentido más o menos calor de lo normal?', opciones: [
-    { valor: 'menos', etiqueta: 'Menos calor' }, { valor: 'igual', etiqueta: 'Igual que siempre' }, { valor: 'mas', etiqueta: 'Más calor' }] },
-  { tipo: 'opciones', id: 'casos_cerca', titulo: '¿Sabes de casos de dengue cerca de ti?', ayuda: 'En tu familia, barrio o vereda.', opciones: SNS },
+  { tipo: 'opciones', id: 'zona', titulo: '¿Vives en zona urbana o rural?', seccion: 'Tu zona', icono: 'zona', disposicion: 'cuadricula', opciones: [
+    { valor: 'urbana', etiqueta: 'Urbana', detalle: 'Pueblo o ciudad', icono: 'ciudad' },
+    { valor: 'rural', etiqueta: 'Rural', detalle: 'Vereda o campo', icono: 'campo' }] },
+  { tipo: 'opciones', id: 'agua_almacenada', titulo: '¿Guardas agua en tanques, albercas o canecas?', ayuda: 'Agua quieta por varios días.', seccion: ENTORNO, icono: 'gota', opciones: SNS },
+  { tipo: 'opciones', id: 'cortes_agua', titulo: '¿Hay cortes de agua en tu barrio?', ayuda: 'Cuando se va el agua, la gente la guarda y ahí se cría el mosquito.', seccion: ENTORNO, icono: 'grifo', opciones: SNS },
+  { tipo: 'opciones', id: 'llantas', titulo: '¿Hay llantas viejas cerca de tu casa?', ayuda: 'Una llanta con agua de lluvia es uno de los criaderos más comunes.', seccion: ENTORNO, icono: 'llanta', opciones: SNS },
+  { tipo: 'opciones', id: 'basura', titulo: '¿Se acumula basura cerca?', ayuda: 'Bolsas, escombros o lotes con desechos.', seccion: ENTORNO, icono: 'basura', opciones: SNS },
+  { tipo: 'opciones', id: 'recipientes', titulo: '¿Hay botellas, baldes o recipientes que se llenan con lluvia?', seccion: ENTORNO, icono: 'recipiente', opciones: SNS },
+  { tipo: 'opciones', id: 'vegetacion', titulo: '¿Hay mucha maleza o vegetación espesa alrededor?', seccion: ENTORNO, icono: 'hoja', opciones: SNS },
+  { tipo: 'opciones', id: 'lluvia_2s', titulo: '¿Cuánto llovió en las últimas 2 semanas?', seccion: CLIMA, icono: 'lluvia', disposicion: 'cuadricula', opciones: [
+    { valor: 'nada', etiqueta: 'Nada', escala: 0 }, { valor: 'poca', etiqueta: 'Poca', escala: 1 },
+    { valor: 'normal', etiqueta: 'Lo normal', escala: 2 }, { valor: 'mucha', etiqueta: 'Mucha', escala: 3 }] },
+  { tipo: 'opciones', id: 'calor', titulo: '¿Has sentido más o menos calor de lo normal?', seccion: CLIMA, icono: 'sol', disposicion: 'cuadricula', opciones: [
+    { valor: 'menos', etiqueta: 'Menos calor', escala: 1, icono: 'termometro' }, { valor: 'igual', etiqueta: 'Igual que siempre', escala: 2, icono: 'termometro' },
+    { valor: 'mas', etiqueta: 'Más calor', escala: 3, icono: 'termometro' }] },
+  { tipo: 'opciones', id: 'casos_cerca', titulo: '¿Sabes de casos de dengue cerca de ti?', ayuda: 'En tu familia, barrio o vereda.', seccion: 'Tu comunidad', icono: 'personas', opciones: SNS },
+]
+
+const TEMAS: { i: NombreIcono; t: string; d: string }[] = [
+  { i: 'gota', t: 'Tu casa y tu entorno', d: 'Agua guardada, llantas, basura y recipientes' },
+  { i: 'lluvia', t: 'El clima', d: 'Lluvia y calor de las últimas semanas' },
+  { i: 'personas', t: 'Tu comunidad', d: 'Si sabes de casos cerca' },
 ]
 
 type Estado = { tipo: 'calculando' } | { tipo: 'error'; texto: string }
@@ -33,6 +49,7 @@ export default function CuestionarioLugar() {
   const nav = useNavigate()
   const { municipio } = useApp()
   const [estado, setEstado] = useState<Estado | null>(null)
+  const [empezo, setEmpezo] = useState(false)
   const [intento, setIntento] = useState(0)
 
   const terminar = async (v: Valores) => {
@@ -59,21 +76,60 @@ export default function CuestionarioLugar() {
   return (
     <RequiereMunicipio>
       {estado?.tipo === 'calculando' && (
-        <div role="status" className="flex flex-col items-center gap-4 pt-16">
-          <RiskRings nivel="sin_datos" tamano="lg" />
+        <div role="status" className="flex flex-col items-center pt-10 text-center">
+          <div className="relative flex h-64 w-64 items-center justify-center">
+            <Ondas animadas color="#287C79" className="absolute inset-0" />
+            <img src={LOGO_SRC} alt="" width={96} height={121} className="logo-entra relative" />
+          </div>
           <p className="font-display text-h2">Calculando el riesgo de tu zona…</p>
+          <p className="mt-2 text-petroleo-suave">Cruzamos tus respuestas con el modelo y los datos de {municipio ? titulo(municipio.nombre) : 'tu municipio'}. Todo pasa en tu teléfono.</p>
         </div>
       )}
       {estado?.tipo === 'error' && (
         <div className="space-y-4 pt-4">
           <h1>No pudimos calcular el riesgo</h1>
           <Aviso tipo="error">{estado.texto}</Aviso>
-          <button type="button" className="btn btn-primario" onClick={() => { setEstado(null); setIntento((n) => n + 1) }}>Volver a intentar</button>
+          <button type="button" className="btn btn-primario" onClick={() => { setEstado(null); setEmpezo(true); setIntento((n) => n + 1) }}>Volver a intentar</button>
           <Link to="/" className="btn btn-secundario">Volver al inicio</Link>
         </div>
       )}
-      {estado === null && (
-        <Flujo key={intento} nombre="Cuestionario del lugar" preguntas={PREGUNTAS} onCancelar={() => nav('/')} onTerminar={terminar} />
+      {estado === null && !empezo && (
+        <div className="space-y-6 pb-24">
+          <section className="bloque-marca sube-suave px-6 pb-7 pt-7">
+            <Ondas className="absolute -right-28 -top-28 h-80 w-80" />
+            <div className="relative">
+              <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brote text-petroleo"><Icono nombre="zona" /></span>
+              <h1 className="mt-4 text-display">Evalúa tu casa y tu barrio</h1>
+              <p className="mt-3 text-marfil/85">
+                Ajustamos el riesgo de {municipio ? titulo(municipio.nombre) : 'tu municipio'} a lo que pasa donde vives y te damos un plan de acción para esta semana.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <span className="inline-flex items-center gap-2 rounded-pill bg-marfil/10 px-3 py-1 text-aux text-marfil/85"><Icono nombre="info" className="h-4 w-4" />10 preguntas, 1 minuto</span>
+                <span className="inline-flex items-center gap-2 rounded-pill bg-marfil/10 px-3 py-1 text-aux text-marfil/85"><Icono nombre="nube" className="h-4 w-4" />Sin internet</span>
+              </div>
+            </div>
+          </section>
+
+          <section aria-labelledby="temas" className="tarjeta p-5">
+            <h2 id="temas" className="text-h3">Te preguntaremos por</h2>
+            <ul className="mt-4 space-y-4">
+              {TEMAS.map((t) => (
+                <li key={t.t} className="flex items-center gap-4">
+                  <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-agua text-turquesa-texto"><Icono nombre={t.i} /></span>
+                  <span><span className="block text-label">{t.t}</span><span className="block text-aux text-petroleo-suave">{t.d}</span></span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <p className="flex items-start gap-3 text-aux text-petroleo-suave"><Icono nombre="escudo" className="h-5 w-5 shrink-0" />Tus respuestas se quedan en tu teléfono, salvo que decidas compartirlas al final.</p>
+
+          <div className="fixed bottom-[calc(64px+env(safe-area-inset-bottom))] left-1/2 z-20 w-full max-w-[480px] -translate-x-1/2 border-t border-petroleo/[.06] bg-marfil/90 px-5 py-3 backdrop-blur-md">
+            <button type="button" className="btn btn-primario" onClick={() => setEmpezo(true)}>Empezar</button>
+          </div>
+        </div>
+      )}
+      {estado === null && empezo && (
+        <Flujo key={intento} nombre="Cuestionario del lugar" preguntas={PREGUNTAS} onCancelar={() => setEmpezo(false)} onTerminar={terminar} />
       )}
     </RequiereMunicipio>
   )

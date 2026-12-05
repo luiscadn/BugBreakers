@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { useApp } from '../state/AppState'
 import { titulo } from '../api/municipios'
 import { Icono, type NombreIcono } from './Iconos'
+import Bienvenida from './Bienvenida'
 import Logo from './Logo'
 import PildoraEstado from './PildoraEstado'
 import { estadoEnvio, textoEnvio, type EstadoEnvio } from './estadoEnvio'
@@ -36,13 +37,14 @@ export default function Layout() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-marfil">
+      <Bienvenida />
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-blanco focus:p-3">
         Saltar al contenido
       </a>
-      <header className="sticky top-0 z-30 bg-marfil px-5 pt-[max(0.25rem,env(safe-area-inset-top))]">
+      <header className="sticky top-0 z-30 border-b border-petroleo/[.06] bg-marfil/85 px-5 pt-[max(0.25rem,env(safe-area-inset-top))] backdrop-blur-md">
         <div className="flex items-center justify-between gap-3">
-          <Link to="/" className="flex min-h-tactil items-center text-petroleo no-underline" aria-label="Dengue en Claro, ir al inicio">
-            <Logo tamano={28} />
+          <Link to="/" className="flex min-h-tactil items-center text-petroleo no-underline" aria-label="Arca, ir al inicio">
+            <Logo tamano={34} />
           </Link>
           <PildoraEnvio estado={estado} pendientes={pendientes} />
         </div>
@@ -62,7 +64,7 @@ export default function Layout() {
       </main>
 
       <nav aria-label="Navegación principal"
-        className="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 bg-marfil pb-[env(safe-area-inset-bottom)] shadow-flota">
+        className="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-petroleo/[.06] bg-blanco/90 pb-[env(safe-area-inset-bottom)] shadow-flota backdrop-blur-md">
         <ul className="grid h-16 grid-cols-5">
           {NAV.map((n) => (
             <li key={n.a}>
@@ -71,7 +73,7 @@ export default function Layout() {
                   `flex h-16 flex-col items-center justify-center gap-0.5 px-1 text-aux no-underline ${isActive ? 'font-bold text-petroleo' : 'text-petroleo-suave'}`}>
                 {({ isActive }) => (
                   <>
-                    <span className={`flex h-8 w-14 items-center justify-center rounded-pill transition-colors duration-claro ease-claro ${isActive ? 'bg-agua' : ''}`}>
+                    <span className={`flex h-8 w-14 items-center justify-center rounded-pill transition-colors duration-claro ease-claro ${isActive ? 'bg-brote text-petroleo' : ''}`}>
                       <Icono nombre={n.i} />
                     </span>
                     {n.t}

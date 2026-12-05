@@ -16,17 +16,20 @@ const ICONO: Record<string, NombreIcono> = {
   vegetacion: 'hoja',
 }
 
-/** "Por qué": hasta 3 factores, cada uno con su icono. Son asociaciones, no causas. */
-export default function Factores({ factores, compacto = false }: { factores: { variable: string; texto: string }[]; compacto?: boolean }) {
+/** "Por qué": hasta 3 factores, cada uno con su icono. Son asociaciones, no causas. `oscuro` = sobre el bloque de marca. */
+export default function Factores({ factores, compacto = false, oscuro = false }: {
+  factores: { variable: string; texto: string }[]; compacto?: boolean; oscuro?: boolean
+}) {
   if (factores.length === 0) return null
+  const circulo = oscuro ? 'bg-marfil/10 text-brote' : 'bg-agua text-petroleo'
   return (
-    <ul className={compacto ? 'space-y-2' : 'space-y-3'}>
+    <ul className={compacto ? 'space-y-2.5' : 'space-y-3'}>
       {factores.slice(0, 3).map((f) => (
         <li key={f.variable} className="flex items-center gap-3">
-          <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-blanco/80 text-petroleo ${compacto ? 'h-8 w-8' : 'h-10 w-10'}`}>
-            <Icono nombre={ICONO[f.variable] ?? 'info'} className={compacto ? 'h-4 w-4' : 'h-5 w-5'} />
+          <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full ${circulo} ${compacto ? 'h-9 w-9' : 'h-10 w-10'}`}>
+            <Icono nombre={ICONO[f.variable] ?? 'info'} className={compacto ? 'h-[18px] w-[18px]' : 'h-5 w-5'} />
           </span>
-          <span className={compacto ? 'text-aux' : ''}>{f.texto}</span>
+          <span className={`${compacto ? 'text-aux' : ''} ${oscuro ? 'text-marfil/90' : ''}`}>{f.texto}</span>
         </li>
       ))}
     </ul>

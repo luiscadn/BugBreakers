@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Icono } from './Iconos'
+import { Icono, type NombreIcono } from './Iconos'
 
 export type Valores = Record<string, string | number | null>
 
-interface Base { id: string; titulo: string; ayuda?: string; mostrarSi?: (r: Valores) => boolean }
+interface Base {
+  id: string; titulo: string; ayuda?: string; mostrarSi?: (r: Valores) => boolean
+  /** Ícono grande del tema de la pregunta y nombre de la sección ("Tu casa y tu entorno", "El clima"…). */
+  icono?: NombreIcono; seccion?: string
+}
+/** Ícono por defecto de las respuestas sí / no / no sé. */
+const ICONO_SNS: Record<string, NombreIcono> = { si: 'si', no: 'no', no_se: 'duda' }
 export interface PreguntaOpciones extends Base {
   tipo: 'opciones'
-  opciones: { valor: string; etiqueta: string; detalle?: string }[]
+  opciones: { valor: string; etiqueta: string; detalle?: string; icono?: NombreIcono; escala?: number }[]
+  /** `cuadricula`: tarjetas grandes en 2 columnas (urbana / rural, escalas de lluvia y calor). */
+  disposicion?: 'lista' | 'cuadricula'
   /** Si devuelve true, el flujo termina de inmediato con lo respondido hasta aquí. */
   corta?: (valor: string) => boolean
   /** Marca visible de que es un signo de alarma. */
@@ -75,43 +83,78 @@ export default function Flujo({ preguntas, onTerminar, onCancelar, nombre }: Pro
   }
 
   const total = visibles.length
+  const alarma = q.tipo === 'opciones' && q.marca === 'alarma'
+  const icono: NombreIcono = q.icono ?? (alarma ? 'alerta' : 'sintomas')
   return (
-    <section aria-label={nombre} className="flex min-h-[calc(100dvh-15rem)] flex-col">
+    <section aria-label={nombre} className="flex flex-col">
       <div className="flex items-center justify-between">
         <button type="button" onClick={atras} className="btn-fantasma -ml-3 flex items-center gap-1 rounded-control">
           <Icono nombre="atras" className="h-5 w-5" /> {i === 0 ? 'Salir' : 'Atrás'}
         </button>
-        <p className="text-aux font-bold text-petroleo-suave" aria-live="polite">{textoAvance(i, total, preguntas.length)}</p>
+        <p className="rounded-pill bg-blanco px-3 py-1 text-aux font-bold text-petroleo shadow-tarjeta" aria-live="polite">{textoAvance(i, total, preguntas.length)}</p>
       </div>
-      <div className="mt-1 flex gap-[3px]" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={i + 1}
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-petroleo/[.08]" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={i + 1}
         aria-valuetext={textoAvance(i, total, preguntas.length)} aria-label="Avance del cuestionario">
-        {visibles.map((p, n) => (
-          <span key={p.id} className={`h-1 flex-1 rounded-full transition-colors duration-claro ease-claro ${n <= i ? 'bg-turquesa' : 'bg-petroleo/[.14]'}`} />
-        ))}
+        <span className="block h-full rounded-full bg-gradient-to-r from-turquesa to-brote transition-[width] duration-300 ease-claro"
+          style={{ width: `${((i + 1) / total) * 100}%` }} />
       </div>
 
-      <div key={q.id} className="pregunta-entra flex flex-1 flex-col" style={{ '--dx': `${dx}px` } as React.CSSProperties}>
-        <div className="pt-8">
-          {q.tipo === 'opciones' && q.marca === 'alarma' && (
-            <p className="mb-3 inline-flex min-h-[32px] items-center gap-2 rounded-pill bg-urgencia-fondo px-3 text-aux font-bold text-petroleo">
-              <Icono nombre="alerta" className="h-4 w-4 text-urgencia" /> Signo de alarma
-            </p>
-          )}
-          <h1 ref={titulo} tabIndex={-1} className="outline-none">{q.titulo}</h1>
+      <div key={q.id} className="pregunta-entra flex flex-col" style={{ '--dx': `${dx}px` } as React.CSSProperties}>
+        <div className={`mt-6 rounded-[24px] p-6 ${alarma ? 'bg-urgencia-fondo' : 'bg-blanco shadow-tarjeta'}`}>
+          <div className="flex items-center gap-3">
+            <span aria-hidden="true" className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${alarma ? 'bg-urgencia text-blanco' : 'bg-agua text-turquesa-texto'}`}>
+              <Icono nombre={icono} className="h-7 w-7" />
+            </span>
+            {alarma ? (
+              <p className="inline-flex items-center gap-2 rounded-pill bg-blanco px-3 py-1 text-aux font-bold text-urgencia">
+                <Icono nombre="alerta" className="h-4 w-4" /> Signo de alarma
+              </p>
+            ) : q.seccion ? <p className="text-aux font-bold text-turquesa-texto">{q.seccion}</p> : null}
+          </div>
+          <h1 ref={titulo} tabIndex={-1} className="mt-4 outline-none">{q.titulo}</h1>
           {q.ayuda && <p className="mt-2 text-aux text-petroleo-suave">{q.ayuda}</p>}
         </div>
 
-        {q.tipo === 'opciones' && (
-          <div className="mt-auto space-y-3 pt-8" role="group" aria-label={q.titulo}>
+        {q.tipo === 'opciones' && q.disposicion === 'cuadricula' && (
+          <div className="mt-5 grid grid-cols-2 gap-3" role="group" aria-label={q.titulo}>
             {q.opciones.map((o) => {
               const activa = (elegida ?? (resp[q.id] as string | undefined)) === o.valor
               return (
-                <button key={o.valor} type="button" aria-pressed={activa} className="opcion"
-                  onClick={() => tocar(o.valor, q.corta?.(o.valor) ?? false)}>
-                  <span>
-                    {o.etiqueta}
+                <button key={o.valor} type="button" aria-pressed={activa} onClick={() => tocar(o.valor, q.corta?.(o.valor) ?? false)}
+                  className={`flex min-h-[124px] flex-col items-start justify-between rounded-[20px] border-2 p-4 text-left transition-all duration-claro ease-claro active:scale-[0.98] ${activa ? 'border-turquesa bg-agua' : 'border-transparent bg-blanco shadow-tarjeta hover:border-turquesa/40'}`}>
+                  {o.escala !== undefined ? <Escala n={o.escala} icono={o.icono ?? 'gota'} activa={activa} /> : (
+                    <span aria-hidden="true" className={`flex h-11 w-11 items-center justify-center rounded-xl ${activa ? 'bg-turquesa text-blanco' : 'bg-agua text-turquesa-texto'}`}>
+                      <Icono nombre={o.icono ?? 'info'} />
+                    </span>
+                  )}
+                  <span className="mt-3 block">
+                    <span className="block text-label">{o.etiqueta}</span>
                     {o.detalle && <span className="block text-aux text-petroleo-suave">{o.detalle}</span>}
                   </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+
+        {q.tipo === 'opciones' && q.disposicion !== 'cuadricula' && (
+          <div className="mt-5 space-y-3" role="group" aria-label={q.titulo}>
+            {q.opciones.map((o) => {
+              const activa = (elegida ?? (resp[q.id] as string | undefined)) === o.valor
+              const ic = o.icono ?? ICONO_SNS[o.valor]
+              return (
+                <button key={o.valor} type="button" aria-pressed={activa} onClick={() => tocar(o.valor, q.corta?.(o.valor) ?? false)}
+                  className={`flex min-h-[64px] w-full items-center gap-4 rounded-[18px] border-2 px-4 py-3 text-left text-body transition-all duration-claro ease-claro active:scale-[0.99] ${activa ? 'border-turquesa bg-agua' : 'border-transparent bg-blanco shadow-tarjeta hover:border-turquesa/40'}`}>
+                  {ic && (
+                    <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${activa ? 'bg-turquesa text-blanco' : 'bg-marfil text-petroleo'}`}>
+                      <Icono nombre={ic} className="h-6 w-6" />
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold">{o.etiqueta}</span>
+                    {o.detalle && <span className="block text-aux text-petroleo-suave">{o.detalle}</span>}
+                  </span>
+                  <span aria-hidden="true" className={`h-6 w-6 shrink-0 rounded-full border-2 ${activa ? 'border-turquesa bg-turquesa shadow-[inset_0_0_0_4px_#D3E8E4]' : 'border-petroleo/25'}`} />
                 </button>
               )
             })}
@@ -129,13 +172,26 @@ export default function Flujo({ preguntas, onTerminar, onCancelar, nombre }: Pro
   )
 }
 
+/** Escala visual: n íconos llenos de 3 (0 = ninguno), para lluvia y calor. */
+function Escala({ n, icono, activa }: { n: number; icono: NombreIcono; activa: boolean }) {
+  return (
+    <span aria-hidden="true" className="flex gap-1">
+      {[0, 1, 2].map((k) => (
+        <span key={k} className={`flex h-9 w-9 items-center justify-center rounded-lg ${k < n ? (activa ? 'bg-turquesa text-blanco' : 'bg-agua text-turquesa-texto') : 'bg-petroleo/[.05] text-petroleo/25'}`}>
+          <Icono nombre={icono} className="h-5 w-5" />
+        </span>
+      ))}
+    </span>
+  )
+}
+
 const PASO = 'flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-petroleo bg-blanco font-display text-h2 text-petroleo transition-colors duration-claro ease-claro hover:bg-agua disabled:opacity-40'
 
 function Numero({ q, inicial, onOk }: { q: PreguntaNumero; inicial: number; onOk: (v: number | null) => void }) {
   const [v, setV] = useState(inicial)
   const ajustar = (d: number) => setV((x) => Math.min(q.max, Math.max(q.min, x + d)))
   return (
-    <div className="mt-auto space-y-4 pt-8">
+    <div className="mt-5 space-y-4">
       <div className="flex items-center justify-between gap-3">
         <button type="button" onClick={() => ajustar(-1)} disabled={v <= q.min} aria-label="Restar uno" className={PASO}><Icono nombre="menos" /></button>
         <div className="min-w-0 flex-1">
@@ -161,7 +217,7 @@ function Edad({ inicial, onOk }: { inicial?: number; onOk: (v: number | null) =>
   const valido = txt !== '' && Number.isFinite(n) && n >= 0 && n <= max
   const error = txt !== '' && !valido
   return (
-    <div className="mt-auto space-y-4 pt-8">
+    <div className="mt-5 space-y-4">
       <div className="grid grid-cols-2 gap-2" role="group" aria-label="Unidad de edad">
         {(['anios', 'meses'] as const).map((u) => (
           <button key={u} type="button" aria-pressed={unidad === u} onClick={() => setUnidad(u)}
