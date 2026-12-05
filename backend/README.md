@@ -11,7 +11,7 @@ python -m data_pipeline.run
 
 cd backend
 pip install -r requirements.txt
-python -m app.cargar                                     # 1.122 municipios, paquetes y centros
+python -m app.cargar                                     # 1.122 municipios, paquetes, centros y casos 2022–2024 (caso_semana)
 python -m app.cargar --usuario admin@demo.co "<clave de 10+>" admin
 uvicorn app.main:app --reload                            # http://localhost:8000/docs
 python -m pytest -q
@@ -50,6 +50,10 @@ tests/          pytest (base SQLite temporal, modelos falsos)
 - **RLS activado sin políticas en todas las tablas** (`crear_tablas`): la API de datos de Supabase (claves anon/authenticated) no ve nada. El backend entra como `postgres`, que se salta RLS.
 - **La carga reemplaza paquetes y centros, pero no borra municipios**, porque `PrediccionRiesgo` apunta a ellos.
 - Las pruebas activan las llaves foráneas en SQLite para fallar igual que PostgreSQL.
+- **Recálculo de predicciones en segundo plano** (`POST /v1/admin/predicciones/recalcular`, `202`): pide el clima reciente de toda Colombia a NASA POWER (API regional: 4 bloques × 3 variables) y asigna a cada municipio la celda más cercana. Tarda menos de 1 minuto; el avance se ve en `GET /v1/admin/predicciones/estado`. Hasta tener el Modelo A real, todas las predicciones dan 0,5 (`version_modelo` = `falso`).
+- **Despliegue:** `render.yaml` en la raíz (New > Blueprint). Pide `DATABASE_URL` y `CORS_ORIGINS`; `JWT_SECRET` lo genera Render.
+- **CI:** `.github/workflows/pruebas.yml` corre pytest de la API y del pipeline en cada PR y push a `develop` o `main`.
+- **Clima reciente de NASA POWER, no de Open-Meteo:** es la fuente de los percentiles del paquete. Open-Meteo da otra escala (validación en `data_pipeline/reporte_calidad.md`).
 - Probado contra Supabase (4-dic): salud, municipios, paquete, centros, `/v1/sync` dos veces sin duplicar (rama `ON CONFLICT` de PostgreSQL) y login.
 
 Para el panel: proteger rutas con `Depends(requiere_rol("entidad", "admin"))` de `app.seguridad`.

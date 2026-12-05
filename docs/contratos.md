@@ -7,9 +7,9 @@ Cada dueño llena su sección antes de las **17:00 del viernes 4-dic**. Cambiar 
 | 1. Variables de cada modelo | Carol | José David, Isabella | Pendiente |
 | 2. Esquema del paquete del municipio | José David | Isabella, Luis, Juan José | Borrador |
 | 3. Endpoints y cuerpos JSON de la API | José David (públicos), María Juliana (panel y mapa) | Equipo móvil, María Juliana | Borrador (públicos); panel y mapa implementados |
-| 4. Lote de `/v1/sync` | José David y Luis | José David, Luis | Borrador (falta Luis) |
+| 4. Lote de `/v1/sync` | José David y Luis | José David, Luis | Acordado (alineado con `backend/app/features/sync/router.py`) |
 | 5. Reglas OPS y catálogo de precauciones | Isabella | José David, Juan José | Pendiente |
-| 6. Firmas de las funciones de la app | Isabella y Luis | Juan José | Pendiente |
+| 6. Firmas de las funciones de la app | Isabella y Luis | Juan José | Borrador (Luis listo; falta Isabella) |
 | 7. GeoJSON del mapa | José David | María Juliana, Juan José | Borrador |
 
 ## 1. Variables de cada modelo · Carol
@@ -46,9 +46,11 @@ Lo sirve `GET /v1/municipios/{cod}/paquete`. La app (Luis) lo guarda en IndexedD
   "lon": -76.5225,
   "variables_fijas": {
     "altitud_m": 1009,
+    "poblacion": 1785267,
     "pct_urbano": 0.98,
     "anios_con_brote_5": 3,
     "casos_hist_semana": {"1": 12.4, "2": 13.1, "...": 0, "53": 10.2},
+    "incid_hist_semana": {"1": 0.69, "2": 0.73, "...": 0, "53": 0.57},
     "temp_normal": {"1": 24.1, "2": 24.3, "...": 0, "53": 23.9}
   },
   "percentiles_clima": {
@@ -87,8 +89,8 @@ Reglas:
 - Las claves de `casos_hist_semana` y `temp_normal` son la semana epidemiológica (`"1"` a `"53"`). Las de `percentiles_clima.mes` son el mes (`"1"` a `"12"`).
 - La app elige el mes actual del teléfono para convertir "nada / poca / normal / mucha lluvia" en percentil 10 / 35 / 60 / 90, y "menos / igual / más calor" en 25 / 50 / 75.
 - `prediccion_vigente` puede ser `null` si aún no hay modelo. La app muestra entonces "sin predicción" y usa solo las reglas.
-- Unidades: lluvia en mm acumulados, temperatura en °C (NASA POWER, sesgada en montaña) y humedad en %. `casos_hist_semana` es el promedio de casos de esa semana en 2020–2024: **casos, no incidencia**, hasta tener la población del DANE. Por lo mismo, `pct_urbano` va en `null`.
-- `centros`: hasta 20 IPS del municipio, primero las públicas (sin profesionales independientes, que son personas naturales). El `id` es el `codigohabilitacionsede` del REPS. **Hoy `lat`, `lon`, `telefono` y `tiene_urgencias` van en `null`**: el REPS no los trae. Se completarán a mano para los municipios de la demo.
+- Unidades: lluvia en mm acumulados, temperatura en °C (NASA POWER, sesgada en montaña) y humedad en %. `casos_hist_semana` es el promedio de casos de esa semana en 2020–2024 e `incid_hist_semana` lo mismo por 100.000 habitantes. `poblacion` es el Censo 2018 (grilla de 1 km del DANE) y `pct_urbano` la fracción de esa población en celdas de ciudad o intermedias. Ambos van en `null` para `27493` (Nuevo Belén de Bajirá, creado después del censo).
+- `centros`: hasta 20 IPS del municipio, primero las públicas (sin profesionales independientes, que son personas naturales). El `id` es el `codigohabilitacionsede` del REPS. Los del REPS llevan `lat`, `lon`, `telefono` y `tiene_urgencias` en `null`, porque el REPS no los trae. **En Cali, Tuluá y Bucaramanga van primero hasta 60 centros de OpenStreetMap con coordenadas** (`id` = `osm-n…` o `osm-w…`, `tipo` = `Hospital` o `Clínica`, `tiene_urgencias` = `true` si OSM lo marca). Están ordenados: urgencias, hospitales, clínicas y luego por distancia a la cabecera.
 
 ## 3. Endpoints de la API · José David y María Juliana
 
@@ -102,7 +104,7 @@ Swagger (`/docs`) es la fuente definitiva una vez desplegado. Base: `https://<ap
 | `GET /v1/municipios` | — | `[{"cod_divipola": "76001", "nombre": "CALI", "departamento": "VALLE DEL CAUCA", "lat": 3.43, "lon": -76.52}]` (1.122 elementos; también está como archivo estático `municipios_coords.json`, contrato 7) |
 | `GET /v1/municipios/{cod}/paquete` | `cod` de 5 dígitos | Paquete del contrato 2. `404` si el código no existe |
 | `GET /v1/modelos/manifiesto` | — | `{"riesgo": {"version": "1.0.0", "onnx": "/static/modelos/modelo_riesgo.onnx", "meta": "/static/modelos/modelo_riesgo.json"}, "sintomas": {...}, "reglas": {"version": "ops-2026.1", "url": "..."}}` |
-| `GET /v1/clima/{cod}/reciente` | `cod` | `{"cod_divipola": "76001", "hasta": "2026-12-03", "lluvia_2s": 41.2, "lluvia_4s": 95.0, "temp_2s": 24.6, "humedad_2s": 81.0, "percentiles": {"lluvia_2s": 64, "lluvia_4s": 70, "temp_2s": 58, "humedad_2s": 61}, "fuente": "open-meteo"}` (caché de 24 h) |
+| `GET /v1/clima/{cod}/reciente` | `cod` | `{"cod_divipola": "76001", "hasta": "2026-12-03", "lluvia_2s": 41.2, "lluvia_4s": 95.0, "temp_2s": 24.6, "humedad_2s": 81.0, "percentiles": {"lluvia_2s": 64, "lluvia_4s": 70, "temp_2s": 58, "humedad_2s": 61}, "fuente": "nasa-power"}` (caché de 24 h; `hasta` es el último día con dato, unos 3 días atrás) |
 | `POST /v1/riesgo/evaluar` | `{"cod_divipola": "76001", "respuestas": {...cuestionario del lugar...}, "usar_clima_real": true}` | `{"probabilidad": 0.41, "nivel": "medio", "frecuencia": "4 de cada 10", "factores": [...], "ajustes_reglas": ["entorno_3_factores"], "version_modelo": "1.0.0"}` |
 | `POST /v1/sintomas/evaluar` | `{"cod_divipola": "76001", "alarma": {"dolor_abdominal_intenso": "no", "vomito_persistente": "no", "sangrado": "no", "somnolencia": "no", "mareo_al_pararse": "no_se", "dificultad_respirar": "no"}, "variables": {"fiebre": 1, "cefalea": 1, "dolrretroo": null, "malgias": 1, "artralgia": 0, "erupcionr": 0, "diarrea": 0, "dias_enfermedad": 2, "edad": 34, "sexo_f": 1}, "embarazo": false}`. `null` = "no sé" | `{"nivel": "urgencias" \| "consulta_hoy" \| "consulta_vigila", "recomienda_prueba": true, "probabilidad": 0.27 \| null, "ajuste_regla": "embarazo" \| "menor_1" \| "mayor_65" \| null, "mensajes": ["..."], "version_modelo": "1.0.0", "version_reglas": "ops-2026.1"}`. Con signo de alarma (o "no sé" en uno), `nivel` = `urgencias` y `probabilidad` = `null`: no se consulta el modelo |
 | `GET /v1/centros?lat=&lon=&radio_km=10` | Coordenadas y radio (máximo 50 km) | `[{"id": "...", "nombre": "...", "direccion": "...", "telefono": "...", "lat": 3.45, "lon": -76.53, "distancia_km": 1.8, "tiene_urgencias": true}]`, ordenado por distancia |
@@ -114,8 +116,18 @@ Errores: `{"detalle": "texto"}` con `400`, `401`, `403`, `404`, `413`, `422` (va
 Notas de la implementación (4-dic, 21:00):
 - `GET /v1/auth/yo` con el token devuelve `usuario_id`, `rol` y `municipios`. Login limitado a 10 por minuto por IP.
 - `GET /v1/centros`: los centros con coordenadas se filtran por radio; los del REPS sin coordenadas se agregan para el municipio más cercano al punto, con `distancia_km` = `null`.
-- `POST /v1/riesgo/evaluar` con `usar_clima_real`: solo la lluvia real (Open-Meteo) reemplaza la respuesta; la temperatura sale de las respuestas, porque la de Open-Meteo no es comparable con los percentiles de NASA POWER.
+- Clima reciente de **NASA POWER**, la misma fuente de los percentiles del paquete. Open-Meteo se descartó para esto: en la validación de 2023 dio entre 1,4 y 2,5 veces más lluvia y unos 5 °C más en Cali, así que siempre caía en percentiles altos (`reporte_calidad.md`, "Validaciones").
+- `POST /v1/riesgo/evaluar` con `usar_clima_real`: los percentiles reales de lluvia, temperatura y humedad reemplazan las respuestas del cuestionario.
 - Mientras no estén los ONNX en `ml/export/`, los modelos son falsos (0,5) y `version_modelo` = `"falso"`.
+
+### Administración · José David (implementado)
+
+| Método y ruta | Entrada | Salida |
+| --- | --- | --- |
+| `POST /v1/admin/predicciones/recalcular` | Token de rol `admin` | `202` `{"estado": "en_curso"}`. Corre en segundo plano, menos de 1 minuto: predice la semana epidemiológica actual para los 1.122 municipios con clima reciente de NASA POWER (12 peticiones regionales), guarda en la tabla `prediccion_riesgo` y llena `prediccion_vigente` de cada paquete |
+| `GET /v1/admin/predicciones/estado` | Token de rol `admin` | `{"estado": "sin_correr" \| "en_curso" \| "listo" \| "error", "anio": 2026, "semana_epi": 48, "municipios": 1122, "con_clima_real": 1122, "version_modelo": "falso"}` |
+
+Para el mapa (María Juliana): leer `prediccion_riesgo` filtrando el `anio` y la `semana_epi` más recientes. Columnas: `cod_divipola`, `probabilidad`, `nivel` (`bajo`, `medio`, `alto`), `factores`, `version_modelo` y `emitida_en`.
 
 ### Panel y mapa · María Juliana (implementado el 4-dic en `backend/app/features/panel/`)
 
@@ -286,7 +298,7 @@ Las mismas estadísticas de 3.4 en CSV, para informes. Mismos parámetros (`cod`
 
 ## 4. Lote de `/v1/sync` · José David y Luis
 
-**Estado: borrador de José David (4-dic, 17:00); falta revisión de Luis.**
+**Estado: acordado y alineado con `backend/app/features/sync/router.py` (4-dic).**
 
 `POST /v1/sync`, sin autenticación, limitado a 30 peticiones por minuto por IP y **50 registros por lote**.
 
@@ -303,9 +315,9 @@ Las mismas estadísticas de 3.4 en CSV, para informes. Mismos parámetros (`cod`
      "cod_divipola": "76001", "celda_geo": "3.45,-76.53", "rango_edad": "15-44",
      "sintomas": {"fiebre": "si", "cefalea": "si", "erupcionr": "no", "dolor_abdominal_intenso": "no_se"},
      "dias_enfermedad": 2, "signo_alarma": true, "recomienda_prueba": true, "nivel": "urgencias",
-     "probabilidad": null, "version_modelo": "1.0.0", "version_reglas": "ops-2026.1"},
+     "probabilidad": null, "version_modelo": null, "version_reglas": "ops-2026.1"},
     {"tipo": "reporte", "id": "a9d24f10-...", "creado_en": "2026-12-05T01:15:00-05:00",
-     "cod_divipola": "76001", "celda_geo": "3.45,-76.53", "tipo_reporte": "criadero",
+     "cod_divipola": "76001", "celda_geo": null, "tipo_reporte": "criadero",
      "descripcion": "Llantas con agua en el lote de la esquina"}
   ]
 }
@@ -318,20 +330,26 @@ Respuesta `200`:
 ```
 
 Reglas:
-- `id` es un UUID v4 creado en el teléfono. **Un id ya recibido cuenta como aceptado** (idempotencia): la app lo marca `enviado` y no lo reenvía.
-- Se valida registro por registro: uno inválido va a `rechazados` y no tumba el lote. La app no reintenta los rechazados; los deja como `error` y los muestra en "Mis datos".
-- `celda_geo`: `"lat,lon"` con exactamente 2 decimales (unos 1 km). Más decimales se rechazan, para no recibir ubicaciones exactas.
-- `cod_divipola`: 5 dígitos y debe existir.
-- Valores permitidos:
+- `id` es un UUID v4 en minúsculas creado en el teléfono (`crypto.randomUUID()`). **Un id ya recibido cuenta como aceptado** (idempotencia): la app lo marca `enviado` y no lo reenvía.
+- Se valida registro por registro: uno inválido va a `rechazados` y no tumba el lote. La app no reintenta los rechazados; los deja como `error` (guardando `motivo`) y los muestra en "Mis datos".
+- Lote vacío (`{"registros": []}`) → `200` con `{"aceptados": [], "rechazados": []}`.
+- Más de 50 registros → `413` con `{"detalle": "máximo 50 registros por lote"}`.
+- `creado_en`: ISO 8601 con zona horaria (`-05:00` o `Z`).
+- `celda_geo`: `"lat,lon"` con exactamente 2 decimales en ambos números (`.toFixed(2)`, patrón `^-?\d{1,2}\.\d{2},-?\d{1,3}\.\d{2}$`, unos 1 km), **o `null`** si el GPS no estuvo disponible o fue denegado. Más de 2 decimales se rechaza para no recibir ubicaciones exactas.
+- `cod_divipola`: 5 dígitos (`^\d{5}$`) y debe existir en el catálogo.
+- Campos opcionales o `null` cuando no aplica modelo o el usuario responde `"no sé"`:
+  - En `evaluacion_lugar`: `probabilidad` (`0..1` o `null`), `version_modelo` (`string | null`, máx. 20 chars) y `version_reglas` (`string | null`, máx. 20 chars).
+  - En `test_sintomas`: `dias_enfermedad` (`0..30` o `null`), `probabilidad` (`0..1` o `null`), `version_modelo` (`string | null`, máx. 20 chars) y `version_reglas` (`string | null`, máx. 20 chars). Si hay signo de alarma y el flujo corta antes de preguntar días o correr el modelo, esos campos van en `null`.
+  - En `reporte`: `descripcion` es opcional (`string | null`, máximo 280 caracteres).
+- Valores y claves permitidos (`extra="forbid"` en cada registro y en `respuestas`):
+  - `respuestas` de `evaluacion_lugar`: `zona` (`"urbana" | "rural" | null`), `agua_almacenada`, `cortes_agua`, `llantas`, `basura`, `recipientes`, `vegetacion`, `casos_cerca` (`boolean`), `lluvia_2s` (`"nada" | "poca" | "normal" | "mucha" | null`), `calor` (`"menos" | "igual" | "mas" | null`). Si no hay respuesta manual (p. ej. clima en línea), enviar `null`.
+  - `sintomas` de `test_sintomas` (máx. 25 claves `^[a-z_]{3,30}$`, opcionales si cortó por alarma; valores `"si" | "no" | "no_se"`): signos de alarma (`dolor_abdominal_intenso`, `vomito_persistente`, `sangrado`, `somnolencia`, `mareo_al_pararse`, `dificultad_respirar`) y síntomas (`fiebre`, `cefalea`, `dolrretroo`, `malgias`, `artralgia`, `erupcionr`, `diarrea`). No incluir `ajuste_regla` en el payload de `/v1/sync`.
   - `rango_edad`: `<1`, `1-4`, `5-14`, `15-44`, `45-64`, `65+` (la edad exacta y el sexo se usan en el teléfono para el modelo, pero no se envían).
   - `nivel` de síntomas: `urgencias`, `consulta_hoy`, `consulta_vigila`.
   - `nivel` de lugar: `bajo`, `medio`, `alto`.
   - `tipo_reporte`: `casos_en_zona`, `criadero`, `fumigacion_pendiente`.
-  - Respuestas de síntomas: `si`, `no`, `no_se`.
-- **Campos de más se rechazan** (Pydantic `extra="forbid"`): cualquier nombre, documento, teléfono, correo o dirección hace que el registro vaya a `rechazados`.
-- `descripcion`: máximo 280 caracteres.
+- **Campos de más se rechazan**: cualquier nombre, documento, teléfono, correo o dirección hace que el registro vaya a `rechazados`.
 - Los registros sin consentimiento nunca llegan: se quedan en el teléfono como `local`.
-- Más de 50 registros → `413` con `{"detalle": "máximo 50 registros por lote"}`.
 
 ## 5. Reglas OPS y catálogo de precauciones · Isabella
 
@@ -339,7 +357,132 @@ Formato JSON versionado de los signos de alarma y de las precauciones (condicion
 
 ## 6. Firmas de las funciones de la app · Isabella y Luis
 
-Ejemplos que hay que definir: `evaluarSintomas(respuestas)`, `evaluarLugar(respuestas, paquete)`, `guardarRegistro(registro)`, `pendientes()`, `ubicacionActual()`.
+**Estado: borrador completo de Luis (4-dic); pendiente revisión de Isabella y uso en mocks de Juan José.**
+
+Las pantallas (`src/pages/`) solo importan funciones desde `src/logic/` y `src/offline/` (o `src/logic/mock.ts` y `src/offline/mock.ts` mientras llegan los módulos reales).
+
+### Módulo offline, ubicación, paquetes y sync · Luis (`frontend/app/src/offline/`)
+
+```ts
+export type EstadoSync = 'local' | 'pendiente' | 'enviado' | 'error';
+
+export type TipoRegistro = 'evaluacion_lugar' | 'test_sintomas' | 'reporte';
+
+export interface RegistroNuevo {
+  tipo: TipoRegistro;
+  cod_divipola: string;
+  celda_geo: string | null; // "lat,lon" con 2 decimales (.toFixed(2)) o null si no hubo GPS
+  // Campos específicos según tipo (ver Contrato 4)
+  [clave: string]: unknown;
+}
+
+export interface RegistroLocal extends RegistroNuevo {
+  id: string;                 // UUID v4 generado con crypto.randomUUID()
+  creado_en: string;          // ISO 8601 con zona horaria
+  estado_sync: EstadoSync;
+  error_sync?: string | null; // Motivo si el backend lo devolvió en rechazados
+}
+
+export interface ResultadoSync {
+  aceptados: number;
+  rechazados: number;
+  pendientes: number;
+  error_red?: string;
+}
+
+export interface UbicacionResultado {
+  lat: number | null;
+  lon: number | null;
+  cod_divipola: string | null;
+  nombre_municipio: string | null;
+  celda_geo: string | null; // "lat,lon" redondeado a 2 decimales (~1 km)
+  fuente: 'gps' | 'manual' | 'sin_ubicacion';
+}
+
+export interface PaqueteResultado {
+  paquete: PaqueteMunicipio | null; // Esquema del Contrato 2
+  origen: 'red' | 'cache' | 'sin_datos';
+  desactualizado: boolean;          // true si generado_en tiene más de 14 días
+}
+
+export interface CentroConDistancia {
+  id: string;
+  nombre: string;
+  direccion: string;
+  telefono: string;
+  lat: number;
+  lon: number;
+  tipo: string;
+  tiene_urgencias: boolean;
+  distancia_km: number | null; // null si no hay coordenadas del usuario
+}
+
+// Guarda en IndexedDB (Dexie). Si consentimiento=false queda 'local' y nunca se envía.
+// Si consentimiento=true queda 'pendiente' e intenta sincronizar en segundo plano si hay red.
+export function guardarRegistro(
+  registro: RegistroNuevo,
+  consentimiento: boolean
+): Promise<RegistroLocal>;
+
+// Cantidad de registros con estado_sync === 'pendiente' (para el badge superior).
+export function pendientes(): Promise<number>;
+
+// Lista todos los registros locales ordenados del más reciente al más antiguo (pantalla "Mis datos").
+export function listarRegistros(filtro?: { estado?: EstadoSync; tipo?: TipoRegistro }): Promise<RegistroLocal[]>;
+
+// Envía pendientes en lotes de hasta 50 a POST /v1/sync con backoff (1, 2, 4... hasta 60s).
+export function enviarAhora(): Promise<ResultadoSync>;
+
+// Lee GPS offline del navegador, ubica el municipio más cercano en municipios_coords.json
+// y devuelve celda_geo redondeada a 2 decimales. No falla si niegan GPS: retorna fuente 'sin_ubicacion'.
+export function ubicacionActual(): Promise<UbicacionResultado>;
+
+// Lee paquete de Dexie; si tiene > 24 h o no existe y hay internet, refresca desde GET /v1/municipios/{cod}/paquete.
+export function paqueteMunicipio(cod_divipola: string): Promise<PaqueteResultado>;
+
+// Calcula distancia haversine offline y ordena los centros del paquete del más cercano al más lejano.
+export function centrosOrdenados(
+  centros: PaqueteMunicipio['centros'],
+  coords?: { lat: number; lon: number } | null
+): CentroConDistancia[];
+
+// Elimina todos los registros locales del usuario y la caché de datos personales/paquetes en IndexedDB.
+export function borrarMisDatos(): Promise<void>;
+```
+
+### Módulo de lógica clínica, reglas y modelos ONNX · Isabella (`frontend/app/src/logic/`, propuesta a confirmar)
+
+```ts
+export function evaluarSintomas(respuestas: RespuestasSintomas): Promise<{
+  nivel: 'urgencias' | 'consulta_hoy' | 'consulta_vigila';
+  recomienda_prueba: boolean;
+  signo_alarma: boolean;
+  probabilidad: number | null;
+  ajuste_regla: 'embarazo' | 'menor_1' | 'mayor_65' | null;
+  mensajes: string[];
+  version_modelo: string | null;
+  version_reglas: string;
+}>;
+
+export function evaluarLugar(
+  respuestas: RespuestasLugar,
+  paquete: PaqueteMunicipio | null
+): Promise<{
+  probabilidad: number | null;
+  nivel: 'bajo' | 'medio' | 'alto';
+  frecuencia: string;
+  factores: Array<{ variable: string; texto: string }>;
+  ajustes_reglas: string[];
+  precauciones: Precaucion[];
+  version_modelo: string | null;
+  version_reglas: string;
+}>;
+
+export function seleccionarPrecauciones(
+  nivel: 'bajo' | 'medio' | 'alto',
+  respuestas: RespuestasLugar
+): Precaucion[];
+```
 
 ## 7. GeoJSON del mapa · José David
 
@@ -349,11 +492,13 @@ Ejemplos que hay que definir: `evaluarSintomas(respuestas)`, `evaluarLugar(respu
 | --- | --- | --- | --- |
 | `departamentos.geojson` | `frontend/panel/public/geo/` y `frontend/app/public/geo/` | `cod_dpto` (2 dígitos), `nombre` | 33 |
 | `municipios.geojson` | `frontend/panel/public/geo/` y `frontend/app/public/geo/` | `cod_mpio` (5 dígitos, DIVIPOLA), `cod_dpto`, `nombre` | 1.122 |
-| `comunas.geojson` | `frontend/panel/public/geo/` | `id` (`<cod_mpio>-<cod_comuna>`, ej. `76001-05`), `cod_mpio`, `nombre`, `tipo` (`Comuna`, `Localidad`, `Corregimiento`), geometría `MultiPolygon` | 465 (el DANE trae 466 polígonos; San Javier, `05001-13`, venía partida y se une) |
+| `comunas.geojson` | `frontend/panel/public/geo/` | `id` (`<cod_mpio>-<cod_comuna>`, ej. `76001-05`), `cod_mpio`, `nombre`, `tipo` (`Comuna`, `Localidad`, `Corregimiento`), `personas`, `viviendas` y `densidad_km2` (Censo 2018, suma de la grilla de 1 km; `null` en 28 comunas sin celdas pobladas dentro, casi todas corregimientos), geometría `MultiPolygon` | 465 (el DANE trae 466 polígonos; San Javier, `05001-13`, venía partida y se une) |
 | `municipios_coords.json` | `frontend/app/public/` | Arreglo `[{"cod": "76001", "nombre": "CALI", "depto": "VALLE DEL CAUCA", "lat": 3.43, "lon": -76.52}]`, sin geometría | 1.122 |
 
 Reglas:
 - Coordenadas en WGS84 (lat/lon), geometría simplificada a unos 200 m y 5 decimales.
 - Los nombres van en mayúsculas, como en el DANE. Para mostrarlos con tildes y formato de título, se convierten en el frontend.
 - **La llave para unir datos es siempre el código**, nunca el nombre. Lo que devuelve `/v1/mapa/riesgo` trae `cod_dpto`, `cod_mpio` o `id` de comuna según el nivel.
+- En `nivel=comuna`, `personas` y `densidad_km2` sirven para colorear **población expuesta** sin esperar a la API. Leyenda: "población expuesta", nunca "riesgo".
+- Casos observados por municipio y semana (2022–2024) están en la tabla `caso_semana` de la API (`cod_divipola, anio, semana_epi, casos, incidencia_100k, canal_p75`), para `/v1/mapa/riesgo` (casos recientes) y `/v1/panel/zonas/{cod}/serie`.
 - Para un municipio que no esté en los datos (p. ej. los códigos cambiados `27086` y `94663`), el frontend pinta "sin datos" en gris.

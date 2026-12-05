@@ -158,6 +158,47 @@ def altitud(out: Path) -> pd.DataFrame:
     return pd.DataFrame({"cod_mpio": muns.cod_mpio.values, "altitud_m": alts})
 
 
+# Municipios de la demo con centros de salud georreferenciados (Cali, Tuluá, Bucaramanga) y radio de búsqueda en m.
+CENTROS_DEMO = {"76001": 15000, "76834": 10000, "68001": 10000}
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+
+
+def centros_osm(out: Path) -> pd.DataFrame:
+    """Hospitales y clínicas con coordenadas de OpenStreetMap (ODbL) alrededor de los municipios de la demo.
+
+    El REPS no trae coordenadas; esto da "centros cercanos" real para la demo.
+    shortcut: solo los municipios de CENTROS_DEMO; para todo el país habría que geocodificar el REPS.
+    """
+    div_path = RAW / "divipola.csv"
+    if not div_path.exists():
+        save("divipola", divipola(div_path), div_path)
+    div = pd.read_csv(div_path, dtype={"cod_mpio": str}).set_index("cod_mpio")
+    filas = []
+    for cod, radio in CENTROS_DEMO.items():
+        la, lo = div.loc[cod, "latitud"], div.loc[cod, "longitud"]
+        q = f'[out:json][timeout:90];nwr["amenity"~"^(hospital|clinic)$"](around:{radio},{la},{lo});out center tags;'
+        for url in OVERPASS:
+            try:
+                elementos = _get(url, params={"data": q}, headers={"User-Agent": "bugbreakers-hackathon/0.1"}).json()["elements"]
+                break
+            except (requests.RequestException, ValueError):
+                continue
+        else:
+            raise RuntimeError(f"Overpass no respondió para {cod}")
+        for e in elementos:
+            tg = e.get("tags", {})
+            if "name" not in tg:
+                continue
+            c = e if "lat" in e else e["center"]
+            calle = " ".join(x for x in (tg.get("addr:street"), tg.get("addr:housenumber")) if x)
+            filas.append({"cod_mpio": cod, "osm_id": f'{e["type"]}/{e["id"]}', "nombre": tg["name"],
+                          "amenity": tg["amenity"], "lat": round(c["lat"], 6), "lon": round(c["lon"], 6),
+                          "urgencias": tg.get("emergency"), "direccion": calle or None,
+                          "telefono": tg.get("phone") or tg.get("contact:phone")})
+        time.sleep(2)  # cortesía con el servidor público
+    return pd.DataFrame(filas).drop_duplicates("osm_id")
+
+
 def clima_nasa_power(out: Path, max_municipios: int | None = None, desde: str = "20070101",
                      force: bool = False) -> pd.DataFrame:
     """Lluvia, temperatura y humedad diarias por centroide de municipio (NASA POWER, MERRA-2 0.5°).
@@ -241,6 +282,45 @@ def geo_comunas(out: Path) -> dict:
     return _arcgis_geojson("Comuna_Localidad/Serv_Comuna_Localidad_2018/FeatureServer/0")
 
 
+GRILLA = f"{DANE_GIS}/Grilla_DANE/Serv_Grilla_DANE/FeatureServer/1"
+
+
+def poblacion_grilla(out: Path) -> pd.DataFrame:
+    """Personas y viviendas (Censo 2018) por municipio y grado de urbanización, sumadas en el servidor del DANE
+    desde la grilla de 1 km (G3). degurba_l1 (verificado con Cali y Bogotá): 3 = ciudad, 2 = intermedio, 1 = rural.
+
+    Reemplaza al Excel manual de proyecciones mientras no esté: es el conteo del censo, no la proyección del año.
+    """
+    stats = json.dumps([{"statisticType": "sum", "onStatisticField": c, "outStatisticFieldName": c}
+                        for c in ("personas", "viviendas")])
+    filas = []
+    for where in ("dpto_cod < '50'", "dpto_cod >= '50'"):  # dos mitades: el servidor devuelve máximo 2.000 filas
+        j = _get(f"{GRILLA}/query", params={"where": where, "groupByFieldsForStatistics": "mpio_cod,degurba_l1",
+                                            "outStatistics": stats, "f": "json"}).json()
+        assert "features" in j and not j.get("exceededTransferLimit"), str(j)[:200]
+        filas += [f["attributes"] for f in j["features"]]
+    return pd.DataFrame(filas).rename(columns={"mpio_cod": "cod_mpio"})
+
+
+def grilla_comunas(out: Path) -> dict:
+    """Celdas de 1 km con población (G3) de los municipios que tienen comunas (G2), para la exposición por comuna."""
+    comunas = json.loads(_path("geo_comunas").read_text(encoding="utf-8")) if _path("geo_comunas").exists()         else geo_comunas(_path("geo_comunas"))
+    cods = sorted({f["properties"]["COD_MPIO"] for f in comunas["features"]})
+    feats = []
+    for cod in cods:
+        j = _get(f"{GRILLA}/query", params={"where": f"mpio_cod = '{cod}' AND personas > 0",
+                                            "outFields": "n6_cod,mpio_cod,personas,viviendas,degurba_l1",
+                                            "returnGeometry": "false", "returnCentroid": "true", "outSR": 4326,
+                                            "f": "json"}).json()
+        assert "features" in j and not j.get("exceededTransferLimit"), (cod, str(j)[:200])
+        for f in j["features"]:
+            c = f.get("centroid") or {}
+            if "x" in c:
+                feats.append({"type": "Feature", "properties": f["attributes"],
+                              "geometry": {"type": "Point", "coordinates": [round(c["x"], 5), round(c["y"], 5)]}})
+    return {"type": "FeatureCollection", "features": feats}
+
+
 # nombre -> (función, columnas/propiedades que deben existir). Las geo_* se guardan como .geojson
 
 SOURCES = {
@@ -256,10 +336,13 @@ SOURCES = {
     "emergencias_ungrd": (emergencias_ungrd, {"fecha", "evento", "codificaci_n_segun_divipola"}),
     "oni": (oni, {"SEAS", "YR", "ANOM"}),
     "altitud": (altitud, {"cod_mpio", "altitud_m"}),
+    "centros_osm": (centros_osm, {"cod_mpio", "osm_id", "nombre", "lat", "lon"}),
     "clima_nasa_power": (clima_nasa_power, {"cod_mpio", "YEAR", "DOY", "PRECTOTCORR", "T2M", "RH2M"}),
     "geo_departamentos": (geo_departamentos, {"DPTO_CCDGO", "DPTO_CNMBRE"}),
     "geo_municipios": (geo_municipios, {"MPIO_CDPMP", "MPIO_CNMBRE", "DPTO_CCDGO"}),
     "geo_comunas": (geo_comunas, {"COD_MPIO", "COD_LOC_COM", "NOM_LOC_COM"}),
+    "poblacion_grilla": (poblacion_grilla, {"cod_mpio", "degurba_l1", "personas", "viviendas"}),
+    "geo_grilla_comunas": (grilla_comunas, {"mpio_cod", "personas"}),
 }
 
 
