@@ -207,7 +207,7 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 - [x] Borradores de los **contratos 2** (paquete del municipio), **4** (lote de sync, con Luis) y **7** (GeoJSON). Endpoints públicos (parte del contrato 3). → `docs/contratos.md`
 - [x] Esqueleto de `backend/`:
   - `app/main.py` con `/v1/salud`, `app/db.py`, `app/models.py` y `requirements.txt` con versiones fijas. → `backend/README.md`
-- [ ] Crear la base PostgreSQL en Supabase o Neon y el Web Service en Render. (Supabase hecho y cargado; falta Render con `render.yaml`.) Variables de entorno: `DATABASE_URL`, `JWT_SECRET` y `CORS_ORIGINS`.
+- [ ] Crear la base PostgreSQL en Supabase o Neon y el Web Service en Render. (Supabase hecho y cargado; Web Service creado por Luis en https://alerta-dengue-api.onrender.com, base y login verificados; falta que despliegue `develop` y `CORS_ORIGINS` con las URLs de la app y el panel. → `backend/README.md`) Variables de entorno: `DATABASE_URL`, `JWT_SECRET` y `CORS_ORIGINS`.
 - [x] Esqueleto de `data_pipeline/` con `run.py` (`python -m data_pipeline.run`). → `data_pipeline/README.md`
 
 ### 2. Serie municipio × semana para Carol
