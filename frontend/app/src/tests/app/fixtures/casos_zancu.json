@@ -1,0 +1,202 @@
+[
+ {
+  "texto": "se marea al levantarse",
+  "clase": "alarma",
+  "p": 0.2278
+ },
+ {
+  "texto": "con dengue duelen los ojos",
+  "clase": "sintomas",
+  "p": 0.2952
+ },
+ {
+  "texto": "no deja de trasbocar",
+  "clase": "alarma",
+  "p": 0.4304
+ },
+ {
+  "texto": "el dengue se prende de una persona a otra",
+  "clase": "transmision",
+  "p": 0.2817
+ },
+ {
+  "texto": "el dengue es una infeccion",
+  "clase": "que_es",
+  "p": 0.224
+ },
+ {
+  "texto": "le dio un ataque y temblaba",
+  "clase": "fuera_de_tema",
+  "p": 0.1425
+ },
+ {
+  "texto": "me viene sangre en la orina",
+  "clase": "alarma",
+  "p": 0.8857
+ },
+ {
+  "texto": "la fiebre del dengue es alta",
+  "clase": "sintomas",
+  "p": 0.2578
+ },
+ {
+  "texto": "cuantos dias de fiebre son",
+  "clase": "duracion",
+  "p": 0.7879
+ },
+ {
+  "texto": "quien mira lo que respondo",
+  "clase": "privacidad",
+  "p": 0.5323
+ },
+ {
+  "texto": "hay vacuna en colombia",
+  "clase": "vacuna",
+  "p": 0.9342
+ },
+ {
+  "texto": "como son los sintomas",
+  "clase": "sintomas",
+  "p": 0.4089
+ },
+ {
+  "texto": "puedo ponerle repelente al bebe",
+  "clase": "ninos",
+  "p": 0.347
+ },
+ {
+  "texto": "esto es anonimo o no",
+  "clase": "privacidad",
+  "p": 0.4143
+ },
+ {
+  "texto": "le hace dano al bebe que espero",
+  "clase": "embarazo",
+  "p": 0.204
+ },
+ {
+  "texto": "el ibuprofeno es malo para el dengue",
+  "clase": "medicamentos",
+  "p": 0.3365
+ },
+ {
+  "texto": "en que horario salen",
+  "clase": "horario",
+  "p": 0.5902
+ },
+ {
+  "texto": "de donde sacan la informacion",
+  "clase": "app",
+  "p": 0.7259
+ },
+ {
+  "texto": "quien gano el clasico",
+  "clase": "fuera_de_tema",
+  "p": 0.4969
+ },
+ {
+  "texto": "el riesgo donde vivo como esta",
+  "clase": "riesgo_zona",
+  "p": 0.6491
+ },
+ {
+  "texto": "sirve sin datos",
+  "clase": "hidratacion",
+  "p": 0.2238
+ },
+ {
+  "texto": "el segundo dengue es mas peligroso",
+  "clase": "segunda_vez",
+  "p": 0.5131
+ },
+ {
+  "texto": "puedo echarme repelente estando en embarazo",
+  "clase": "embarazo",
+  "p": 0.7915
+ },
+ {
+  "texto": "esta muy decaido y no se levanta de la cama",
+  "clase": "alarma",
+  "p": 0.7785
+ },
+ {
+  "texto": "como saben el riesgo",
+  "clase": "riesgo_zona",
+  "p": 0.3539
+ },
+ {
+  "texto": "esta confundido y habla raro",
+  "clase": "alarma",
+  "p": 0.2687
+ },
+ {
+  "texto": "quien creo arca",
+  "clase": "app",
+  "p": 0.2679
+ },
+ {
+  "texto": "ya lo tuve me vuelve a dar",
+  "clase": "segunda_vez",
+  "p": 0.8397
+ },
+ {
+  "texto": "hay mucho dengue en mi barrio",
+  "clase": "riesgo_zona",
+  "p": 0.8711
+ },
+ {
+  "texto": "que jugos son buenos",
+  "clase": "saludo",
+  "p": 0.5029
+ },
+ {
+  "texto": "ayudame con una tarea de ingles",
+  "clase": "fuera_de_tema",
+  "p": 0.3919
+ },
+ {
+  "texto": "sirve fumigar la casa con insecticida",
+  "clase": "proteccion",
+  "p": 0.4128
+ },
+ {
+  "texto": "en que sitios de la casa se crian",
+  "clase": "criaderos",
+  "p": 0.5718
+ },
+ {
+  "texto": "listo muchas gracias",
+  "clase": "gracias",
+  "p": 0.9727
+ },
+ {
+  "texto": "necesito ir al medico donde voy",
+  "clase": "centros",
+  "p": 0.9137
+ },
+ {
+  "texto": "hay clinica en mi municipio",
+  "clase": "riesgo_zona",
+  "p": 0.5969
+ },
+ {
+  "texto": "linea de emergencias",
+  "clase": "emergencia",
+  "p": 0.9229
+ },
+ {
+  "texto": "embarazo y dengue que hago",
+  "clase": "embarazo",
+  "p": 0.8786
+ },
+ {
+  "texto": "en cuantos dias se pasa",
+  "clase": "duracion",
+  "p": 0.9061
+ },
+ {
+  "texto": "que le empieza a dar a uno",
+  "clase": "sintomas",
+  "p": 0.3118
+ }
+]
