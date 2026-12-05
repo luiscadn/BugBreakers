@@ -14,6 +14,37 @@ Las metas y su estado actual están en `metas_rendimiento.md`. Los resultados de
 
 El conectado 4.1.0 es el del experimento X1 (límite del canal futuro) con el umbral del 85 % de sensibilidad (X2). Lo exporta la celda X5 de `experimentos_v4_mejoras.py`.
 
+## 2a. En un Mac o Linux: un solo comando
+
+Desde la raíz del repo, en la rama `feature/mejoras`:
+
+```bash
+bash ml/correr_mejoras_mac.sh --subir
+tail -f data/ml_local/avance.log      # avance por celda, en otra terminal
+```
+
+Qué hace, en orden:
+
+1. La primera vez crea `ml/.venv` con Python 3.12 (con `uv` si está; si no, con `python3.12`) e instala `ml/requirements.txt`.
+2. Corre el cuaderno v4 con los experimentos X1 a X9 y las celdas A1 a A4 de la v5. Usa el modo `--rapido`, que apaga SINAN Brasil, TabPFN y Chronos: son descargas y modelos pesados que no cambian el conectado. `caffeinate` evita que el Mac se duerma.
+3. `ml/traer_resultados.py` copia a `ml/export/` el conectado 4.1 y sus archivos, y a `ml/export/v4_local/` y `v5_local/` las tablas. Nunca toca `modelo_riesgo.*` ni `modelo_sintomas.*`, que usa la app. Al final imprime la comparación justa.
+4. `ml/verificar_modelos.py` comprueba que los ONNX reproducen las probabilidades del cuaderno.
+5. Con `--subir`, hace commit y push de `ml/export/` a `feature/mejoras`. Si la verificación falla, no sube nada.
+
+Opciones: `--sin-v5` (solo lo que pide la rúbrica) y `--completo` (también Brasil, TabPFN y Chronos). La GPU del Mac no acelera nada salvo Chronos: los modelos son Gradient Boosting en CPU. La primera corrida tarda más porque descarga los datos por API; la caché queda en `data/ml_local/`, que no se versiona.
+
+**Qué mirar en el resumen** (sale de X6 a X9):
+
+| Pregunta | Tabla | Qué debería salir para que la mejora sea defendible |
+| --- | --- | --- |
+| ¿Le gana al canal con el mismo dato? | `comparacion_justa_modelo_a.csv` | El conectado por encima del canal con rezago t-2 en F1, en la prueba **y** en validación |
+| ¿El ML aporta, o basta una regla? | La misma, filas "Regla simple" y "Regresión logística" | Si la regla simple empata con el conectado, decirlo: lo que vale es el dato reciente más el límite futuro |
+| ¿Avisa antes? | `anticipacion_comparacion_modelo_a.csv` | Más brotes avisados con 2 semanas que el canal con rezago y la persistencia. El canal de la semana t da 0 % por construcción |
+| ¿La diferencia es real? | `bootstrap_diferencias_modelo_a.csv` | Intervalo del 95 % de la diferencia de F1 que no cruce el 0 |
+| ¿Dónde falla? | `metricas_por_anio_tamano_modelo_a.csv` | Por año (2023 frente a 2024) y en municipios con pocos casos |
+
+Las cifras de README, `ml/README.md` y `metas_rendimiento.md` se actualizan desde estas tablas, nunca a mano, y todas desde la misma corrida.
+
 ## 2. Correr todo en un PC (unos 25 minutos)
 
 ```bash

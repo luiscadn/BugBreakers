@@ -1,0 +1,20 @@
+# Entorno para correr los cuadernos de ml/ fuera de Colab (versiones de la corrida de Colab, pip_freeze_colab.txt).
+# Python 3.12. Lo instala ml/correr_mejoras_mac.sh; a mano: python3.12 -m venv ml/.venv && ml/.venv/bin/pip install -r ml/requirements.txt
+scikit-learn==1.6.1
+pandas==2.2.3
+numpy==2.4.6
+scipy==1.16.3
+skl2onnx==1.20.0
+onnx==1.23.2
+onnxruntime==1.32.0
+epiweeks==2.4.0
+seaborn==0.13.2
+matplotlib==3.10.0
+pyarrow==23.0.1
+requests==2.32.4
+optuna
+torch
+nbformat
+nbclient
+ipykernel
+ipython
