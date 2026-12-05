@@ -1,4 +1,4 @@
-# Guion de la presentación · Alerta Dengue
+# Guion de la presentación · Arca
 
 **Presentan:** Juan José Contreras (convence: problema, personas, demo e impacto) y Carol Mosquera (explica: datos, modelos y límites técnicos).
 **Duración:** 6:00 exactos, más 4 minutos de preguntas.
@@ -31,13 +31,15 @@ Lo que va entre corchetes es acción, no se dice. Los tiempos son acumulados.
 
 ### 1 · Portada · 0:00 a 0:15 · Juan José
 
-> Buenos días. Soy Juan José y ella es Carol, del equipo BugBreakers. Les presentamos Alerta Dengue: una app para la gente y un panel para la secretaría de salud, conectados entre sí.
+> Buenos días. Soy Juan José y ella es Carol, del equipo BugBreakers. Les presentamos Arca: una app para la gente, con Zancu, y un panel para la secretaría de salud, con Repe, conectados entre sí.
 
 ### 2 · El problema · 0:15 a 0:50 · Juan José
 
 > Hoy, en Colombia, una secretaría de salud sabe que hay un brote de dengue con el canal endémico: compara los casos de esta semana con los de años anteriores. El problema es que esa alarma se enciende cuando el brote ya empezó.
 >
 > Y del otro lado está la gente. En un barrio o una vereda con mala señal, alguien con fiebre no sabe si es urgente, y quien ve un criadero no tiene a quién avisar.
+>
+> Y hay un problema más: el dato oficial llega tarde también para cualquier modelo. Los casos públicos se publican con meses de retraso.
 >
 > Construimos para esas dos personas: la que vive el dengue y la que decide a dónde mandar la brigada.
 
@@ -63,13 +65,13 @@ Lo que va entre corchetes es acción, no se dice. Los tiempos son acumulados.
 >
 > **Juan José:** [Abre Mis datos y muestra la pantalla.] Y en mi celular dice "Atendido". La persona que avisó sabe que alguien hizo algo. Eso es lo que no existe hoy: el aviso va y la respuesta vuelve.
 
-### 5 · Dengue en Claro, el panel · 2:20 a 2:50 · Juan José
+### 5 · Arca, el panel · 2:20 a 2:50 · Juan José
 
 [Carol pasa al mapa del panel mientras Juan José habla.]
 
 > Este es el panel. La secretaría entra con su usuario y solo ve sus municipios. Tiene dos mapas que nunca se mezclan: los casos reales que se notificaron y la predicción del modelo. Ordena los municipios por prioridad y muestra la historia de cada uno.
 >
-> Responde una sola pregunta: ¿a dónde mando la brigada esta semana? Carol, cuéntales de dónde sale esa predicción.
+> Responde una sola pregunta: ¿a dónde mando la brigada esta semana? Y tiene a Repe, un asistente que responde sobre los datos del panel; en la app, el asistente es Zancu. Carol, cuéntales de dónde sale esa predicción.
 
 ### 6 · Los datos · 2:50 a 3:35 · Carol
 
@@ -95,13 +97,13 @@ Lo que va entre corchetes es acción, no se dice. Los tiempos son acumulados.
 >
 > Dos: la app, cuando no tiene esos datos, usa solo el clima y la historia, y así pone a casi todo el país en riesgo alto. Por eso ahí lo usamos para comparar municipios, no para declarar brotes.
 >
-> **Juan José:** Y tres: el cuestionario de síntomas no está validado con pacientes. Orienta, no diagnostica. Antes de usarlo en serio necesita revisión médica y un piloto con una secretaría.
+> **Juan José:** Y tres: el cuestionario de síntomas no está validado con pacientes. Orienta, no diagnostica. Antes de usarlo en serio necesita revisión médica.
 
 ### 9 · En una frase · 5:20 a 5:50 · Juan José
 
-> En una frase: lo que una persona reporta desde su barrio, aunque no tenga internet, le llega a quien decide; y lo que la secretaría hace, le llega de vuelta.
+> En una frase: Arca no es una app y un panel; es vigilancia participativa. Los datos oficiales llegan tarde, y Arca produce señales al día: cuestionarios de síntomas y reportes, anónimos y por zona, que alimentan la alerta temprana. La gente no solo recibe la alerta: la alimenta.
 >
-> Está desplegado y funciona hoy, con el código público y más de cuatrocientas pruebas automáticas. Para usarlo el lunes, una secretaría solo tiene que compartir su conteo semanal de casos.
+> Todavía no hemos medido si esas señales se adelantan a los casos: eso necesita semanas de uso real. Lo que sí está medido es el modelo del panel: con los casos recientes, avisa con dos semanas o más en el 72 % de los brotes, frente al 26 % del canal endémico con el mismo dato. Está desplegado y funciona hoy, con el código público y más de cuatrocientas pruebas automáticas.
 
 ### 10 · Gracias · 5:50 a 6:00 · Juan José
 
@@ -126,6 +128,8 @@ Regla: responde quien sabe. Si la pregunta es mixta, empieza Juan José con el "
 | ¿Cómo manejan el retraso de notificación del SIVIGILA? | Carol | El modelo solo usa casos de hasta dos semanas antes. No simulamos datos incompletos en tiempo real, así que la cifra es optimista; está en los límites. |
 | ¿Dónde falla el modelo? | Carol | En años con pocos brotes, como 2016, alerta de más y queda por debajo del canal. Y en municipios con pocos casos tiene más falsas alarmas. |
 | ¿Los datos del panel son reales? | Carol | Los casos y la predicción, sí. Las señales de la comunidad son de demostración y van rotuladas "Simulado". El reporte de la demo es real. |
+| ¿Las señales de la app predicen brotes? | Juan José, y Carol si piden detalle | Todavía no lo sabemos y no lo afirmamos. Para saberlo hay que comparar, durante varias semanas, los cuestionarios con prueba recomendada o signos de alarma contra los casos notificados. Hoy sirven para que la secretaría vea dónde revisar primero. Lo que sí está medido es el modelo del panel (72 % de brotes avisados con 2 semanas o más, frente al 26 % del canal). |
+| ¿Por qué Zancu en la app y Repe en el panel? | Juan José | Zancu es el mosquito que le enseña a la gente a no dejarlo vivir; Repe, el repelente, ayuda a la secretaría a leer sus datos. Comparten el mismo conocimiento de dengue (OPS y MinSalud). |
 | ¿Por qué no hay riesgo por barrio ni datos de 2026? | Carol | No hay casos públicos por barrio ni serie municipal después de 2024. Por debajo del municipio solo mostramos población expuesta. |
 
 ## Si algo falla
@@ -145,3 +149,4 @@ Regla: responde quien sabe. Si la pregunta es mixta, empieza Juan José con el "
 - [ ] Despertar la API diez minutos antes: abrir https://alerta-dengue-api.onrender.com/v1/salud
 - [ ] Revisar con F5 que los tres videos arranquen solos.
 - [ ] Tarjeta con la clave del panel para el jurado.
+- [x] Videos regrabados el 5-dic con lo último: la app con Zancu, la ronda y el reporte escrito; el panel con **Repe**; y el ciclo completo con un subtítulo por paso. Detalle en `docs/presentacion.md`.

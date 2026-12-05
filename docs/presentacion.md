@@ -9,9 +9,9 @@ Escrito el 5-dic-2026. Las cifras salen de `ml/export/v4_local/` (comparación j
 | `alerta_dengue_presentacion.pptx` | 10 diapositivas sobre la plantilla del equipo, con el guion en las notas del orador. La demo va en tres diapositivas con video: la app (3), el reporte que viaja de la app al panel y vuelve (4) y el panel (5). Los videos arrancan solos, se repiten y van sin sonido. Tipografía DM Sans: si el computador no la tiene, usar el PDF |
 | `alerta_dengue_presentacion.pdf` | Respaldo sin video |
 | `guion.md` | **Guion vigente** para dos personas: Juan José Contreras (problema, demo e impacto) y Carol Mosquera (datos, modelos y límites). Tiempos, qué cubre de la rúbrica, quién responde cada pregunta y qué hacer si algo falla. Es el mismo texto de las notas del orador. Usa las cifras del conectado 4.2.0 del README; **la tabla de cifras de más abajo es de la versión 4.1 y ya no se usa** |
-| `recorrido_app_arca.mp4` | La app desplegada a tamaño de teléfono (1 min 7 s): inicio, mapa, Zancu, síntomas hasta urgencias, reporte sin internet y Mis datos. El reporte no se envió |
-| `ciclo_completo_app_panel.mp4` | El ciclo completo (1 min 6 s): el celular reporta un criadero, el panel lo recibe, lo verifica y lo marca como atendido, y el celular lo ve "Atendido" en Mis datos. **Grabado en local** con la API, el panel y la app de `develop` y datos de demostración; no tocó producción |
-| `recorrido_panel.mp4` | Recorrido del panel (42 s): resumen y mapa, predicción, serie del municipio, estadísticas y exportar. **Grabado en local**: la base local no trae incidencia ni canal endémico, así que el mapa sale gris y la serie sin canal. El panel desplegado se ve mejor; conviene regrabarlo con el usuario demo real |
+| `recorrido_app_arca.mp4` | La app a tamaño de teléfono (1 min 1 s, regrabado el 5-dic): bienvenida e inicio, Mi zona con imágenes y precauciones según las respuestas, la ronda semanal, síntomas hasta un signo de alarma, Zancu, reporte escrito sin internet y Mis datos. **Grabado en local** (app y API de `develop`, base de demostración); no tocó producción |
+| `ciclo_completo_app_panel.mp4` | El ciclo completo (1 min 5 s, regrabado el 5-dic), con un subtítulo por paso: el celular reporta "Llantas con agua en el lote de la esquina", el panel lo encuentra, lo verifica y lo marca atendido con motivo, y el celular lo ve "Atendido" en Mis datos. **Grabado en local** con datos de demostración; no tocó producción |
+| `recorrido_panel.mp4` | Recorrido del panel Arca (1 min 5 s, regrabado el 5-dic): login, resumen y mapa (datos reales y predicción del Modelo A 4.2.0), **Repe** respondiendo "¿Dónde intervengo primero?" y "¿Qué tan confiable es el modelo?", señales de la comunidad, serie de Cali con canal endémico, estadísticas y reportes. **Grabado en local** con la base cargada por el pipeline y datos de demostración rotulados "Simulado" |
 | `qr_app.png`, `qr_panel.png` | Códigos para la demo en vivo |
 
 Falta: probar la reproducción automática en modo presentación y poner nombres a VOZ 1, 2 y 3.
@@ -25,7 +25,7 @@ Hallazgos al grabar el ciclo (5-dic):
 
 ## Un solo nombre y una sola historia
 
-- **Nombre:** se presenta como **Alerta Dengue**. Se dice una vez que tiene dos caras: **Arca**, la app del ciudadano, y **Dengue en Claro**, el panel de la secretaría. Después, "la app" y "el panel".
+- **Nombre:** se presenta como **Arca**, con dos caras: la app del ciudadano (su asistente es **Zancu**, el mosquito) y el panel de la secretaría (su asistente es **Repe**, el repelente). Después, "la app" y "el panel".
 - **Historia en una frase:** "Lo que una persona reporta en su barrio, sin internet, llega a la secretaría; y lo que la secretaría hace, le llega de vuelta a la persona."
 - **Dos o tres voces**, no seis. Quien no habla maneja el celular o el panel.
 - **No se muestra:** el chat en detalle, la voz, las columnas 3D, las comunas, el riesgo comparado ni el Modelo B (una frase basta).
@@ -39,7 +39,7 @@ Hallazgos al grabar el ciclo (5-dic):
 | 2:20–3:05 | **Datos.** Guion de `docs/presentacion_datos.md`, recortado a 45 segundos: dos comandos, sin pasos a mano, tres problemas resueltos, totales validados contra el INS. |
 | 3:05–4:25 | **Modelos.** Tabla de "Cifras". "Sin casos recientes, el modelo no le gana al canal endémico y no lo usamos como alerta. Con los casos de hace dos semanas, sí." |
 | 4:25–5:20 | **Dónde falla.** Los tres límites, dichos por el equipo. |
-| 5:20–6:00 | **Cierre.** "Para usarlo el lunes, una secretaría solo tiene que compartir su conteo semanal. Lo que sigue: subir esos casos desde el panel y avisar a la gente desde ahí." |
+| 5:20–6:00 | **Cierre.** "Arca es vigilancia participativa: los datos oficiales llegan tarde y la app produce señales al día, anónimas y por zona, que alimentan la alerta temprana. La gente no solo recibe la alerta: la alimenta. Lo medido: el modelo del panel avisa con 2 semanas o más el 72 % de los brotes; el canal endémico, el 26 %." |
 
 ## Demo en vivo (1:45)
 
@@ -78,7 +78,7 @@ Si falla el wifi: video de respaldo con estos mismos siete pasos. Hay que grabar
 
 1. **El modelo que corre hoy en la app sobrealerta.** Sin casos recientes pone casi todo el país en alto. Sirve para ordenar, no para declarar brotes.
 2. **La mejora es un backtest.** El modelo bueno necesita los casos semanales de la secretaría, y los datos públicos terminan en 2024. Además, la prueba 2023–2024 se miró más de una vez: hay que confirmarlo con 2025.
-3. **El cuestionario de síntomas no está validado con pacientes.** Las reglas salen de la guía de la OPS y un signo de alarma nunca pasa por el modelo; antes de un uso real falta revisión clínica y un piloto.
+3. **El cuestionario de síntomas no está validado con pacientes.** Las reglas salen de la guía de la OPS y un signo de alarma nunca pasa por el modelo; antes de un uso real falta revisión clínica.
 
 ## Preguntas difíciles
 

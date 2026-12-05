@@ -1,16 +1,30 @@
-# BugBreakers · Alerta Dengue
+<p align="center">
+  <img src="docs/img/arca-portada.png" alt="Arca: la app en el celular y el panel de la secretaría con el mapa de predicción de brotes" width="100%">
+</p>
 
-Solución para el Hackathon "Innovando contra el dengue" (Loka × IEEE WIE, Universidad ICESI, 4 y 5 de diciembre de 2026).
+<h1 align="center">Arca · alerta temprana de dengue para Colombia</h1>
 
-**El problema.** En Colombia las alertas de dengue se disparan con el canal endémico: avisa cuando los casos de la semana ya superan lo habitual, es decir, cuando el brote ya empezó. Y las secretarías de salud deciden dónde intervenir con datos que llegan con semanas o meses de retraso.
+<p align="center">
+  <a href="https://alerta-dengue-app.onrender.com"><img alt="App en vivo" src="https://img.shields.io/badge/app-en%20vivo-BDE78D?style=for-the-badge&labelColor=02484B"></a>
+  <a href="https://alerta-dengue-panel.onrender.com"><img alt="Panel en vivo" src="https://img.shields.io/badge/panel-en%20vivo-BDE78D?style=for-the-badge&labelColor=02484B"></a>
+  <a href="https://alerta-dengue-api.onrender.com/docs"><img alt="API" src="https://img.shields.io/badge/API-Swagger-BDE78D?style=for-the-badge&labelColor=02484B"></a>
+  <img alt="545 pruebas" src="https://img.shields.io/badge/pruebas-545%20pasando-BDE78D?style=for-the-badge&labelColor=02484B">
+</p>
 
-**Lo que construimos.** Dos productos sobre la misma API y los mismos datos públicos:
+<p align="center"><b>Equipo BugBreakers</b> · Hackathon "Innovando contra el dengue" · Loka × IEEE WIE · Universidad ICESI, 4 y 5 de diciembre de 2026</p>
 
-| | **Arca** · app para el ciudadano | **Dengue en Claro** · panel para entidades de salud |
+**El problema.** En Colombia las alertas de dengue se disparan con el canal endémico: avisa cuando los casos de la semana ya superan lo habitual, es decir, cuando el brote ya empezó. Y las secretarías de salud deciden dónde intervenir con datos oficiales que llegan con semanas o meses de retraso.
+
+**Lo que construimos.** Arca tiene dos caras sobre la misma API y los mismos datos públicos:
+
+| | **App para el ciudadano** · con Zancu 🦟 | **Panel para entidades de salud** · con Repe 🧴 |
 | --- | --- | --- |
-| Para quién | Personas en zonas con dengue, sobre todo con mala conexión | Secretarías de salud, puestos de salud y líderes comunitarios |
-| Qué hace | Estima el riesgo de brote en su municipio, recomienda precauciones según su entorno, orienta según los síntomas si conviene consultar y hacerse la prueba, muestra centros de salud y permite reportar focos | Muestra el mapa de Colombia con los casos reales y con la predicción del modelo, ordena los municipios por prioridad y permite gestionar los reportes anónimos que llegan de la app |
+| Para quién | Personas en zonas con dengue, sobre todo con mala conexión | Secretarías de salud, gobernaciones, puestos de salud y líderes comunitarios |
+| Qué hace | Estima el riesgo de brote en su municipio, da precauciones según lo que la persona responde de su casa y su barrio, orienta según los síntomas si conviene consultar y hacerse la prueba, acompaña los días críticos (3 a 7), propone una ronda semanal de 10 minutos, muestra centros de salud y permite reportar focos | Mapa de Colombia con los casos reales y, por separado, la predicción del modelo; municipios en orden de prioridad; serie de cada municipio contra el canal endémico; gestión de los reportes anónimos que llegan de la app |
+| Asistente | **Zancu**, el mosquito, responde preguntas sin internet y con voz | **Repe**, el repelente, responde sobre los datos del panel: dónde intervenir, qué tan confiable es el modelo |
 | Cómo | PWA que se instala desde un enlace y **funciona sin internet**: las reglas y los modelos corren en el teléfono | Web con usuario y contraseña; cada entidad ve solo sus municipios |
+
+**La gente no solo recibe la alerta: la alimenta.** Lo que una persona reporta desde su barrio, aunque no tenga internet, le llega a quien decide; y lo que la secretaría hace con ese reporte, le llega de vuelta a la persona.
 
 **La app no diagnostica.** Recomienda consultar y hacerse la prueba; un signo de alarma manda a urgencias por regla clínica (OPS), sin consultar ningún modelo. No pide nombre, documento ni dirección: lo que se envía es anónimo, con consentimiento y con la ubicación redondeada a una zona de cerca de 1 km.
 
@@ -18,8 +32,8 @@ Solución para el Hackathon "Innovando contra el dengue" (Loka × IEEE WIE, Univ
 
 | Qué | Enlace |
 | --- | --- |
-| App del ciudadano (Arca) | https://alerta-dengue-app.onrender.com |
-| Panel de entidades (Dengue en Claro) | https://alerta-dengue-panel.onrender.com |
+| App del ciudadano | https://alerta-dengue-app.onrender.com |
+| Panel de entidades | https://alerta-dengue-panel.onrender.com |
 | API y su documentación (Swagger) | https://alerta-dengue-api.onrender.com/docs |
 
 **Usuarios de demostración del panel** (todos con la misma clave, que no se publica en el repositorio: el equipo la entrega al jurado en la presentación):
@@ -35,6 +49,19 @@ Solución para el Hackathon "Innovando contra el dengue" (Loka × IEEE WIE, Univ
 - El plan gratuito de Render duerme la API tras unos 15 minutos sin uso: la primera petición puede tardar cerca de un minuto.
 - En el panel hay reportes y cuestionarios **de demostración** para que no esté vacío. Van rotulados con la etiqueta «Simulado» en cada pantalla; lo que no lleva la etiqueta es dato real.
 - Guion de la demo de síntomas, con tres casos ficticios: [`docs/demo.md`](docs/demo.md).
+
+## Así se ve
+
+<p align="center"><img src="docs/img/arca-app.png" alt="Cinco pantallas de la app: inicio con el riesgo, preguntas con imágenes, resultado de mi zona, Zancu respondiendo y reportar" width="100%"></p>
+<p align="center"><img src="docs/img/arca-panel.png" alt="Panel de la secretaría con el mapa de Colombia y Repe respondiendo dónde intervenir primero" width="100%"></p>
+
+Videos de la demostración (grabados el 5-dic con datos de demostración rotulados):
+
+| Video | Qué muestra |
+| --- | --- |
+| [`recorrido_app_arca.mp4`](docs/presentacion/recorrido_app_arca.mp4) | La app en un minuto: riesgo, mi zona, ronda, síntomas hasta urgencias, Zancu y un reporte sin internet |
+| [`recorrido_panel.mp4`](docs/presentacion/recorrido_panel.mp4) | El panel: mapa real y predicción, Repe, serie del municipio, estadísticas y reportes |
+| [`ciclo_completo_app_panel.mp4`](docs/presentacion/ciclo_completo_app_panel.mp4) | Un reporte de ida y vuelta: la app lo envía, la secretaría lo verifica y lo atiende, y la persona lo ve "Atendido" |
 
 ## Cómo funciona
 
@@ -89,6 +116,16 @@ Para quien no tiene signos de alarma, estima la probabilidad de un dengue con si
 - **La mejora frente a la regla de grupos de riesgo de la OPS es pequeña** (F1 0,61 frente a 0,60). Por eso en la app mandan las reglas clínicas y el modelo solo ajusta la prioridad dentro de lo que las reglas permiten.
 
 Comparación completa de alternativas (regresión logística, Random Forest, Gradient Boosting, SVM, red neuronal) y dónde falla cada una: [`ml/README.md`](ml/README.md). Metas de los dos modelos, medidas contra referencias y con intervalos: [`ml/metas_rendimiento.md`](ml/metas_rendimiento.md).
+
+## Cómo responde a la rúbrica
+
+| Criterio | Dónde está la evidencia |
+| --- | --- |
+| **C1 · Utilidad e impacto** | Dos usuarios claros (la persona y la secretaría). Frente a lo que se hace hoy (canal endémico), el modelo del panel avisa con 2 semanas o más el **72 %** de los brotes, frente al **26 %** del canal con el mismo dato, con F1 0,87 frente a 0,80 (tabla de «Resultados») |
+| **C2 · Ingeniería de datos** | Todo por código desde APIs públicas (`scripts/download_data.py` → `data_pipeline/`), sin pasos manuales; problemas, filas afectadas y decisiones en [`data_pipeline/reporte_calidad.md`](data_pipeline/reporte_calidad.md) y en «Problemas de los datos» |
+| **C3 · Método y evaluación** | Cinco alternativas para el Modelo A y cinco para el Modelo B, con métricas, validación temporal y dónde falla cada una: [`ml/README.md`](ml/README.md) y [`ml/metas_rendimiento.md`](ml/metas_rendimiento.md) |
+| **C4 · Presentación** | [`docs/presentacion/`](docs/presentacion/): diapositivas, guion de 6 minutos con preguntas del jurado y la diapositiva «Dónde puede fallar» |
+| **C5 · Código y producto** | Desplegado en Render (enlaces arriba), carpetas por responsabilidad, 545 pruebas (API, pipeline, app y panel) y GitHub Actions en cada cambio |
 
 ## Correr cada parte
 
@@ -186,7 +223,7 @@ cd backend && python -m app.cargar   # 3. opcional: carga paquetes, centros y ca
 - **La zona de un reporte se calcula en el navegador** sobre los 200 reportes más recientes del filtro.
 - **El cuestionario de síntomas no se ha validado con pacientes.** Se demuestra con casos ficticios y se presenta como orientación para consultar, nunca como diagnóstico. Antes de un uso real necesita revisión clínica y jurídica (INVIMA).
 - **Población del Censo 2018**, no la proyección de cada año: la incidencia de 2024 queda algo alta.
-- **Dos nombres.** La app se llama Arca y el panel Dengue en Claro; el proyecto y el repositorio conservan el nombre de trabajo, Alerta Dengue.
+- **Nombre.** El producto se llama Arca (app y panel). Los enlaces de Render y algunos archivos conservan el nombre de trabajo, `alerta-dengue`.
 
 ## Estructura
 
@@ -198,8 +235,8 @@ BugBreakers/
 ├── data_pipeline/     # limpieza, unión, calidad, paquetes y GeoJSON
 ├── ml/                # cuadernos de Colab, ONNX exportados y métricas
 ├── backend/           # API FastAPI y sus pruebas
-├── frontend/app/      # Arca: PWA del ciudadano
-├── frontend/panel/    # Dengue en Claro: panel de entidades
+├── frontend/app/      # app del ciudadano (PWA) con Zancu
+├── frontend/panel/    # panel de entidades con Repe
 └── docs/              # solución, contratos, tareas y guía del reto
 ```
 
@@ -212,6 +249,7 @@ BugBreakers/
 | [`data_pipeline/reporte_calidad.md`](data_pipeline/reporte_calidad.md) | Problemas de los datos, filas afectadas y decisión tomada |
 | [`ml/README.md`](ml/README.md) | Modelos: datos, partición, alternativas, métricas y dónde fallan |
 | [`docs/demo.md`](docs/demo.md) | Casos de la demostración |
+| [`docs/presentacion/`](docs/presentacion/) | Diapositivas, guion y videos de la demostración |
 | [`docs/guia-hackathon-rubrica.md`](docs/guia-hackathon-rubrica.md) | Guía oficial del reto y rúbrica |
 | [`AGENTS.md`](AGENTS.md) | Contexto para personas y agentes de IA que trabajen en el repositorio |
 | [`docs/tareas.md`](docs/tareas.md) | Tareas de cada integrante y tablero de avance |
@@ -224,7 +262,7 @@ BugBreakers/
 | José David Rodríguez | Datos, API y mapa nacional |
 | María Juliana Marín | Panel web y presentación |
 | Juan José Contreras | App: pantallas y recorrido |
-| Isabella Cuervo | App: reglas clínicas y modelos en el teléfono |
+| Isabella Cuervo | App: reglas clínicas, modelos en el teléfono, diseño de la app y Zancu |
 | Luis Cadena | App: modo sin conexión y sincronización |
 
 Ramas: `main` es la entrega; `develop`, la integración; el trabajo va en `feature/<area>-<descripcion>`.
