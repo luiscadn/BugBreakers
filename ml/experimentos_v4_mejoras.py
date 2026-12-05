@@ -297,3 +297,177 @@ tabla9 = pd.DataFrame(filas9)
 tabla9.to_csv(EXPORT / 'metricas_por_anio_tamano_modelo_a.csv', index=False)
 display(tabla9.pivot_table(index=['corte', 'grupo'], columns='alternativa', values='F1', sort=False).round(3))
 print('Tablas X6-X9 guardadas en', EXPORT)
+
+# %% X10 · Menos falsas alarmas: umbral por tamaño del municipio e histéresis, elegidos con validación anidada
+# Las falsas alarmas del umbral "medio" se concentran en municipios con pocos casos y en años con pocos brotes (X9).
+# Políticas sobre la MISMA probabilidad del conectado 4.1 (no se reentrena nada):
+#   - umbral por tamaño: un umbral por tercio de municipios (pocos, medios, muchos casos), con sensibilidad 85 % o F1 máximo
+#   - histéresis: "medio" solo con dos semanas seguidas sobre el umbral (el "alto" enciende de inmediato)
+# Validación anidada: para cada año de validación, los umbrales se fijan con los OTROS años y se mide en ese año.
+# REGLA, escrita antes de ver resultados: una política reemplaza al 4.1 solo si en validación anidada
+#   (a) su F1 no es menor que el del 4.1, (b) deja al menos 10 % menos semanas de falsa alarma por municipio-año y
+#   (c) no pierde más de 5 puntos en brotes avisados con 2 semanas. Entre las que cumplan, la de menos falsas alarmas.
+#   La prueba 2023-2024 solo se mira después, para reportar.
+from sklearn.isotonic import IsotonicRegression
+from sklearn.metrics import precision_recall_curve
+
+# tamaño con datos anteriores a la prueba (casos_hist_anual de las filas de entrenamiento y validación)
+_tam = D4[anios4 < ANIO_TEST].groupby('cod_mpio').casos_hist_anual.mean()
+GRUPOS = ['pocos casos', 'casos medios', 'muchos casos']
+TERCIO_X10 = pd.qcut(_tam, 3, labels=GRUPOS).astype(str)
+GRUPO = D4.cod_mpio.map(TERCIO_X10).fillna('casos medios').to_numpy()
+# la fila anterior es la semana anterior del mismo municipio (52/53 → 1 también cuenta)
+_isem, _cod = (D4.anio * 53 + D4.semana).to_numpy(), D4.cod_mpio.to_numpy()
+PREV_OK = np.r_[False, (_cod[1:] == _cod[:-1]) & np.isin(np.diff(_isem), [1, 2])]
+
+def umbral_f1(y, p):
+    prec, rec, thr = precision_recall_curve(y, p)
+    with np.errstate(all='ignore'):
+        f1 = np.nan_to_num(2 * prec[:-1] * rec[:-1] / (prec[:-1] + rec[:-1]))
+    return float(thr[np.argmax(f1)])
+
+def umbrales_desde(F, p):
+    """Umbrales fijados con las filas F (predicciones fuera de muestra)."""
+    iso = IsotonicRegression(out_of_bounds='clip').fit(p[F], y4[F])
+    c = np.unique(p[F]); sobre = c[iso.predict(c) >= 0.5]
+    return {'medio': umbral_recall(y4[F], p[F], meta=0.85),
+            'alto': float(sobre.min()) if len(sobre) else float(c.max()),
+            'tam85': {g: umbral_recall(y4[F & (GRUPO == g)], p[F & (GRUPO == g)], meta=0.85) for g in GRUPOS},
+            'tamF1': {g: umbral_f1(y4[F & (GRUPO == g)], p[F & (GRUPO == g)]) for g in GRUPOS}}
+
+POLITICAS_X10 = {'4.1 actual (un umbral, sensibilidad 85 %)': (None, False),
+                 'umbral por tamaño (sensibilidad 85 % en cada tercio)': ('tam85', False),
+                 'umbral por tamaño (F1 máximo en cada tercio)': ('tamF1', False),
+                 'histéresis: dos semanas seguidas': (None, True),
+                 'umbral por tamaño (F1 máximo) + histéresis': ('tamF1', True)}
+
+def alertas_politica(pol, u, p):
+    """1 = nivel medio o alto. p con NaN fuera de las filas evaluadas."""
+    por_tam, hist = POLITICAS_X10[pol]
+    q = np.nan_to_num(p, nan=-1.0)
+    thr = pd.Series(GRUPO).map(u[por_tam]).to_numpy() if por_tam else np.full(len(q), u['medio'])
+    a = q >= thr
+    if hist:
+        a = (a & np.r_[False, a[:-1]] & PREV_OK) | (q >= u['alto'])
+    return a.astype(int)
+
+def anidadas(pol, p):
+    """Alertas de validación con umbrales fijados en los otros años de validación; NaN fuera de validación."""
+    out = np.full(len(y4), np.nan)
+    for v in VAL_ANIOS:
+        m = VALID & (anios4 == v)
+        out[m] = alertas_politica(pol, umbrales_desde(VALID & (anios4 != v), p), p)[m]
+    return out
+
+U_VAL = umbrales_desde(VALID, P_CON)          # umbrales finales: toda la validación (como el 4.1)
+filas10, ALERTAS_X10 = [], {}
+for pol in POLITICAS_X10:
+    a_val = anidadas(pol, P_CON)
+    a_te = alertas_politica(pol, U_VAL, P_CON)
+    ALERTAS_X10[pol] = (a_val, a_te)
+    for conj, m, a in [('validación anidada', VALID, a_val), (f'prueba {ANIO_TEST}+', TEST4, a_te)]:
+        a_m = a[m].astype(int)
+        fila = {'conjunto': conj, 'política': pol, '% semanas en alerta': 100 * a_m.mean()} | metricas(y4[m], a_m) | \
+               anticipacion(D4[m].reset_index(drop=True), a_m)
+        for g in GRUPOS:
+            mg = (GRUPO[m] == g) & (y4[m] == 0)
+            fila[f'falsas alarmas (%) · {g}'] = 100 * a_m[mg].mean()
+        filas10.append(fila)
+tabla10 = pd.DataFrame(filas10)
+tabla10.to_csv(EXPORT / 'politicas_alerta_modelo_a.csv', index=False)
+for conj in tabla10.conjunto.unique():
+    print('\n' + conj)
+    display(tabla10[tabla10.conjunto == conj].drop(columns='conjunto').round(3))
+print('Umbrales finales (fijados con toda la validación):', {k: (round(v, 4) if isinstance(v, float) else
+      {g: round(x, 4) for g, x in v.items()}) for k, v in U_VAL.items()})
+
+# decisión con la regla de arriba, solo con validación anidada
+va10 = tabla10[tabla10.conjunto == 'validación anidada'].set_index('política')
+ACT = va10.loc['4.1 actual (un umbral, sensibilidad 85 %)']
+cumplen = va10[(va10.F1 >= ACT.F1) &
+               (va10['sem. falsa alarma por mpio-año'] <= 0.9 * ACT['sem. falsa alarma por mpio-año']) &
+               (va10['% brotes avisados ≥2 sem.'] >= ACT['% brotes avisados ≥2 sem.'] - 5)]
+GANADORA_X10 = cumplen['sem. falsa alarma por mpio-año'].idxmin() if len(cumplen) else None
+print('\nPolítica elegida con validación anidada:', GANADORA_X10 or 'ninguna cumple la regla → se queda el 4.1')
+
+if GANADORA_X10 and (EXPORT / 'modelo_riesgo_conectado.json').exists():
+    # el ONNX no cambia: cambian los niveles. El backtest del panel ya trae el nivel calculado, así que la API no cambia.
+    por_tam, hist = POLITICAS_X10[GANADORA_X10]
+    a_te = ALERTAS_X10[GANADORA_X10][1][TEST4]
+    pt_ = P_CON[TEST4]; yt10 = y4[TEST4]
+    nivel10 = np.where(pt_ >= U_VAL['alto'], 'alto', np.where(a_te == 1, 'medio', 'bajo'))
+    m_pol = metricas(yt10, a_te, pt_)
+    meta = json.loads((EXPORT / 'modelo_riesgo_conectado.json').read_text(encoding='utf-8'))
+    meta |= {'version': '4.2.0',
+             'politica_alerta': {'nombre': GANADORA_X10,
+                                 'umbral_medio_por_tamano': {g: round(x, 4) for g, x in U_VAL[por_tam].items()} if por_tam else None,
+                                 'tamano_municipio': TERCIO_X10.to_dict() if por_tam else None,
+                                 'histeresis': 'medio solo si la semana anterior también estaba sobre el umbral; alto enciende de inmediato' if hist else None,
+                                 'criterio': 'elegida con validación anidada por año (X10); la prueba no se usó para elegir'},
+             'metricas_test': {k: round(float(v), 4) for k, v in m_pol.items()} | {'Brier calibrado': meta['metricas_test'].get('Brier calibrado')},
+             'niveles_test': {n: {'semanas_%': round(float((nivel10 == n).mean() * 100), 1),
+                                  'terminaron_en_brote': round(float(yt10[nivel10 == n].mean()), 3)} for n in ('bajo', 'medio', 'alto')}}
+    (EXPORT / 'modelo_riesgo_conectado.json').write_text(json.dumps(meta, ensure_ascii=False, indent=2, default=str))
+    dt_ = D4[TEST4]
+    pd.DataFrame({'cod_divipola': dt_.cod_mpio.values, 'anio': dt_.anio.values, 'semana_epi': dt_.semana.values,
+                  'probabilidad': np.round(pt_, 4), 'nivel': nivel10, 'casos_reales': dt_.casos.values,
+                  'brote_semana': dt_.brote_sem.values, 'brote_t2_t4': yt10}).to_csv(EXPORT / 'backtest_conectado_2023_2024.csv', index=False)
+    print('Exportado el conectado 4.2.0 (mismo ONNX, política nueva) y su backtest.', meta['niveles_test'])
+
+# %% X11 · Validación anidada de todas las alternativas, con intervalo del 95 % por municipio
+# En X6 los umbrales del conectado se fijaron con las mismas predicciones de validación en que se midieron.
+# Aquí cada año de validación se mide con umbrales fijados en los otros años, para el conectado y para la logística.
+# Las reglas sin umbral (canal, regla simple) no cambian.
+def anidadas_simple(p, nivel):
+    out = np.full(len(y4), np.nan)
+    for v in VAL_ANIOS:
+        m = VALID & (anios4 == v)
+        u = umbrales_desde(VALID & (anios4 != v), p)[nivel]
+        out[m] = (np.nan_to_num(p[m], nan=-1.0) >= u).astype(int)
+    return out
+
+P_LR = completa(oof_lr, pt_lr)
+ANID = {'Canal endémico, semana t (lo que se hace hoy)': ALERTAS['Canal endémico, semana t (lo que se hace hoy)'],
+        f'Canal endémico con rezago t-{REZAGO} (mismo dato que el modelo)': ALERTAS[f'Canal endémico con rezago t-{REZAGO} (mismo dato que el modelo)'],
+        f'Regla simple: casos de t-{REZAGO} > límite futuro (sin ML)': ALERTAS[f'Regla simple: casos de t-{REZAGO} > límite futuro (sin ML)'],
+        f'Regresión logística ({n_var} variables) · sensibilidad 85 %': anidadas_simple(P_LR, 'medio'),
+        'Conectado 4.1 · "medio" (sensibilidad 85 %)': anidadas_simple(P_CON, 'medio'),
+        'Conectado 4.1 · "alto" (probabilidad calibrada ≥ 0,5)': anidadas_simple(P_CON, 'alto')}
+if GANADORA_X10:
+    ANID[f'Conectado · {GANADORA_X10}'] = ALERTAS_X10[GANADORA_X10][0]
+t_val = D4[VALID].reset_index(drop=True)
+filas11 = []
+for nombre, a in ANID.items():
+    a_v = np.asarray(a)[VALID].astype(int)
+    filas11.append({'alternativa': nombre, '% semanas en alerta': 100 * a_v.mean()} | metricas(y4[VALID], a_v) | anticipacion(t_val, a_v))
+tabla11 = pd.DataFrame(filas11)
+tabla11.to_csv(EXPORT / 'validacion_anidada_modelo_a.csv', index=False)
+print(f'Validación anidada {VAL_ANIOS} (umbral de cada año fijado con los otros):')
+display(tabla11.round(3))
+
+# intervalo del 95 %: se remuestrean municipios enteros, igual que X8 pero en validación
+_, inv_v = np.unique(D4.loc[VALID, 'cod_mpio'].to_numpy(), return_inverse=True)
+nv = inv_v.max() + 1
+Wv = np.random.default_rng(SEMILLA).multinomial(nv, np.full(nv, 1 / nv), size=N_BOOT).astype(float)
+yv_ = y4[VALID]
+def conteos_val(a):
+    a = np.asarray(a)[VALID].astype(int)
+    return np.stack([np.bincount(inv_v, weights=((a == 1) & (yv_ == 1)).astype(float), minlength=nv),
+                     np.bincount(inv_v, weights=((a == 1) & (yv_ == 0)).astype(float), minlength=nv),
+                     np.bincount(inv_v, weights=((a == 0) & (yv_ == 1)).astype(float), minlength=nv)], axis=1)
+filas11b = []
+REFS11 = list(ANID)[:2]
+for mod in [k for k in ANID if k not in REFS11]:
+    Cm = conteos_val(ANID[mod])
+    for ref in REFS11:
+        Cr = conteos_val(ANID[ref])
+        bm, br = met(Wv @ Cm), met(Wv @ Cr)
+        for k in ('F1', 'sensibilidad', 'precisión'):
+            d = bm[k] - br[k]
+            filas11b.append({'alternativa': mod, 'frente a': ref, 'métrica': k, 'diferencia': met(Cm.sum(0))[k] - met(Cr.sum(0))[k],
+                             'IC 95 % inf': np.nanpercentile(d, 2.5), 'IC 95 % sup': np.nanpercentile(d, 97.5),
+                             '% repeticiones a favor': 100 * np.nanmean(d > 0)})
+tabla11b = pd.DataFrame(filas11b)
+tabla11b.to_csv(EXPORT / 'bootstrap_validacion_modelo_a.csv', index=False)
+print(f'Diferencias en validación anidada con intervalo del 95 % ({N_BOOT} remuestreos de {nv} municipios):')
+display(tabla11b[tabla11b['métrica'] == 'F1'].round(3))

@@ -22,7 +22,8 @@ CONECTADO = ['modelo_riesgo_conectado.onnx', 'modelo_riesgo_conectado.json', 'ca
              'backtest_conectado_2023_2024.csv', 'variables_conectado_muestra.csv', 'vecinos.json']
 TABLAS_V4 = ['experimentos_limite_futuro.csv', 'experimentos_umbral_modelo_a.csv', 'experimentos_modelo_b.csv',
              'metricas_modelo_a_v4.csv', 'comparacion_justa_modelo_a.csv', 'anticipacion_comparacion_modelo_a.csv',
-             'bootstrap_diferencias_modelo_a.csv', 'metricas_por_anio_tamano_modelo_a.csv']
+             'bootstrap_diferencias_modelo_a.csv', 'metricas_por_anio_tamano_modelo_a.csv',
+             'politicas_alerta_modelo_a.csv', 'validacion_anidada_modelo_a.csv', 'bootstrap_validacion_modelo_a.csv']
 TABLAS_V5 = ['metricas_modelo_a_v5.csv', 'pronostico_2023_2024_v5.csv', 'canal_umbral_semana.json']
 MAX_MB = 5
 
@@ -49,8 +50,8 @@ def main() -> int:
     version = json.loads(meta.read_text(encoding='utf-8')).get('version', '?') if meta.exists() else '?'
     onnx = ORIGEN / 'modelo_riesgo_conectado.onnx'
     mb = onnx.stat().st_size / 1e6 if onnx.exists() else 0
-    if not version.startswith('4.1'):
-        print(f'⚠ El conectado de la corrida es la versión {version}, no la 4.1 de X5: no se copia el modelo.')
+    if not version.startswith(('4.1', '4.2')):
+        print(f'⚠ El conectado de la corrida es la versión {version}, no la 4.1 de X5 ni la 4.2 de X10: no se copia el modelo.')
     elif mb >= MAX_MB:
         print(f'⚠ modelo_riesgo_conectado.onnx pesa {mb:.1f} MB (máximo {MAX_MB}): no se copia el modelo.')
     else:
@@ -83,6 +84,17 @@ def resumen(carpeta: Path) -> None:
         t = pd.read_csv(ant)
         print('\n=== Anticipación (prueba)')
         print(t[t.conjunto.str.startswith('prueba')].drop(columns='conjunto').round(2).to_string(index=False))
+    pol = carpeta / 'politicas_alerta_modelo_a.csv'
+    if pol.exists():
+        t = pd.read_csv(pol)
+        print('\n=== X10 · Políticas de alerta (la decisión sale de "validación anidada")')
+        print(t[['conjunto', 'política', 'recall', 'precisión', 'F1', '% brotes avisados ≥2 sem.',
+                 'sem. falsa alarma por mpio-año']].round(3).to_string(index=False))
+    anid = carpeta / 'validacion_anidada_modelo_a.csv'
+    if anid.exists():
+        print('\n=== X11 · Validación anidada (umbral de cada año fijado con los otros)')
+        print(pd.read_csv(anid)[['alternativa', 'recall', 'precisión', 'F1', '% brotes avisados ≥2 sem.',
+                                 'sem. falsa alarma por mpio-año']].round(3).to_string(index=False))
     boot = carpeta / 'bootstrap_diferencias_modelo_a.csv'
     if boot.exists():
         t = pd.read_csv(boot)
