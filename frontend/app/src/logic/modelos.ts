@@ -11,6 +11,8 @@ export interface MetaModelo {
   entrada_onnx: string;
   umbrales: Record<string, number>;
   importancias?: Record<string, number>;
+  /** Así lo exporta Carol (modelo_riesgo.json, modelo_sintomas.json). */
+  importancia?: Record<string, number>;
   [k: string]: unknown;
 }
 

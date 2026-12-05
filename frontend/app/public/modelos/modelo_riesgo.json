@@ -1,29 +1,63 @@
 {
-  "version": "falso",
-  "nota": "Modelo FALSO para desarrollo. No usar para la demo.",
+  "nombre": "modelo_riesgo",
+  "version": "1.0.0",
+  "modelo": "Gradient Boosting",
+  "entrada_onnx": "X",
   "variables": [
-    "altitud_m",
-    "pct_urbano",
-    "anios_con_brote_5",
-    "casos_hist_semana",
-    "oni_anom",
     "sem_sin",
     "sem_cos",
-    "lluvia_2s_pct",
-    "lluvia_4s_pct",
-    "temp_2s_pct"
+    "lluvia_2s",
+    "lluvia_4s",
+    "lluvia_anom_4s",
+    "temp_anom_2s",
+    "hum_anom_2s",
+    "elevacion",
+    "log_casos_hist_semana",
+    "log_casos_hist_anual",
+    "oni",
+    "irca_prev"
   ],
-  "entrada_onnx": "float_input",
+  "salida": "probabilidades[:, 1] = brote en 2 a 4 semanas",
   "umbrales": {
-    "medio": 0.3,
-    "alto": 0.6
+    "medio": 0.1507,
+    "alto": 0.2354
   },
-  "importancias": {
-    "lluvia_2s_pct": 0.3,
-    "lluvia_4s_pct": 0.2,
-    "anios_con_brote_5": 0.2,
-    "temp_2s_pct": 0.15,
-    "casos_hist_semana": 0.1,
-    "altitud_m": 0.05
+  "datos": "2007-2024, 142 municipios",
+  "balanceo": "submuestreo 1:1",
+  "particion": "train 2012-2021, val 2022, test 2023-2024",
+  "metricas_test": {
+    "recall": 0.9551,
+    "precisión": 0.6646,
+    "F1": 0.7838,
+    "PR-AUC": 0.6765,
+    "ROC-AUC": 0.5602,
+    "Brier": 0.2974
+  },
+  "importancia": {
+    "sem_sin": -0.00776,
+    "lluvia_anom_4s": -3e-05,
+    "lluvia_2s": 0.00079,
+    "hum_anom_2s": 0.001,
+    "temp_anom_2s": 0.00109,
+    "lluvia_4s": 0.00193,
+    "oni": 0.00426,
+    "sem_cos": 0.00809,
+    "irca_prev": 0.00869,
+    "log_casos_hist_anual": 0.01205,
+    "log_casos_hist_semana": 0.0152,
+    "elevacion": 0.201
+  },
+  "mapeo_cuestionario": {
+    "lluvia": {
+      "nada": "p10",
+      "poca": "p35",
+      "normal": "p60",
+      "mucha": "p90"
+    },
+    "calor": {
+      "menos": "p25",
+      "igual": "p50",
+      "mas": "p75"
+    }
   }
 }

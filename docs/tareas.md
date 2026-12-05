@@ -459,7 +459,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 ### 4. Modelos reales y revisión de textos
 
-- [ ] Cambiar al Modelo A y al Modelo B finales. **Paridad con Vitest** contra `casos_prueba_*.json` (diferencia < 0,0001). (Modelo B v2.0.0 listo: paridad de 20 casos en src/tests/logic/paridad.test.ts; falta el Modelo A, que Carol no ha publicado)
+- [x] Cambiar al Modelo A y al Modelo B finales. **Paridad con Vitest** contra `casos_prueba_*.json` (diferencia < 0,0001). (Modelo B v2.0.0 y Modelo A v1.0.0 en public/modelos; paridad en src/tests/logic/paridad.test.ts; 12 variables del Modelo A en src/logic/lugar.ts y frontend/app/README.md)
 - [x] **Revisar todos los textos de la app** contra la tabla de mensajes obligatorios: (src/tests/logic/textos.test.ts; frontend/app/README.md, "Textos obligatorios")
   - No diagnóstico.
   - No tomar ibuprofeno, naproxeno ni aspirina.

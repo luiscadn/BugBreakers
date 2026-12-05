@@ -18,7 +18,7 @@ npm run modelos    # copia los ONNX reales de ml/export/ a public/modelos/
 | `src/pages/`, `src/components/` | Juan José | Pantallas. Vienen de `feature/app-pantallas`; esta rama no trae pantallas para no chocar con las suyas |
 | `src/logic/` | Isabella | Reglas OPS, precauciones, modelos ONNX, tipos (contratos 5 y 6) |
 | `src/offline/` | Luis | Dexie, sync, GPS. Hoy solo `mock.ts` (simulado) |
-| `public/modelos/` | Carol → Isabella | ONNX + JSON + casos de prueba. **Síntomas: Modelo B real v2.0.0** (umbral 0,4154). **Riesgo: todavía FALSO** (`version: "falso"`) |
+| `public/modelos/` | Carol → Isabella | ONNX + JSON + casos de prueba. **Síntomas: Modelo B real v2.0.0** (umbral 0,4154). **Riesgo: Modelo A real v1.0.0** (Gradient Boosting, umbrales medio 0,1507 y alto 0,2354), traído de `feature/ml-modelo-riesgo` |
 | `src/tests/` | Todos | Vitest |
 
 ## Lógica (`src/logic/`) · Isabella
@@ -56,16 +56,36 @@ Tres casos fijos en `src/tests/logic/casos_demo.test.ts` y descritos en `docs/de
 - Cuando Carol publique en `ml/export/`: `npm run modelos` y `npm test`. `leerCasos` (en `src/tests/logic/ayuda.ts`) acepta los casos como `{entrada, probabilidad}` o como `{x, p_esperada}`, que es como los exporta Carol. `paridad.test.ts` usa `ml/export/` si existe y exige diferencia < 0,0001 en los 20 `casos_prueba_*.json`.
 - El WASM de onnxruntime-web (~11 MB) queda en `dist/assets/`. **Luis:** el precache de Workbox necesita `maximumFileSizeToCacheInBytes` ≥ 12 MB y debe incluir `/modelos/*`.
 
+### Modelo A real: de las respuestas a las 12 variables (contrato 1)
+
+`variablesModeloA(respuestas, paquete, semana, mes)` en `lugar.ts`. Lee `paquete.modelo_a`, con la misma forma que una entrada de `ml/export/paquetes_municipios.json` de Carol:
+
+| Variable | Cómo sale |
+| --- | --- |
+| `sem_sin`, `sem_cos` | `sin` / `cos(2π · semana / 52)` |
+| `lluvia_2s`, `lluvia_4s` | `percentiles_mes[mes]`: nada / poca / normal / mucha = p10 / p35 / p60 / p90 |
+| `lluvia_anom_4s` | `lluvia_4s − normales_semana[semana].lluvia_4s` |
+| `temp_anom_2s` | `percentiles_mes[mes].temp_2s` (menos / igual / más = p25 / p50 / p75) `− normales_semana[semana].temp` |
+| `hum_anom_2s` | `0`: el cuestionario no pregunta humedad |
+| `elevacion` | `modelo_a.elevacion`, o `variables_fijas.altitud_m` |
+| `log_casos_hist_semana` | `modelo_a.log_casos_hist_semana[semana]`, o `ln(1 + variables_fijas.casos_hist_semana[semana])` |
+| `log_casos_hist_anual`, `irca_prev` | `modelo_a` |
+| `oni` | `paquete.oni.valor` (el más reciente), o `modelo_a.oni_ultimo` |
+
+Lo que no se pueda calcular va en `NaN` y el ONNX lo imputa. Pruebas en `lugar.test.ts` con los datos reales de Tuluá (`src/tests/logic/fixtures/modelo_a_76834.json`).
+
 ### Decisiones
 
 - Ids de signos de alarma, niveles, umbrales por defecto y textos = los de `backend/app/features/evaluacion/logica.py`, para que offline y online den lo mismo.
 - "No sé" nunca baja un nivel: en alarma cuenta como sí; en embarazo (mujer) cuenta como sí; en síntomas va como `NaN` al modelo y no suma a la regla de prueba.
+- Los factores ("lo que más pesa") salen de las respuestas y del municipio, ordenados con la importancia del JSON del modelo. La lluvia solo cuenta como factor si la respuesta es "mucha".
 - Los ajustes por reglas se muestran como regla ("subimos un nivel porque…"), no como IA.
 - Ningún texto dice "tienes dengue" ni recomienda AINES (pruebas en `reglas.test.ts` y `textos.test.ts`).
 - `ajv` (solo desarrollo) valida los JSON Schema del contrato 5.
 
 ### Falta
 
-- Modelo A real de Carol (riesgo) y su paridad. El Modelo B real ya está y pasa la paridad (20 casos, diferencia < 0,0001).
+- **José David:** decidir si el paquete de la API (contrato 2) trae el bloque `modelo_a` (abajo) o si la app lo lee de otro lado. Sin él, el Modelo A solo recibe altitud, casos históricos y ONI; el resto va en `NaN` y el riesgo casi no cambia con las respuestas.
+- **Carol:** con el Modelo A real, Tuluá da "alto" con cualquier respuesta (probabilidad 0,57 a 0,62, umbral alto 0,2354). Por el submuestreo 1:1 la probabilidad no está calibrada, así que el texto "X de cada 10 semanas parecidas terminaron en brote" exagera.
 - Confirmar con Carol los nombres de las variables del Modelo A y la fórmula de `sem_sin` y `sem_cos`.
 - Centros cercanos en el resultado de urgencias (Juan José) y `guardarRegistro` tras cada resultado (Luis).
