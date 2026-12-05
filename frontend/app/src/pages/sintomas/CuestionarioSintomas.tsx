@@ -52,7 +52,7 @@ export default function CuestionarioSintomas() {
   }
   return (
     <RequiereMunicipio>
-      <Flujo nombre="Cuestionario de síntomas" preguntas={preguntas} onCancelar={() => nav('/sintomas')} onTerminar={terminar} />
+      <Flujo guardarComo="sintomas" nombre="Cuestionario de síntomas" preguntas={preguntas} onCancelar={() => nav('/sintomas')} onTerminar={terminar} />
     </RequiereMunicipio>
   )
 }

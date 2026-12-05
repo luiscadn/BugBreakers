@@ -8,6 +8,10 @@ import Mosquito from '../../components/Mosquito'
 import Ondas from '../../components/Ondas'
 import BotonEscuchar, { armarLectura, hablar, useVoz } from '../../components/Voz'
 import { useApp } from '../../state/AppState'
+import { diaDeEnfermedad } from '../../services'
+import { useSeguimiento } from '../../state/seguimiento'
+import { useRonda } from '../../state/ronda'
+import { progresoRonda, rondaVencida } from '../../services'
 
 type Mensaje =
   | { id: number; de: 'persona'; texto: string }
@@ -33,6 +37,9 @@ function crearReconocedor(): Reconocedor | null {
 export default function Chat() {
   const { municipio, paquete } = useApp()
   const { modoVoz } = useVoz()
+  const seg = useSeguimiento()
+  const diaSeg = seg ? diaDeEnfermedad(seg) : null
+  const ronda = useRonda()
   const [mensajes, setMensajes] = useState<Mensaje[]>(cargar)
   const [texto, setTexto] = useState('')
   const [escribiendo, setEscribiendo] = useState(false)
@@ -59,6 +66,8 @@ export default function Chat() {
     const r = responder(limpio, {
       municipio: municipio ? titulo(municipio.nombre) : null,
       prediccion: pred ? { nivel: pred.nivel, factores: pred.factores } : null,
+      diaSeguimiento: diaSeg,
+      ronda: ronda ? { ...progresoRonda(ronda), vencida: rondaVencida(ronda) } : null,
     })
     // Una pausa corta, proporcional a la respuesta: se siente como una conversación.
     const espera = r.urgente ? 300 : Math.min(1400, 450 + r.textos.join(' ').length * 4)
@@ -107,7 +116,7 @@ export default function Chat() {
           <div className="globo-entra flex items-end gap-2">
             <span className="mb-1 shrink-0"><Mosquito estado="feliz" tamano={34} /></span>
             <div className="max-w-[85%] rounded-[20px] rounded-bl-md bg-blanco p-4 shadow-tarjeta">
-              <p>¡Hola! ¿Qué quieres saber? Puedes escribir, dictar o tocar una pregunta de abajo.</p>
+              <p>{diaSeg ? `¡Hola! Hoy es tu día ${diaSeg} de síntomas. ¿Cómo sigues? ` : '¡Hola! '}¿Qué quieres saber? Puedes escribir, dictar o tocar una pregunta de abajo.</p>
             </div>
           </div>
         )}

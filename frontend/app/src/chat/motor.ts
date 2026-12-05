@@ -3,7 +3,7 @@
  * curada de `conocimiento.ts`. Orden de seguridad: 1) signos de alarma → urgencias; 2) pedido de diagnóstico →
  * nunca se diagnostica; 3) riesgo de la zona con los datos del municipio; 4) el tema que más coincide; 5) "no sé".
  */
-import { mensajes, signosAlarmaCortos } from '../logic'
+import { mensajeFase, mensajes, signosAlarmaCortos } from '../logic'
 import { ALARMA, DIAGNOSTICO, INICIALES, IR, TEMAS, type Accion } from './conocimiento'
 
 export type EstadoZancu = 'quieto' | 'habla' | 'feliz' | 'alerta'
@@ -21,6 +21,10 @@ export interface Respuesta {
 export interface Contexto {
   municipio?: string | null
   prediccion?: { nivel: 'bajo' | 'medio' | 'alto'; factores: { texto: string }[] } | null
+  /** Día de enfermedad si hay un seguimiento activo de la fase crítica. */
+  diaSeguimiento?: number | null
+  /** Progreso de la ronda semanal, si existe. */
+  ronda?: { hechas: number; total: number; vencida: boolean } | null
 }
 
 /** Minúsculas, sin tildes ni signos: "¿Qué síntomas?" → "que sintomas". */
@@ -105,6 +109,37 @@ export function responder(pregunta: string, ctx: Contexto = {}): Respuesta {
       sugerencias: ['¿Cuáles son los signos de alarma?', '¿Puedo tomar ibuprofeno?'],
       estado: 'habla',
       urgente: false,
+    }
+  }
+
+  // 2b) Seguimiento de la fase crítica.
+  if (/(que dia|en que dia|cuantos dias llevo|mi seguimiento|seguimiento|fase critica)/.test(t)) {
+    if (ctx.diaSeguimiento) {
+      const m = mensajeFase(ctx.diaSeguimiento)
+      return {
+        tema: 'seguimiento', textos: [`${m.titulo}.`, m.texto, ...m.cuidados],
+        acciones: [{ tipo: 'ir', a: '/seguimiento', texto: 'Hacer el chequeo de hoy' }],
+        sugerencias: ['¿Cuáles son los signos de alarma?', '¿Qué líquidos tomo?'], estado: 'habla', urgente: false,
+      }
+    }
+    return {
+      tema: 'seguimiento',
+      textos: ['Si tienes fiebre, revisa tus síntomas conmigo y te acompaño día a día en la fase de más cuidado, del día 3 al 7.'],
+      acciones: [IR.sintomas], sugerencias: ['¿Cuánto dura?'], estado: 'habla', urgente: false,
+    }
+  }
+
+  // 2c) Ronda semanal.
+  if (/(ronda|lista de la semana|mis tareas|que me falta)/.test(t)) {
+    const r = ctx.ronda
+    return {
+      tema: 'ronda',
+      textos: r
+        ? [r.vencida ? '¡Toca tu ronda de esta semana! Son 10 minutos.' : `Esta semana llevas ${r.hechas} de ${r.total} acciones.`,
+          'Cada semana sin agua quieta es una generación de mosquitos que no nace.']
+        : ['Tu ronda es una lista de 10 minutos para hacer cada semana en tu casa. Evalúa tu casa y te la armo.'],
+      acciones: [r ? { tipo: 'ir', a: '/ronda', texto: 'Ver mi ronda' } : IR.lugar],
+      sugerencias: ['¿Cómo lavo el tanque?', '¿Dónde te crías?'], estado: 'habla', urgente: false,
     }
   }
 

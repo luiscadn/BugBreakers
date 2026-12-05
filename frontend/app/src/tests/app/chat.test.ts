@@ -94,3 +94,24 @@ describe('entiende preguntas comunes', () => {
     expect(normalizar('¿Qué SÍNTOMAS da?')).toBe('que sintomas da')
   })
 })
+
+describe('seguimiento de la fase crítica', () => {
+  it('con seguimiento activo responde el día y lleva al chequeo', () => {
+    const r = responder('¿en qué día voy?', { diaSeguimiento: 4 })
+    expect(r.tema).toBe('seguimiento')
+    expect(r.textos[0]).toContain('día 4')
+    expect(r.acciones.some((a) => a.a === '/seguimiento')).toBe(true)
+  })
+  it('sin seguimiento invita a revisar los síntomas', () => {
+    expect(responder('mi seguimiento').acciones.some((a) => a.a === '/sintomas')).toBe(true)
+  })
+})
+
+describe('ronda semanal', () => {
+  it('con ronda dice el progreso y lleva a la ronda', () => {
+    const r = responder('¿cómo va mi ronda?', { ronda: { hechas: 3, total: 5, vencida: false } })
+    expect(r.tema).toBe('ronda')
+    expect(r.textos[0]).toContain('3 de 5')
+    expect(r.acciones[0].a).toBe('/ronda')
+  })
+})
