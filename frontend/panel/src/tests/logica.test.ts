@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  MODOS,
+  VISTAS,
   csvMunicipios,
   escalaPercentil,
+  fiabilidad,
   indicadores,
   nivelPorTerciles,
   pintor,
@@ -9,14 +12,42 @@ import {
   ranking,
   terciles,
   textoIrca,
+  valorDe,
   type Municipio,
 } from '../features/ranking-mapa/logica'
 
-const mun = (cod: string, extra: Partial<Municipio> = {}): Municipio => ({
+type Parcial = {
+  observado?: Partial<Municipio['observado']>
+  modelo?: Partial<Municipio['modelo']>
+  contexto?: Partial<Municipio['contexto']>
+  senales?: number | null
+}
+
+const mun = (cod: string, p: Parcial = {}): Municipio => ({
   cod, cod_dpto: cod.slice(0, 2), nombre: `M${cod}`, departamento: 'D', lat: 4, lon: -75,
-  nivel: 'sin_datos', probabilidad: null, casos_4s: null, incidencia_4s: null, casos_anio: null,
-  poblacion: null, pct_urbano: null, altitud_m: null, irca: null, anios_con_brote_5: null, senales_7d: null,
-  ...extra,
+  contexto: { poblacion: null, pct_urbano: null, altitud_m: null, irca: null, ...p.contexto },
+  observado: { casos_4s: null, incidencia_4s: null, semanas_sobre_canal_4s: null, casos_anio: null,
+    anios_con_brote_5: null, ...p.observado },
+  modelo: { nivel: 'sin_datos', probabilidad: null, ...p.modelo },
+  comunidad: { senales_7d: p.senales ?? null },
+})
+
+describe('dos versiones del mapa sin mezclar', () => {
+  it('cada modo pertenece a una sola vista', () => {
+    const todos = [...VISTAS.real.modos, ...VISTAS.modelo.modos]
+    expect(new Set(todos).size).toBe(todos.length)
+    for (const v of ['real', 'modelo'] as const) for (const m of VISTAS[v].modos) expect(MODOS[m].vista).toBe(v)
+  })
+
+  it('los modos reales nunca leen la predicción y los del modelo nunca leen casos', () => {
+    const x = mun('76001', { observado: { casos_anio: 900 }, modelo: { nivel: 'alto', probabilidad: 0.6 } })
+    expect(valorDe(x, 'casos_anio')).toBe(900)
+    expect(valorDe(x, 'riesgo')).toBe(0.6)
+    const soloModelo = mun('76002', { modelo: { nivel: 'alto', probabilidad: 0.9 } })
+    for (const m of VISTAS.real.modos) expect(valorDe(soloModelo, m)).toBeUndefined()
+    const soloReal = mun('76003', { observado: { casos_anio: 5, casos_4s: 1 } })
+    for (const m of VISTAS.modelo.modos) expect(valorDe(soloReal, m)).toBeUndefined()
+  })
 })
 
 describe('colores', () => {
@@ -35,6 +66,12 @@ describe('colores', () => {
     expect(t(0)).toBe(0)
     expect(t(undefined)).toBeUndefined()
   })
+
+  it('semanas sobre el canal usan escala fija de 0 a 4', () => {
+    const p = pintor('semanas_sobre_canal_4s', [])
+    expect(p.color(mun('1', { observado: { semanas_sobre_canal_4s: 4 } }))).toEqual(rampa(1))
+    expect(p.color(mun('2', { observado: { semanas_sobre_canal_4s: 0 } }))).toEqual(rampa(0))
+  })
 })
 
 describe('terciles y niveles', () => {
@@ -50,18 +87,20 @@ describe('terciles y niveles', () => {
   })
 
   it('riesgo comparado reparte aunque todos estén en alto según el modelo', () => {
-    const ms = [0.3, 0.5, 0.7, 0.9, 0.95, 0.99].map((p, i) => mun(`7600${i}`, { nivel: 'alto', probabilidad: p }))
-    const p = pintor('comparado', ms)
-    expect(ms.map(p.nivel)).toEqual(['bajo', 'bajo', 'medio', 'medio', 'alto', 'alto'])
+    const ms = [0.3, 0.5, 0.7, 0.9, 0.95, 0.99].map((p, i) => mun(`7600${i}`, { modelo: { nivel: 'alto', probabilidad: p } }))
+    expect(ms.map(pintor('comparado', ms).nivel)).toEqual(['bajo', 'bajo', 'medio', 'medio', 'alto', 'alto'])
     expect(pintor('riesgo', ms).nivel(ms[0])).toBe('alto')
   })
 })
 
-describe('ranking, indicadores y descarga', () => {
+describe('ranking, indicadores, fiabilidad y descarga', () => {
   const ms = [
-    mun('76001', { nivel: 'alto', probabilidad: 0.6, casos_anio: 900, casos_4s: 20, poblacion: 2_000_000, senales_7d: 7 }),
-    mun('76834', { nivel: 'alto', probabilidad: 0.7, casos_anio: 300, casos_4s: 9, poblacion: 200_000, senales_7d: null }),
-    mun('76100', { nivel: 'bajo', probabilidad: 0.1, casos_anio: 0, poblacion: 10_000, irca: 40.5 }),
+    mun('76001', { modelo: { nivel: 'alto', probabilidad: 0.6 }, observado: { casos_anio: 900, casos_4s: 20, semanas_sobre_canal_4s: 2 },
+      contexto: { poblacion: 2_000_000 }, senales: 7 }),
+    mun('76834', { modelo: { nivel: 'alto', probabilidad: 0.7 }, observado: { casos_anio: 300, casos_4s: 9, semanas_sobre_canal_4s: 0 },
+      contexto: { poblacion: 200_000 } }),
+    mun('76100', { modelo: { nivel: 'medio', probabilidad: 0.1 }, observado: { casos_anio: 0 },
+      contexto: { poblacion: 10_000, irca: 40.5 } }),
   ]
 
   it('ordena por el modo y deja fuera los municipios sin dato', () => {
@@ -69,16 +108,29 @@ describe('ranking, indicadores y descarga', () => {
     expect(ranking(ms, 'casos_4s').map((m) => m.cod)).toEqual(['76001', '76834'])
   })
 
-  it('suma indicadores sin contar las señales ocultas', () => {
-    const k = indicadores(ms, { '76001': 40, '76834': 5 }, { '76834': {} })
-    expect(k).toEqual({ municipios: 3, enAlto: 2, poblacionEnAlto: 2_200_000, casosAnio: 1200, casos4s: 29,
-      conInundacion: 1, centros: 45, senales: 7 })
+  it('indicadores separados por vista; las señales ocultas no suman', () => {
+    expect(indicadores(ms, { '76001': 40, '76834': 5 }, { '76834': {} })).toEqual({
+      municipios: 3,
+      real: { casosAnio: 1200, casos4s: 29, sobreCanal: 1, conInundacion: 1, centros: 45 },
+      modelo: { enAlto: 2, enMedio: 1, poblacionEnAlto: 2_200_000, pctAlto: 66 },
+      senales: 7,
+    })
   })
 
-  it('CSV con punto y coma, coma decimal y BOM', () => {
+  it('el Modelo A 1.0.0 no es fiable con sus métricas de prueba; uno que cumple las metas sí', () => {
+    const actual = fiabilidad({ recall: 0.9551, 'precisión': 0.6646, F1: 0.7838, 'PR-AUC': 0.6765, 'ROC-AUC': 0.5602, Brier: 0.2974 })
+    expect(actual.fiable).toBe(false)
+    expect(actual.motivos).toHaveLength(5)
+    expect(fiabilidad({ recall: 0.85, 'precisión': 0.85, F1: 0.85, 'PR-AUC': 0.9, 'ROC-AUC': 0.85, Brier: 0.15 }).fiable).toBe(true)
+    expect(fiabilidad({}).fiable).toBe(false)
+  })
+
+  it('CSV con prefijos por bloque, punto y coma, coma decimal y BOM', () => {
     const lineas = csvMunicipios(ms, 'riesgo').split('\r\n')
-    expect(lineas[0].startsWith('﻿cod;nombre;departamento;nivel;probabilidad')).toBe(true)
-    expect(lineas[1].startsWith('76834;M76834;D;alto;0,7;')).toBe(true)
+    expect(lineas[0]).toBe('﻿cod;nombre;departamento;real_casos_anio;real_casos_4s;real_incidencia_4s;' +
+      'real_semanas_sobre_canal_4s;real_anios_con_brote_5;modelo_nivel;modelo_probabilidad;poblacion;pct_urbano;' +
+      'altitud_m;irca;senales_app_7d')
+    expect(lineas[1].startsWith('76834;M76834;D;300;9;;0;;alto;0,7;')).toBe(true)
     expect(lineas[3]).toContain(';40,5;')
   })
 

@@ -13,9 +13,12 @@ import {
   type PropsDepartamento,
   type PropsMunicipio,
 } from './datosMapa'
-import { escalaPercentil, rampa, type Municipio, type Pintor } from './logica'
+import { escalaPercentil, rampa, type Municipio, type Pintor, type Vista } from './logica'
 
 export type CapaVisible = 'municipios' | 'departamentos' | 'columnas' | 'calor' | 'agua' | 'centros' | 'comunas'
+
+/** Capas que muestran casos reales: solo existen en la vista de datos reales, nunca encima de la predicción. */
+export const CAPAS_SOLO_REAL: CapaVisible[] = ['columnas', 'calor']
 
 export const CAPAS_VISIBLES: Record<CapaVisible, string> = {
   municipios: 'Municipios coloreados',
@@ -37,6 +40,7 @@ export type Entrada = {
   enAmbito: Municipio[]
   pintor: Pintor
   modo: string
+  vista: Vista
   depto: string | null
   elegido: string | null
   comuna: string | null
@@ -52,6 +56,7 @@ export function capasDeck(e: Entrada): Layer[] {
   const L: Layer[] = []
   const enDepto = (cod: string) => !e.depto || cod.startsWith(e.depto)
   const hayComunas = e.capas.comunas && e.comunas.length > 0
+  const real = e.vista === 'real'
 
   if (e.capas.municipios) {
     L.push(
@@ -65,7 +70,7 @@ export function capasDeck(e: Entrada): Layer[] {
           const cod = f.properties.cod_mpio
           const m = e.porCod[cod]
           const color = m ? e.pintor.color(m) : [92, 100, 112]
-          const alfa = !enDepto(cod) ? 45 : hayComunas && cod === e.elegido ? 40 : e.capas.columnas ? 120 : 215
+          const alfa = !enDepto(cod) ? 45 : hayComunas && cod === e.elegido ? 40 : real && e.capas.columnas ? 120 : 215
           return [...color, alfa] as [number, number, number, number]
         },
         getLineColor: (f) => (f.properties.cod_mpio === e.elegido ? [255, 255, 255, 255] : [14, 16, 19, 110]),
@@ -73,7 +78,7 @@ export function capasDeck(e: Entrada): Layer[] {
         lineWidthUnits: 'pixels',
         onClick: (i: PickingInfo<Feature<Geometry, PropsMunicipio>>) => i.object && e.alClicMunicipio(i.object.properties.cod_mpio),
         updateTriggers: {
-          getFillColor: [e.modo, e.depto, e.elegido, e.pintor, hayComunas, e.capas.columnas],
+          getFillColor: [e.modo, e.depto, e.elegido, e.pintor, hayComunas, e.capas.columnas, e.vista],
           getLineColor: e.elegido,
           getLineWidth: e.elegido,
         },
@@ -115,13 +120,13 @@ export function capasDeck(e: Entrada): Layer[] {
     )
   }
 
-  if (e.capas.calor) {
+  if (real && e.capas.calor) {
     L.push(
       new HeatmapLayer<Municipio>({
         id: 'calor',
-        data: e.enAmbito.filter((m) => (m.casos_4s ?? 0) > 0),
+        data: e.enAmbito.filter((m) => (m.observado.casos_4s ?? 0) > 0),
         getPosition: (m) => [m.lon, m.lat],
-        getWeight: (m) => m.casos_4s ?? 0,
+        getWeight: (m) => m.observado.casos_4s ?? 0,
         radiusPixels: e.depto ? 60 : 40,
         intensity: 1.2,
         threshold: 0.04,
@@ -129,17 +134,17 @@ export function capasDeck(e: Entrada): Layer[] {
     )
   }
 
-  if (e.capas.columnas) {
+  if (real && e.capas.columnas) {
     L.push(
       new ColumnLayer<Municipio>({
         id: 'columnas',
-        data: e.enAmbito.filter((m) => (m.casos_anio ?? 0) > 0),
+        data: e.enAmbito.filter((m) => (m.observado.casos_anio ?? 0) > 0),
         pickable: true,
         extruded: true,
         diskResolution: 12,
         radius: e.depto ? 2500 : 6000,
         // Raíz cuadrada: los casos van de 1 a decenas de miles y una escala lineal escondería casi todos.
-        getElevation: (m) => Math.sqrt(m.casos_anio ?? 0),
+        getElevation: (m) => Math.sqrt(m.observado.casos_anio ?? 0),
         elevationScale: e.depto ? 300 : 900,
         getPosition: (m) => [m.lon, m.lat],
         getFillColor: (m) => [...e.pintor.color(m), 235] as [number, number, number, number],

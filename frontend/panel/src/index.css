@@ -179,3 +179,29 @@ body { margin: 0; }
   .visor-mapa { grid-row: 1; min-height: 55vh; }
   .visor-lado { grid-row: 2; border-right: 0; }
 }
+
+/* Dos versiones del mapa: verde azulado = datos reales; violeta = predicción del modelo. Nunca se ven juntas. */
+.visor.vista-real { --vista: #2a9d8f; }
+.visor.vista-modelo { --vista: #a78bfa; }
+.vistas { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin: 0.6rem 0 0.8rem; }
+.vistas button { display: grid; gap: 0.15rem; text-align: left; padding: 0.55rem 0.65rem; border-radius: 10px; border: 1px solid var(--linea); background: #0f1216; color: var(--texto); font: inherit; font-weight: 600; cursor: pointer; }
+.vistas button small { color: var(--suave); font-weight: 400; font-size: 0.72rem; line-height: 1.25; }
+.vistas button.vista-real[aria-selected='true'] { border-color: #2a9d8f; background: rgba(42, 157, 143, 0.18); }
+.vistas button.vista-modelo[aria-selected='true'] { border-color: #a78bfa; background: rgba(167, 139, 250, 0.18); }
+.vistas button:disabled { opacity: 0.45; cursor: not-allowed; }
+.visor-mapa { box-shadow: inset 0 0 0 3px var(--vista); }
+.sello-vista { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); top: 0.75rem; background: var(--vista); color: #0e1013; font-weight: 700; font-size: 0.78rem; letter-spacing: 0.03em; padding: 0.3rem 0.8rem; border-radius: 999px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); white-space: nowrap; }
+.visor-lado h2 { border-left: 3px solid var(--vista); padding-left: 0.45rem; }
+.fiabilidad { border-radius: 10px; padding: 0.6rem 0.75rem; margin-bottom: 0.6rem; font-size: 0.85rem; display: grid; gap: 0.3rem; }
+.fiabilidad.baja { background: #3a1d1d; border: 1px solid #a3463a; color: #f7d6cf; }
+.fiabilidad.ok { background: #183229; border: 1px solid #2a9d8f; color: #cdeee6; }
+.fiabilidad ul { margin: 0; padding-left: 1.1rem; }
+.fiabilidad small { color: var(--suave); }
+.bloque { border-left: 3px solid var(--linea); padding: 0.1rem 0 0.1rem 0.6rem; margin-top: 0.55rem; }
+.bloque-real { border-color: #2a9d8f; }
+.bloque-modelo { border-color: #a78bfa; }
+.bloque small { color: var(--suave); }
+.etq-real, .etq-modelo { display: inline-block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; border-radius: 4px; padding: 0.05rem 0.35rem; color: #0e1013; }
+.etq-real { background: #2a9d8f; }
+.etq-modelo { background: #a78bfa; }
+.tour { top: 3rem; }
