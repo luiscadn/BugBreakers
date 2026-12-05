@@ -4,7 +4,7 @@ Cada dueño llena su sección antes de las **17:00 del viernes 4-dic**. Cambiar 
 
 | Contrato | Dueño | Lo usan | Estado |
 | --- | --- | --- | --- |
-| 1. Variables de cada modelo | Carol | José David, Isabella | Pendiente |
+| 1. Variables de cada modelo | Carol | José David, Isabella | Borrador |
 | 2. Esquema del paquete del municipio | José David | Isabella, Luis, Juan José | Borrador |
 | 3. Endpoints y cuerpos JSON de la API | José David (públicos), María Juliana (panel y mapa) | Equipo móvil, María Juliana | Borrador (públicos, panel y mapa) |
 | 4. Lote de `/v1/sync` | José David y Luis | José David, Luis | Acordado (alineado con `backend/app/features/sync/router.py`) |
@@ -29,9 +29,39 @@ Por modelo: nombre, tipo, unidad, rango y orden exacto. Formato del JSON de meta
 
 El modelo elegido es una red neuronal (ver `modelo` en `modelo_sintomas.json`, versión 2.0.0): el ONNX tiene **una sola salida** `probabilidades` y la entrada se llama `X`. El resto del contrato no cambia: leer siempre el nombre de `entrada_onnx` y usar la columna 1 de la salida de probabilidades.
 
-### Modelo A
+### Modelo A · `modelo_riesgo.onnx` (definido el 4-dic)
 
-Pendiente (Carol). Las columnas disponibles están en `data/processed/municipio_semana.csv`; ver `data_pipeline/reporte_calidad.md`.
+- Entrada: `float32`, forma `[1, 12]`, al input cuyo nombre está en `entrada_onnx` de `modelo_riesgo.json`. Orden según el campo `variables` del JSON.
+- Cualquier variable que no se pueda calcular va en `NaN` (el ONNX trae la imputación por mediana adentro).
+- Salida: probabilidades; se usa la columna 1 (brote en t+2 a t+4). Niveles con `umbrales.medio` y `umbrales.alto` del JSON (por debajo de `medio` = bajo).
+- Paridad contra `casos_prueba_riesgo.json`: diferencia menor a 0,0001.
+
+| # | Variable | Unidad | Cómo se calcula en la app o la API |
+| --- | --- | --- | --- |
+| 1 | `sem_sin` | — | `sin(2π · semana_epi / 52)` |
+| 2 | `sem_cos` | — | `cos(2π · semana_epi / 52)` |
+| 3 | `lluvia_2s` | mm | Lluvia acumulada de las semanas t y t-1. Desde el cuestionario: percentil del mes actual en `percentiles_mes[mes].lluvia_2s` (nada = p10, poca = p35, normal = p60, mucha = p90). Con clima real: mm de los últimos 14 días |
+| 4 | `lluvia_4s` | mm | Igual, acumulada de t-3 a t (`percentiles_mes[mes].lluvia_4s`, o mm de los últimos 28 días) |
+| 5 | `lluvia_anom_4s` | mm | `lluvia_4s − normales_semana[semana].lluvia_4s` |
+| 6 | `temp_anom_2s` | °C | `temp_2s − normales_semana[semana].temp`, con `temp_2s` del cuestionario (menos = p25, igual = p50, más = p75 de `percentiles_mes[mes].temp_2s`) |
+| 7 | `hum_anom_2s` | % | `hum_2s − normales_semana[semana].hum`. El cuestionario no pregunta humedad: usar `0` (normal) |
+| 8 | `elevacion` | m | `elevacion` del paquete (equivale a `altitud_m`) |
+| 9 | `log_casos_hist_semana` | log(casos) | `log_casos_hist_semana[semana]` del paquete (ya viene en logaritmo: `ln(1 + casos promedio de esa semana, últimos 5 años)`) |
+| 10 | `log_casos_hist_anual` | log(casos) | `log_casos_hist_anual` del paquete (`ln(1 + casos promedio por año, últimos 5 años)`) |
+| 11 | `oni` | °C | Anomalía ONI del último trimestre publicado (`oni_ultimo`, o `oni.valor` del paquete de José David) |
+| 12 | `irca_prev` | 0–100 | IRCA del año anterior del municipio (`irca_prev` del paquete) |
+
+Los valores por municipio (`elevacion`, `irca_prev`, `oni_ultimo`, `log_casos_hist_semana`, `log_casos_hist_anual`, `normales_semana` y `percentiles_mes`) están en `ml/export/paquetes_municipios.json`, por código DIVIPOLA, para 150 municipios. El modelo se entrenó y probó (y el backtest cubre) 142 de ellos; sin backtest: `13468, 73443, 76233, 76318, 76563, 76622, 76736, 94001`. Hoy el paquete de `GET /v1/municipios/{cod}/paquete` (contrato 2) usa otros nombres (`altitud_m`, `casos_hist_semana` en casos, `temp_normal`) y no trae `normales_semana` de lluvia y humedad ni `irca_prev`: **hay que acordar con José David si se agregan esos campos al paquete** o si la API los toma de `paquetes_municipios.json`. Mientras tanto, lo que falte va en `NaN`.
+
+### Modelo A conectado · `modelo_riesgo_conectado.onnx`
+
+Solo se usa con internet, cuando la API entrega los casos recientes del municipio. Sin eso, se usa `modelo_riesgo.onnx`.
+
+- Entrada: las 12 variables anteriores más 5, en el orden de `variables` de `modelo_riesgo_conectado.json` (forma `[1, 17]`).
+- Las 5 nuevas usan los casos reportados hasta la semana t-2 (`rezago_semanas` del JSON). Su definición exacta está en `definicion_variables_nuevas` del JSON: `log_casos_rez`, `log_casos_4s_rez`, `tendencia_rez`, `sobre_canal_rez`, `razon_canal_rez`.
+- Umbral: `umbrales.medio`.
+
+**Pendiente en la API (4-dic):** `backend/app/features/evaluacion/logica.py` arma variables con otros nombres (`altitud_m`, `lluvia_2s_pct`, …) y ninguna coincide con las 12 de arriba. Con el ONNX real todas llegan en `NaN` y la respuesta no cambia con la entrada. Hay que mapearlas antes de desplegar este modelo.
 
 ## 2. Paquete del municipio · José David
 
