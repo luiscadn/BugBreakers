@@ -1,0 +1,32 @@
+.asis-boton { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 50; display: flex; align-items: center; gap: 0.4rem;
+  padding: 0.35rem 1rem 0.35rem 0.4rem; border: 0; border-radius: 999px; background: #02484B; color: #fff; font-weight: 600;
+  box-shadow: 0 6px 20px rgba(2, 72, 75, 0.3); cursor: pointer; }
+.asis-boton svg { background: #F8F5EB; border-radius: 50%; }
+.asis-boton:focus-visible, .asis-panel :focus-visible { outline: 3px solid #C1EF7D; outline-offset: 2px; }
+.asis-panel { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 50; width: min(26rem, calc(100vw - 2rem));
+  height: min(38rem, calc(100vh - 6rem)); display: flex; flex-direction: column; background: #FCF8F1; color: #12313A;
+  border: 1px solid #D5DFDA; border-radius: 16px; box-shadow: 0 12px 36px rgba(2, 72, 75, 0.25); overflow: hidden; }
+.asis-panel header { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.8rem; background: #02484B; color: #fff; }
+.asis-panel header svg { background: #F8F5EB; border-radius: 50%; }
+.asis-panel header div { display: grid; flex: 1; }
+.asis-panel header small { opacity: 0.85; font-size: 0.78rem; }
+.asis-panel header button { background: none; border: 0; color: #fff; font-size: 1.1rem; cursor: pointer; padding: 0.3rem; }
+.asis-chat { flex: 1; overflow-y: auto; padding: 0.8rem; display: grid; gap: 0.6rem; align-content: start; }
+.asis-burbuja { margin: 0; padding: 0.6rem 0.75rem; border-radius: 12px; font-size: 0.9rem; line-height: 1.4; max-width: 90%; white-space: pre-line; }
+.asis-burbuja p { margin: 0 0 0.4rem; }
+.asis-burbuja p:last-of-type { margin-bottom: 0; }
+.asis-burbuja.persona { justify-self: end; background: #02484B; color: #fff; }
+.asis-burbuja.zancu { justify-self: start; background: #fff; border: 1px solid #D5DFDA; }
+.asis-burbuja.urgente { background: #FBE3DA; border-color: #E9A08E; color: #7A2410; }
+.asis-burbuja small { display: block; margin-top: 0.4rem; color: #44575B; font-size: 0.75rem; }
+.asis-enlaces { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem !important; }
+.asis-enlaces a { padding: 0.2rem 0.6rem; border: 1px solid #02484B; border-radius: 999px; color: #02484B; text-decoration: none; font-size: 0.82rem; font-weight: 600; }
+.asis-sugerencias { display: flex; gap: 0.35rem; overflow-x: auto; padding: 0.4rem 0.8rem; border-top: 1px solid #D5DFDA; }
+.asis-sugerencias button { flex: none; padding: 0.3rem 0.65rem; border: 1px solid #D5DFDA; border-radius: 999px; background: #fff;
+  color: #12313A; font-size: 0.8rem; cursor: pointer; }
+.asis-panel form { display: flex; gap: 0.4rem; padding: 0.6rem 0.8rem 0.8rem; }
+.asis-panel input { flex: 1; padding: 0.5rem 0.7rem; border: 1px solid #D5DFDA; border-radius: 10px; font: inherit; }
+.asis-panel form button { padding: 0.5rem 0.9rem; border: 0; border-radius: 10px; background: #02484B; color: #fff; font-weight: 600; cursor: pointer; }
+.asis-panel form button:disabled { opacity: 0.5; cursor: default; }
+@media print { .asis-boton, .asis-panel { display: none; } }
+.asis-cargando { align-items: center; justify-content: center; color: #44575B; }

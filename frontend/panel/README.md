@@ -180,3 +180,15 @@ En `src/features/gestion-reportes/`: `MapaReportes.tsx` (mapa) y `celdas.ts` (ag
 ### Texto de los reportes en el resumen (Isabella, 5-dic)
 
 "Reportes recientes" del resumen muestra, como cita, lo que escribió la persona en la app (`descripcion`, que `/v1/panel/reportes` ya devolvía). Así el dashboard refleja directamente lo que la comunidad reporta desde Arca, incluido el reporte escrito libremente.
+
+
+## Asistente Zancu en el panel (5-dic)
+
+Botón «Pregúntale a Zancu» abajo a la derecha, en todas las pantallas (`src/features/asistente/`, montado en `shared/Layout.tsx`). El chat se carga al abrirlo, porque trae el modelo de intención (unos 576 kB).
+
+- **Mismo Zancu que la app:** el panel importa `frontend/app/src/chat/` (motor, base de conocimiento y modelo de intención `modelo_zancu.json`) y el dibujo `components/Mosquito.tsx` con el alias `@app` (`vite.config.ts` y `tsconfig.json`). No hay copia: si Zancu se reentrena en la app, el panel lo usa en el siguiente despliegue. `chat/` no importa `logic/` (que trae onnxruntime-web); los textos obligatorios salen de `chat/reglas.ts`, que lee el mismo `reglas_ops.json`. Render clona el repo entero, así que `../app/src` existe al compilar el panel. Ojo: con `rootDir: frontend/panel`, un cambio solo en `frontend/app/src/chat/` no dispara el despliegue del panel; hay que desplegarlo a mano o esperar el siguiente cambio del panel.
+- **Orden de respuesta** (`logica.ts`, `responderPanel`): 1) si Zancu ve un signo de alarma o un pedido de diagnóstico, responde Zancu (urgencias o «no puedo saber si tienes dengue»); 2) preguntas del panel con los datos del mapa nacional: ficha de un municipio por nombre, prioridad por probabilidad del modelo (o por casos), reportes por revisar, qué tan confiable es el modelo (métricas del JSON frente al canal endémico y dónde falla), cómo leer el mapa, qué hacer ante un brote (orientación general de la EGI arbovirosis y la OPS) y exportar; 3) lo demás de dengue lo responde Zancu, rotulado «lo que Zancu le explica a la ciudadanía». No genera texto: elige entre respuestas escritas.
+- **Rol:** una entidad solo recibe datos de sus municipios (`municipiosPropios`); si pregunta por otro, se le dice que no está entre los suyos.
+- **Nombres de municipio:** el más largo que aparece como palabras completas, sin tildes. Los de 4 letras o menos (Toca, Une, Cota) solo cuentan con mayúscula, porque también son palabras comunes.
+- **Pruebas:** `src/tests/asistente.test.ts` (urgencias primero, sin diagnóstico, ficha, ámbito de la entidad, prioridad, «¿dónde te crías?» va a Zancu, modelo, reportes y nombres cortos).
+- **Falta:** voz (la app la tiene), recordar la conversación al cambiar de pantalla y entender municipios mal escritos.
