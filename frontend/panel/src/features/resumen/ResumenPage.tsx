@@ -75,6 +75,7 @@ export default function ResumenPage() {
     for (const v of valores) cuenta[v.nivel_riesgo] += 1
     return { total: valores.length, cuenta }
   }, [mapa.data, sesion])
+  const todoPais = !sesion?.municipios?.length
   const dona = NIVELES_DONA.map((n) => ({ ...n, valor: misNiveles.cuenta[n.nivel] })).filter((n) => n.valor > 0)
 
   // Señales por semana: cuestionarios más reportes. Los grupos ocultos (menos de 5) no suman.
@@ -95,7 +96,7 @@ export default function ResumenPage() {
   return (
     <Pagina
       titulo={saludo()}
-      descripcion="Este es el panorama del dengue en tus municipios."
+      descripcion={todoPais ? 'Este es el panorama del dengue en Colombia.' : 'Este es el panorama del dengue en tus municipios.'}
       acciones={<Link to="/exportar" className="btn btn-secundario"><Icono nombre="descargar" /> Exportar informe</Link>}
     >
       {haySimulado && (
@@ -109,7 +110,7 @@ export default function ResumenPage() {
         <Indicador icono="mapa" etiqueta="Municipios monitoreados" valor={mapa.isPending ? '…' : numero.format(misNiveles.total)}
           nota={ranking.data?.semana ? `Predicción de la semana ${ranking.data.semana} de ${ranking.data.anio}` : 'Aún sin predicción'} />
         <Indicador icono="pulso" tono="alerta" etiqueta="En riesgo alto" simulado={riesgoSimulado} valor={mapa.isPending ? '…' : numero.format(misNiveles.cuenta.alto)}
-          nota={misNiveles.total ? `${Math.round((100 * misNiveles.cuenta.alto) / misNiveles.total)} % de tus municipios` : undefined} />
+          nota={misNiveles.total ? `${Math.round((100 * misNiveles.cuenta.alto) / misNiveles.total)} % de ${todoPais ? 'los municipios del país' : 'tus municipios'}` : undefined} />
         <Indicador icono="documento" tono="info" etiqueta="Reportes por revisar" simulado={reportesSimulados} valor={porRevisar.data ? numero.format(porRevisar.data.total) : '…'}
           nota={totalReportes !== undefined ? `de ${numero.format(totalReportes)} reportes recibidos` : undefined} />
         {/* Verificar y atender son dos pasos: la nota dice cuántos verificados esperan la intervención. */}
@@ -130,7 +131,7 @@ export default function ResumenPage() {
       <div className="rejilla-2-1">
         <Tarjeta titulo={<>Señales de la comunidad {senalesSimuladas && <Simulado />}</>} descripcion="Cuestionarios y reportes de la app en las últimas 8 semanas">
           {senales.length === 0 ? (
-            <p className="vacio">{estadisticas.isPending ? 'Cargando…' : 'Aún no hay señales de la app en tus municipios.'}</p>
+            <p className="vacio">{estadisticas.isPending ? 'Cargando…' : `Aún no hay señales de la app en ${todoPais ? 'el país' : 'tus municipios'}.`}</p>
           ) : (
             <ResponsiveContainer width="100%" height={260}>
               <AreaChart data={senales} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
@@ -144,7 +145,7 @@ export default function ResumenPage() {
           )}
         </Tarjeta>
 
-        <Tarjeta titulo={<>Nivel de riesgo {riesgoSimulado && <Simulado />}</>} descripcion="Cómo se reparten tus municipios">
+        <Tarjeta titulo={<>Nivel de riesgo {riesgoSimulado && <Simulado />}</>} descripcion={todoPais ? 'Cómo se reparten los municipios del país' : 'Cómo se reparten tus municipios'}>
           {misNiveles.total === 0 ? (
             <p className="vacio">{mapa.isPending ? 'Cargando…' : 'Sin datos del mapa.'}</p>
           ) : (

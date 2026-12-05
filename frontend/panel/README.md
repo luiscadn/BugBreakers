@@ -171,7 +171,7 @@ En `src/features/gestion-reportes/`: `MapaReportes.tsx` (mapa) y `celdas.ts` (ag
 
 ## Qué falta
 
-- Con los umbrales actuales del Modelo A, el 99 % de los municipios sale en alto; por eso el recorrido usa el riesgo comparado. Cuando Carol cambie umbrales, recalcular las predicciones.
+- Con los umbrales actuales del Modelo A, el 99 % de los municipios sale en alto; por eso el recorrido usa el riesgo comparado. Por la misma razón, si más del 80 % de los municipios visibles sale en alto, la vista «Predicción» abre en «Riesgo comparado» con un aviso que lo explica y un enlace para volver al nivel; lo que elija la persona se respeta. En «comparado» la lista dice «tercio alto/medio/bajo» y, para una entidad, los tercios son de todo el país. Los motivos de «Fiabilidad baja» quedan plegados en «Por qué». El resumen le habla al administrador del país, no de «tus municipios». Cuando Carol cambie umbrales, recalcular las predicciones.
 - El mapa se revisó en Edge sin interfaz contra la API local con Supabase (capturas de los 4 pasos); falta revisarlo en un celular.
 - Las señales de la comunidad por comuna siguen saliendo de un archivo simulado; la API aún no agrega por comuna.
 - Despliegue en Render (y que Render tenga `/v1/mapa/nacional`).
