@@ -1,0 +1,142 @@
+{
+  "version": "prec-2026.1",
+  "min_acciones": 5,
+  "max_acciones": 8,
+  "precauciones": [
+    {
+      "id": "tanque_lavar_tapar",
+      "texto": "Lava el tanque con cepillo cada semana y mantenlo bien tapado. No lo vacíes si hay cortes de agua.",
+      "nivel_minimo": "bajo",
+      "condiciones": [{ "campo": "cortes_agua", "op": "eq", "valor": "si" }],
+      "contraindicaciones": [],
+      "prioridad": 1,
+      "fuente": "MinSalud, Estrategia de Gestión Integrada para arbovirosis (control de criaderos)"
+    },
+    {
+      "id": "tapar_recipientes_agua",
+      "texto": "Tapa bien los tanques, baldes y recipientes donde guardas agua.",
+      "nivel_minimo": "bajo",
+      "condiciones": [{ "campo": "agua_almacenada", "op": "eq", "valor": "si" }],
+      "contraindicaciones": [],
+      "prioridad": 1,
+      "fuente": "OPS/OMS, control vectorial de Aedes aegypti"
+    },
+    {
+      "id": "vaciar_recipientes_agua",
+      "texto": "Vacía, cepilla y voltea cada semana los recipientes con agua que no uses.",
+      "nivel_minimo": "bajo",
+      "condiciones": [{ "campo": "agua_almacenada", "op": "eq", "valor": "si" }],
+      "contraindicaciones": [{ "campo": "cortes_agua", "op": "eq", "valor": "si" }],
+      "prioridad": 2,
+      "fuente": "OPS/OMS, control vectorial de Aedes aegypti"
+    },
+    {
+      "id": "llantas",
+      "texto": "Guarda las llantas bajo techo, perfóralas o llévalas al punto de recolección.",
+      "nivel_minimo": "bajo",
+      "condiciones": [{ "campo": "llantas", "op": "eq", "valor": "si" }],
+      "contraindicaciones": [],
+      "prioridad": 2,
+      "fuente": "OPS/OMS, control vectorial de Aedes aegypti"
+    },
+    {
+      "id": "recipientes_voltear",
+      "texto": "Voltea o bota los recipientes que acumulan agua de lluvia: tapas, botellas, materas.",
+      "nivel_minimo": "bajo",
+      "condiciones": [{ "campo": "recipientes", "op": "eq", "valor": "si" }],
+      "contraindicaciones": [],
+      "prioridad": 2,
+      "fuente": "OPS/OMS, control vectorial de Aedes aegypti"
+    },
+    {
+      "id": "basura",
+      "texto": "Saca la basura en bolsas cerradas y no dejes objetos tirados donde se junte agua.",
+      "nivel_minimo": "bajo",
+      "condiciones": [{ "campo": "basura", "op": "eq", "valor": "si" }],
+      "contraindicaciones": [],
+      "prioridad": 3,
+      "fuente": "MinSalud, Estrategia de Gestión Integrada para arbovirosis"
+    },
+    {
+      "id": "vegetacion",
+      "texto": "Revisa plantas, bromelias y canaletas: no dejes agua quieta en hojas ni en platos de matas.",
+      "nivel_minimo": "bajo",
+      "condiciones": [{ "campo": "vegetacion", "op": "eq", "valor": "si" }],
+      "contraindicaciones": [],
+      "prioridad": 3,
+      "fuente": "OPS/OMS, control vectorial de Aedes aegypti"
+    },
+    {
+      "id": "revision_semanal",
+      "texto": "Una vez por semana, recorre tu casa buscando agua quieta y elimínala.",
+      "nivel_minimo": "bajo",
+      "condiciones": [],
+      "contraindicaciones": [],
+      "prioridad": 2,
+      "fuente": "MinSalud, campaña 10 minutos contra el dengue"
+    },
+    {
+      "id": "floreros",
+      "texto": "Cambia el agua de floreros y bebederos de animales cada 2 o 3 días, o usa arena húmeda.",
+      "nivel_minimo": "bajo",
+      "condiciones": [],
+      "contraindicaciones": [],
+      "prioridad": 4,
+      "fuente": "OPS/OMS, control vectorial de Aedes aegypti"
+    },
+    {
+      "id": "anjeos",
+      "texto": "Pon anjeo o malla en puertas y ventanas.",
+      "nivel_minimo": "bajo",
+      "condiciones": [],
+      "contraindicaciones": [],
+      "prioridad": 5,
+      "fuente": "OPS/OMS, protección personal"
+    },
+    {
+      "id": "ropa_larga",
+      "texto": "Usa ropa de manga larga y pantalón, sobre todo al amanecer y al atardecer.",
+      "nivel_minimo": "medio",
+      "condiciones": [],
+      "contraindicaciones": [],
+      "prioridad": 4,
+      "fuente": "OPS/OMS, protección personal"
+    },
+    {
+      "id": "fiebre_consulta",
+      "texto": "Si alguien en casa tiene fiebre, haz el cuestionario de síntomas y no le des ibuprofeno ni aspirina.",
+      "nivel_minimo": "medio",
+      "condiciones": [],
+      "contraindicaciones": [],
+      "prioridad": 3,
+      "fuente": "OPS/OMS, guía de atención de dengue 2016"
+    },
+    {
+      "id": "repelente",
+      "texto": "Usa repelente en la piel expuesta, sobre todo al amanecer y al atardecer.",
+      "nivel_minimo": "alto",
+      "condiciones": [],
+      "contraindicaciones": [],
+      "prioridad": 1,
+      "fuente": "OPS/OMS, protección personal"
+    },
+    {
+      "id": "toldillo",
+      "texto": "Duerme con toldillo, también en las siestas de bebés y personas enfermas.",
+      "nivel_minimo": "alto",
+      "condiciones": [],
+      "contraindicaciones": [],
+      "prioridad": 2,
+      "fuente": "OPS/OMS, protección personal"
+    },
+    {
+      "id": "reportar_criaderos",
+      "texto": "Si ves criaderos en lotes o espacios públicos, repórtalos desde la app.",
+      "nivel_minimo": "alto",
+      "condiciones": [],
+      "contraindicaciones": [],
+      "prioridad": 3,
+      "fuente": "Alerta Dengue"
+    }
+  ]
+}

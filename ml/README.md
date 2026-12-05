@@ -72,9 +72,72 @@ Sensibilidad / precisión / F1 / PR-AUC / ROC-AUC / Brier. Fuente: `metricas_mod
 ### Decisiones
 
 - Los pesos de la red salen solo de la adaptación de Tuluá; la imputación (mediana) y el escalado se calculan con el entrenamiento de Bucaramanga y van dentro del ONNX. El campo `datos` de `modelo_sintomas.json` se corrigió a mano para decirlo, igual que la celda del cuaderno que lo genera.
-- Como el modelo usa datos de Tuluá, la prueba en Tuluá es temporal (registros posteriores), no una validación en una ciudad nunca vista. Esto cambia lo escrito en `AGENTS.md` y en el documento de solución ("se entrena con Bucaramanga y se valida con Tuluá").
+- Como el modelo usa datos de Tuluá, la prueba en Tuluá es temporal (registros posteriores), no una validación en una ciudad nunca vista. El plan inicial era entrenar con Bucaramanga y validar con Tuluá; `AGENTS.md` y el documento de solución ya reflejan el cambio.
 - La regla de comparación es la de grupos de riesgo OPS (menor de 5, 65 o más, o 3 a 7 días de enfermedad). La definición de caso (fiebre + 2 síntomas) se aplica en las reglas de la app, no se evaluó como modelo.
 
-## Modelo A: riesgo de brote
+## Modelo A: riesgo de brote (`modelo_riesgo` y `modelo_riesgo_conectado`, versión 1.0.0)
 
-Se entrega en la rama siguiente (`feature/ml-modelo-riesgo`).
+Estima si habrá brote en un municipio entre 2 y 4 semanas después. Brote: casos por encima del percentil 75 del canal endémico (semanas w−1 a w+1 de los 5 años previos) y al menos 3 casos.
+
+### Datos
+
+- Casos semanales: OpenDengue v1.3 (2007–2021) y SIVIGILA (2022–2024). Clima: NASA POWER. Altitud: Open-Meteo. ONI (NOAA) e IRCA del año anterior (INS).
+- Se toman los 150 municipios con más casos; 142 quedan con datos para el modelo (95.243 filas, 2012–2024).
+- Problemas de calidad y filas afectadas: `export/reporte_calidad.csv`.
+
+### Partición
+
+| Conjunto | Filas | Semanas con brote en t+2 a t+4 |
+| --- | --- | --- |
+| Entrenamiento (2012–2021) | 73.659 | 37,5 % |
+| Validación (2022) | 7.384 | 38,2 % |
+| Prueba (2023–2024) | 14.200 | 64,6 % |
+
+Balanceo: submuestreo 1:1 (regresión logística y Random Forest). Se elige el modelo base por PR-AUC en validación. Umbrales fijados en 2022: `medio` maximiza F1; `alto` busca sensibilidad de 0,50.
+
+### Resultados en prueba
+
+| Alternativa | Sensibilidad | Precisión | F1 | PR-AUC | ROC-AUC | Brier | Falsos positivos |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Canal endémico (lo que se hace hoy) | 0,73 | 0,93 | 0,82 | – | – | – | 10 % |
+| Persistencia estacional | 0,48 | 0,67 | 0,56 | – | – | – | 44 % |
+| Regresión logística | 0,98 | 0,65 | 0,78 | 0,67 | 0,54 | 0,25 | 98 % |
+| Random Forest | 0,98 | 0,66 | 0,79 | 0,69 | 0,57 | 0,25 | 92 % |
+| SVM RBF calibrada | 1,00 | 0,65 | 0,79 | 0,70 | 0,57 | 0,31 | 100 % |
+| **Gradient Boosting (base, elegido)** | 0,96 | 0,66 | 0,78 | 0,68 | 0,56 | 0,30 | 88 % |
+| **Gradient Boosting conectado (casos hasta t−2)** | 0,92 | 0,80 | 0,86 | 0,94 | 0,89 | 0,13 | 43 % |
+
+"Falsos positivos": parte de las semanas sin brote futuro que quedan en alerta.
+
+Por tamaño de municipio (modelo base):
+
+| Tamaño | Sensibilidad | Precisión | F1 | ROC-AUC | Falsos positivos |
+| --- | --- | --- | --- | --- | --- |
+| Pocos casos | 0,97 | 0,67 | 0,79 | 0,59 | 83 % |
+| Medio | 0,96 | 0,67 | 0,79 | 0,57 | 92 % |
+| Muchos casos | 0,94 | 0,65 | 0,77 | 0,52 | 89 % |
+
+### Dónde falla
+
+- El modelo base **no le gana al canal endémico** en F1 (0,78 frente a 0,82) ni en precisión, y su ROC-AUC (0,56) está cerca del azar.
+- Alerta casi siempre. Por eso el dato de anticipación (92 % de 1.197 brotes alertados con 2 semanas o más) no demuestra capacidad de anticipar.
+- La calibración es mala: entre 2023 y 2024 hubo muchos más brotes que en entrenamiento y las probabilidades quedan por debajo de la frecuencia real (`figuras/A9_anticipacion_calibracion_importancia.png`).
+- Depende sobre todo de `elevacion`; la lluvia aporta muy poco.
+- Con casos recientes mejora mucho (versión conectada). Es lo que se ganaría si una secretaría compartiera su flujo semanal.
+
+### Archivos
+
+- `export/backtest_2023_2024.csv`: `cod_divipola, anio, semana_epi, probabilidad, nivel, casos_reales, brote_semana, brote_t2_t4` (modelo base, 142 municipios). El 84 % de las filas está en nivel `alto`.
+- `export/paquetes_municipios.json`: variables por municipio para usar el modelo sin internet (150 municipios).
+- `export/metricas_modelos.csv`: métricas de todas las alternativas de A y B.
+
+### Decisiones
+
+- Se usan anomalías de clima respecto a lo normal del municipio, no valores absolutos. Las variables difieren de la lista del documento de solución; las vigentes están en el contrato 1.
+- **La prueba 2023–2024 no se usó una sola vez.** Tras ver los primeros resultados en prueba se cambió la regla del umbral (de sensibilidad 0,80 a F1 máximo en validación) y se agregaron Gradient Boosting y la versión conectada. Hiperparámetros y umbrales se calculan solo con 2022, pero las cifras de prueba pueden ser optimistas.
+
+### Pendiente
+
+- Experimentos sin clima y con/sin 2020.
+- Falsas alarmas por municipio y año, y ejemplo de anticipación en un municipio real.
+- El modelo conectado todavía no se usa en la API: no hay casos semanales públicos después de 2024. La API usa el modelo base (ver contrato 1).

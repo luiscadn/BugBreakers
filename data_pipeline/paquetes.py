@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 
+import numpy as np
 import pandas as pd
 
 from .comunes import divipola, poblacion, semana_epi
@@ -68,6 +69,34 @@ def centros_osm(div: pd.DataFrame) -> dict[str, list[dict]]:
             for cod, g in o.groupby("cod_mpio")}
 
 
+def irca_ultimo() -> dict[str, float]:
+    """IRCA más reciente publicado de cada municipio (para la predicción de hoy es el "año anterior")."""
+    ir = pd.read_csv(RAW / "irca.csv", dtype=str)
+    ir = ir[ir["municipiocodigo"].str.fullmatch(r"\d{5}", na=False)]
+    ir = ir.assign(anio=ir["a_o"].astype(int), irca=pd.to_numeric(ir["irca"], errors="coerce")).dropna(subset=["irca"])
+    ult = ir[ir["anio"] == ir.groupby("municipiocodigo")["anio"].transform("max")]
+    return ult.groupby("municipiocodigo")["irca"].mean().round(2).to_dict()
+
+
+def modelo_riesgo(s: pd.DataFrame, ref: pd.DataFrame) -> dict[str, dict]:
+    """Insumos del Modelo A de Carol (contrato 1), calculados como en su cuaderno:
+    normales por semana con los años de entrenamiento (≤ 2021), antecedentes con los últimos 5 años de la serie
+    (promedio por semana suavizado con las semanas vecinas) y ln(1 + x)."""
+    normales = ref.groupby(["cod_mpio", "semana"]).agg(
+        lluvia_4s=("lluvia_4s", "mean"), temp=("temp_2s", "mean"), hum=("humedad_2s", "mean")).round(3)
+    ult5 = s[s["anio"] > s["anio"].max() - 5]
+    sem = ult5.groupby(["cod_mpio", "semana"])["casos"].mean().unstack().reindex(columns=range(1, 54), fill_value=0)
+    v = sem.fillna(0).to_numpy()
+    suav = pd.DataFrame((np.roll(v, 1, axis=1) + v + np.roll(v, -1, axis=1)) / 3, index=sem.index, columns=sem.columns)
+    anual = ult5.groupby(["cod_mpio", "anio"])["casos"].sum().groupby("cod_mpio").mean()
+    out = {}
+    for cod, n in normales.groupby(level=0):
+        out[cod] = {"log_casos_hist_semana": {str(w): round(float(np.log1p(v)), 4) for w, v in suav.loc[cod].items()},
+                    "log_casos_hist_anual": round(float(np.log1p(anual[cod])), 4),
+                    "normales_semana": {str(w): r for w, r in n.droplevel(0).to_dict(orient="index").items()}}
+    return out
+
+
 def construir() -> dict[str, dict]:
     s = pd.read_csv(SALIDA, dtype={"cod_mpio": str})
     s["mes"] = pd.to_datetime(s["fecha_inicio"]).dt.month
@@ -88,6 +117,8 @@ def construir() -> dict[str, dict]:
     pob = poblacion().set_index("cod_mpio")
     tnorm = ref.groupby(["cod_mpio", "semana"])["temp_2s"].median()
     pct = {cod: g for cod, g in ref.groupby("cod_mpio")}
+    mra = modelo_riesgo(s, ref)
+    irca = irca_ultimo()
 
     paquetes = {}
     for cod, d in div.iterrows():
@@ -104,6 +135,20 @@ def construir() -> dict[str, dict]:
                 "casos_hist_semana": {str(w): round(float(v), 2) for w, v in hist.loc[cod].items()},
                 "incid_hist_semana": {str(w): round(float(v), 2) for w, v in incid.loc[cod].dropna().items()},
                 "temp_normal": {str(w): round(float(v), 1) for w, v in tnorm.loc[cod].items()},
+            },
+            # Insumos del Modelo A (contrato 1) con la forma de ml/export/paquetes_municipios.json de Carol,
+            # que es la que lee la app (DatosModeloA en frontend/app/src/logic/tipos.ts).
+            "modelo_a": {
+                "elevacion": float(g["altitud_m"].iloc[0]),
+                "irca_prev": irca.get(cod),
+                "oni_ultimo": float(oni["ANOM"]),
+                **mra[cod],
+                "percentiles_mes": {str(m): {
+                    "lluvia_2s": _tabla_pct(gm, "lluvia_2s", PCT_LLUVIA),
+                    "lluvia_4s": _tabla_pct(gm, "lluvia_4s", PCT_LLUVIA),
+                    "temp_2s": _tabla_pct(gm, "temp_2s", PCT_TEMP),
+                    "hum_2s": _tabla_pct(gm, "humedad_2s", PCT_TEMP),
+                } for m, gm in g.groupby("mes")},
             },
             "percentiles_clima": {"mes": {str(m): {
                 "lluvia_2s": _tabla_pct(gm, "lluvia_2s", PCT_LLUVIA),

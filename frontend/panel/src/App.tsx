@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './shared/Layout'
+import { RutaProtegida } from './shared/sesion'
 import LoginPage from './features/auth/LoginPage'
 import RankingMapaPage from './features/ranking-mapa/RankingMapaPage'
 import EstadisticasPage from './features/estadisticas/EstadisticasPage'
@@ -11,13 +12,15 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route element={<Layout />}>
-        <Route index element={<Navigate to="/mapa" replace />} />
-        <Route path="/mapa" element={<RankingMapaPage />} />
-        <Route path="/estadisticas" element={<EstadisticasPage />} />
-        <Route path="/reportes" element={<ReportesPage />} />
-        <Route path="/municipio/:cod?" element={<SerieMunicipioPage />} />
-        <Route path="/exportar" element={<ExportarPage />} />
+      <Route element={<RutaProtegida />}>
+        <Route element={<Layout />}>
+          <Route index element={<Navigate to="/mapa" replace />} />
+          <Route path="/mapa" element={<RankingMapaPage />} />
+          <Route path="/estadisticas" element={<EstadisticasPage />} />
+          <Route path="/reportes" element={<ReportesPage />} />
+          <Route path="/municipio/:cod?" element={<SerieMunicipioPage />} />
+          <Route path="/exportar" element={<ExportarPage />} />
+        </Route>
       </Route>
       <Route path="*" element={<Navigate to="/mapa" replace />} />
     </Routes>
