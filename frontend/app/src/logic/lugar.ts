@@ -1,5 +1,5 @@
 // Cuestionario del lugar: respuestas + paquete del municipio → Modelo A → reglas de entorno → precauciones.
-// Debe dar lo mismo que backend/app/features/evaluacion/logica.py (evaluar_lugar) cuando no hay clima real.
+// Las 12 variables del Modelo A siguen el contrato 1; la API (logica.py) debe armarlas igual.
 import reglas from './data/reglas_ops.json';
 import { cargarModelo, type MetaModelo } from './modelos';
 import { seleccionarPrecauciones } from './precauciones';
@@ -28,53 +28,71 @@ export function contarFactoresEntorno(r: Partial<RespuestasLugar>): number {
   return L.factores_entorno.filter((k) => r[k as Entorno & keyof RespuestasLugar] === 'si').length;
 }
 
-/** Todo lo que puede pedir el Modelo A; el modelo toma las de su JSON en su orden (faltantes = NaN). */
+const ln1p = (x: number | null | undefined): number | null => (x === null || x === undefined ? null : Math.log1p(x));
+const resta = (a: number | null | undefined, b: number | null | undefined): number | null =>
+  a === null || a === undefined || b === null || b === undefined ? null : a - b;
+
+/**
+ * Las 12 variables del Modelo A real (contrato 1), con los nombres de `variables` de modelo_riesgo.json.
+ * Lee el bloque `paquete.modelo_a` (forma de ml/export/paquetes_municipios.json). Si no viene, usa lo que
+ * trae el paquete actual de la API (altitud, casos históricos, ONI) y el resto queda en null → NaN.
+ * `semana` es la semana epidemiológica y `mes` el mes calendario (1–12) de la fecha de la consulta.
+ */
 export function variablesModeloA(
   r: RespuestasLugar,
   paquete: PaqueteMunicipio,
   semana: number,
+  mes: number,
 ): Record<string, number | null> {
+  const a = paquete.modelo_a ?? null;
   const f = paquete.variables_fijas;
-  const lluvia = L.lluvia_percentil[r.lluvia_2s];
-  const v: Record<string, number | null> = {
-    altitud_m: f.altitud_m ?? null,
-    // pct_urbano viene null hasta tener el DANE: sin internet se usa la respuesta urbano / rural.
-    pct_urbano: f.pct_urbano ?? L.pct_urbano_por_zona[r.zona],
-    anios_con_brote_5: f.anios_con_brote_5 ?? null,
-    casos_hist_semana: f.casos_hist_semana?.[String(semana)] ?? null,
-    temp_normal: f.temp_normal?.[String(semana)] ?? null,
-    oni_anom: paquete.oni?.valor ?? null,
-    oni: paquete.oni?.valor ?? null,
+  const pm = a?.percentiles_mes?.[String(mes)];
+  const normal = a?.normales_semana?.[String(semana)];
+  const pLluvia = `p${L.lluvia_percentil[r.lluvia_2s]}` as 'p10' | 'p35' | 'p60' | 'p90';
+  const pCalor = `p${L.calor_percentil[r.calor]}` as 'p25' | 'p50' | 'p75';
+
+  const lluvia_4s = pm?.lluvia_4s?.[pLluvia] ?? null;
+  return {
     sem_sin: Math.sin((2 * Math.PI * semana) / 52),
     sem_cos: Math.cos((2 * Math.PI * semana) / 52),
-    lluvia_2s_pct: lluvia,
-    lluvia_4s_pct: lluvia,
-    temp_2s_pct: L.calor_percentil[r.calor],
+    lluvia_2s: pm?.lluvia_2s?.[pLluvia] ?? null,
+    lluvia_4s,
+    lluvia_anom_4s: resta(lluvia_4s, normal?.lluvia_4s),
+    temp_anom_2s: resta(pm?.temp_2s?.[pCalor], normal?.temp),
+    // El cuestionario no pregunta humedad: se asume normal (contrato 1). Sin normales, NaN.
+    hum_anom_2s: normal ? 0 : null,
+    elevacion: a?.elevacion ?? f?.altitud_m ?? null,
+    log_casos_hist_semana: a?.log_casos_hist_semana?.[String(semana)] ?? ln1p(f?.casos_hist_semana?.[String(semana)]),
+    log_casos_hist_anual: a?.log_casos_hist_anual ?? null,
+    // El ONI del paquete de la API es el más reciente; el de Carol, respaldo.
+    oni: paquete.oni?.valor ?? a?.oni_ultimo ?? null,
+    irca_prev: a?.irca_prev ?? null,
   };
-  for (const k of L.factores_entorno) {
-    const x = r[k as Entorno & keyof RespuestasLugar];
-    v[k] = x === 'si' ? 1 : x === 'no' ? 0 : null;
-  }
-  return v;
 }
 
-/** Hasta 3 factores: los de clima y antecedentes que más se alejan de lo normal (× importancia), luego el entorno. */
+/**
+ * Hasta 3 factores en lenguaje simple. Clima y antecedentes salen de las respuestas y del municipio
+ * (no de la caja negra del modelo), ordenados por cuánto se alejan de lo normal × importancia del JSON.
+ * Después van los factores del entorno que la persona marcó.
+ */
 export function factores(
   r: RespuestasLugar,
-  v: Record<string, number | null>,
-  meta?: Pick<MetaModelo, 'importancias'>,
+  paquete: PaqueteMunicipio,
+  meta?: Pick<MetaModelo, 'importancias' | 'importancia'>,
 ): Factor[] {
-  const imp = meta?.importancias ?? {};
-  const peso = (...vars: string[]) => Math.max(0.1, ...vars.map((x) => imp[x] ?? 0));
+  const imp = (meta?.importancias ?? meta?.importancia ?? {}) as Record<string, number>;
+  const peso = (...vars: string[]) => Math.max(0.1, ...vars.map((x) => Math.abs(imp[x] ?? 0)));
   const t = reglas.textos_factores as Record<string, string>;
   const candidatos: { variable: string; puntaje: number }[] = [];
-  const lluvia = v.lluvia_2s_pct ?? 0;
-  if (lluvia >= 60) candidatos.push({ variable: 'lluvia', puntaje: ((lluvia - 50) / 50) * peso('lluvia_2s_pct', 'lluvia_4s_pct') });
-  const calor = v.temp_2s_pct ?? 0;
-  if (calor >= 75) candidatos.push({ variable: 'calor', puntaje: ((calor - 50) / 50) * peso('temp_2s_pct') });
-  const anios = v.anios_con_brote_5 ?? 0;
-  if (anios >= 2) candidatos.push({ variable: 'antecedentes', puntaje: (anios / 5) * peso('anios_con_brote_5') });
-  candidatos.sort((a, b) => b.puntaje - a.puntaje);
+  if (r.lluvia_2s === 'mucha') {
+    candidatos.push({ variable: 'lluvia', puntaje: 0.8 * peso('lluvia_2s', 'lluvia_4s', 'lluvia_anom_4s') });
+  }
+  if (r.calor === 'mas') candidatos.push({ variable: 'calor', puntaje: 0.5 * peso('temp_anom_2s') });
+  const anios = paquete.variables_fijas?.anios_con_brote_5 ?? 0;
+  if (anios >= 2) {
+    candidatos.push({ variable: 'antecedentes', puntaje: (anios / 5) * peso('log_casos_hist_semana', 'log_casos_hist_anual') });
+  }
+  candidatos.sort((x, y) => y.puntaje - x.puntaje);
   const entorno = L.factores_entorno.filter((k) => r[k as Entorno & keyof RespuestasLugar] === 'si');
   return [...candidatos.map((c) => c.variable), ...entorno]
     .slice(0, 3)
@@ -88,7 +106,7 @@ export async function evaluarLugar(
 ): Promise<ResultadoLugar> {
   const { semana } = semanaEpi(fecha);
   const modelo = await cargarModelo('riesgo'); // lanza ModeloNoDisponible: la pantalla muestra el aviso
-  const v = variablesModeloA(r, paquete, semana);
+  const v = variablesModeloA(r, paquete, semana, fecha.getMonth() + 1);
   const probabilidad = Math.round((await modelo.probabilidad(v)) * 10000) / 10000;
 
   const u = { ...L.umbrales_defecto, ...modelo.meta.umbrales };
@@ -105,7 +123,7 @@ export async function evaluarLugar(
     nivel_modelo: NIVELES[i0],
     nivel,
     frecuencia: { brotes, de_cada: 10, texto: `${brotes} de cada 10 semanas parecidas terminaron en brote` },
-    factores: factores(r, v, modelo.meta),
+    factores: factores(r, paquete, modelo.meta),
     ajustes_reglas: ajustes,
     explicacion_ajustes: ajustes.map((id) => L.ajustes.find((a) => a.id === id)!.explicacion),
     precauciones: seleccionarPrecauciones(nivel, r, { num_factores_entorno: contarFactoresEntorno(r) }),

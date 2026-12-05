@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { configurarFuente } from '../../logic';
-import type { PaqueteMunicipio, RespuestasLugar, RespuestasSintomas } from '../../logic';
+import type { DatosModeloA, PaqueteMunicipio, RespuestasLugar, RespuestasSintomas } from '../../logic';
+import modeloA76834 from './fixtures/modelo_a_76834.json';
 
 export const DIR_MODELOS = path.resolve(__dirname, '../../../public/modelos');
 
@@ -48,6 +49,8 @@ export const paqueteDemo = (): PaqueteMunicipio => ({
     casos_hist_semana: { '48': 14.2, '49': 15.0 } },
   oni: { valor: 2.73, trimestre: 'SON', anio: 2026 },
   prediccion_vigente: null, centros: [],
+  // Datos reales de Tuluá en ml/export/paquetes_municipios.json (Carol).
+  modelo_a: modeloA76834['76834'] as unknown as DatosModeloA,
 });
 
 /** Un caso de casos_prueba_*.json: vector en el orden de `variables` y probabilidad esperada. */
