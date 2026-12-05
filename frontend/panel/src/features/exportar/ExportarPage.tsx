@@ -1,8 +1,52 @@
+// Exportar (P5): descarga las estadísticas agregadas en CSV. Datos: GET /v1/panel/exportar.csv (contrato 3.7).
+import { useState } from 'react'
+import { apiArchivo } from '../../shared/api'
+import FiltroZona, { consultaDe, filtroListo, type Filtro } from '../../shared/FiltroZona'
+
 export default function ExportarPage() {
+  const [filtro, setFiltro] = useState<Filtro>({ cod: '', desde: '', hasta: '' })
+  const [estado, setEstado] = useState<'listo' | 'descargando'>('listo')
+  const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
+
+  async function descargar() {
+    setEstado('descargando')
+    setMensaje(null)
+    try {
+      const archivo = await apiArchivo(`/v1/panel/exportar.csv${consultaDe(filtro)}`)
+      const nombre = `estadisticas_${filtro.cod || 'todos'}_${filtro.desde || 'inicio'}_${filtro.hasta || 'hoy'}.csv`
+      const enlace = document.createElement('a')
+      enlace.href = URL.createObjectURL(archivo)
+      enlace.download = nombre
+      enlace.click()
+      URL.revokeObjectURL(enlace.href)
+      setMensaje({ tipo: 'ok', texto: `Se descargó ${nombre}.` })
+    } catch (e) {
+      setMensaje({ tipo: 'error', texto: e instanceof Error ? e.message : 'No se pudo descargar' })
+    } finally {
+      setEstado('listo')
+    }
+  }
+
   return (
     <section>
-      <h1>Exportar</h1>
-      <p>Pendiente.</p>
+      <h1>Exportar estadísticas</h1>
+      <p>
+        Descarga un archivo CSV con los conteos por municipio y semana epidemiológica, para informes. Sin fechas,
+        trae las últimas 8 semanas.
+      </p>
+      <FiltroZona filtro={filtro} alCambiar={setFiltro} />
+      <button type="button" className="boton" onClick={descargar} disabled={estado === 'descargando' || !filtroListo(filtro)}>
+        {estado === 'descargando' ? 'Preparando…' : 'Descargar CSV'}
+      </button>
+      {mensaje && <p role={mensaje.tipo === 'error' ? 'alert' : 'status'} className={mensaje.tipo === 'error' ? 'error' : 'pista'}>{mensaje.texto}</p>}
+
+      <h2>Qué trae el archivo</h2>
+      <ul>
+        <li>Una fila por municipio y semana: evaluaciones del lugar, cuestionarios de síntomas, cuántos recomendaron la prueba, signos de alarma y reportes por tipo.</li>
+        <li>Solo conteos: no hay datos de personas ni ubicaciones.</li>
+        <li>Los grupos de 1 a 4 registros van vacíos y la columna <code>pocos_datos</code> dice «si», para que nadie pueda ser identificado.</li>
+        <li>Cada descarga queda registrada en la auditoría del panel.</li>
+      </ul>
     </section>
   )
 }

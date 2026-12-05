@@ -1,0 +1,35 @@
+"""Carga del backtest del Modelo A en `prediccion_riesgo`."""
+
+import json
+
+from app import models as m
+from app.db import SessionLocal
+from app.features.panel import backtest
+
+
+def test_cargar_backtest_reemplaza_y_no_toca_otras_predicciones(tmp_path):
+    (tmp_path / "modelo_riesgo.json").write_text(json.dumps({"version": "1.0.0"}), encoding="utf-8")
+    (tmp_path / backtest.ARCHIVO).write_text(
+        "cod_divipola,anio,semana_epi,probabilidad,nivel,casos_reales,brote_semana,brote_t2_t4\n"
+        "76834,2023,1,0.10,bajo,3.0,0.0,0\n"
+        "76834,2023,2,0.40,alto,6.0,0.0,1\n"
+        "99999,2023,1,0.50,alto,1.0,0.0,0\n",  # municipio que no está en la base: se salta
+        encoding="utf-8")
+    with SessionLocal() as db:
+        db.query(m.PrediccionRiesgo).delete()
+        db.add(m.PrediccionRiesgo(cod_divipola="76834", anio=2026, semana_epi=48, probabilidad=0.3, nivel="medio",
+                                  version_modelo="1.0.0"))
+        db.commit()
+
+    for _ in range(2):  # repetirlo no duplica
+        r = backtest.cargar_backtest(tmp_path)
+        assert r == {"filas": 2, "municipios": 1, "sin_municipio_en_la_base": 1}
+
+    with SessionLocal() as db:
+        versiones = sorted(p.version_modelo for p in db.query(m.PrediccionRiesgo))
+        assert versiones == ["1.0.0", "1.0.0-backtest", "1.0.0-backtest"]
+        backtest.borrar(db)
+        db.commit()
+        assert db.query(m.PrediccionRiesgo).count() == 1
+        db.query(m.PrediccionRiesgo).delete()
+        db.commit()
