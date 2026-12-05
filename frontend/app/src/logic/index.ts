@@ -7,6 +7,10 @@ export { evaluarSintomas, rangoEdad, VERSION_REGLAS } from './sintomas';
 export { evaluarLugar, semanaEpi } from './lugar';
 export { seleccionarPrecauciones, VERSION_PRECAUCIONES } from './precauciones';
 export { cargarModelo, configurarFuente } from './modelos';
+export { registroDeLugar, registroDeSintomas, registroDeReporte, MAX_DESCRIPCION } from './registros';
+export type {
+  RegistroLugar, RegistroSintomas, RegistroReporte, RespuestasLugarSync, TipoReporte, UbicacionRegistro,
+} from './registros';
 
 export interface Pregunta<T extends string> {
   id: T;
