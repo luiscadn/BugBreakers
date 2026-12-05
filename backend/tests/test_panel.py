@@ -26,7 +26,8 @@ def _test(cod, recomienda=True, alarma=False):
 def datos_panel():
     """Tuluá (del usuario `sec@demo.co`) con 6 tests y 2 reportes; Cali, ajeno, con 7 reportes y predicción."""
     with SessionLocal() as db:
-        for t in (m.Auditoria, m.ReporteComunitario, m.TestSintomas, m.EvaluacionLugar, m.PrediccionRiesgo):
+        for t in (m.Auditoria, m.ReporteComunitario, m.TestSintomas, m.EvaluacionLugar, m.PrediccionRiesgo,
+                  m.CasoSemana):
             db.query(t).delete()
         db.merge(m.Municipio(cod_divipola="76001", nombre="CALI", departamento="VALLE DEL CAUCA",
                              lat=3.43, lon=-76.52, poblacion=2_200_000))
@@ -39,6 +40,10 @@ def datos_panel():
                                   version_modelo="1.0.0"))
         db.add(m.PrediccionRiesgo(cod_divipola="76834", anio=2024, semana_epi=48, probabilidad=0.10, nivel="bajo",
                                   version_modelo="1.0.0"))
+        # Casos observados: 5 semanas en Cali (la más vieja no cuenta como reciente) y 1 en Tuluá.
+        db.add_all([m.CasoSemana(cod_divipola="76001", anio=2024, semana_epi=s, casos=100 + s, incidencia_100k=5.0,
+                                 canal_p75=80.0) for s in range(48, 53)])
+        db.add(m.CasoSemana(cod_divipola="76834", anio=2024, semana_epi=52, casos=9, incidencia_100k=4.5))
         db.commit()
     yield
 
@@ -105,6 +110,10 @@ def test_serie_del_municipio(client, entidad):
     assert s["nombre"] == "TULUÁ"
     pred = next(p for p in s["puntos"] if (p["anio"], p["semana"]) == (2024, 48))
     assert pred["probabilidad"] == 0.1 and pred["nivel_riesgo"] == "bajo" and pred["tests"] == 0
+    assert pred["casos"] is None  # Tuluá solo tiene casos en la semana 52
+    con_casos = next(p for p in s["puntos"] if (p["anio"], p["semana"]) == (2024, 52))
+    assert con_casos["casos"] == 9 and con_casos["incidencia_100k"] == 4.5
+    assert con_casos["limite_canal_endemico"] is None and s["casos_hasta"] == {"anio": 2024, "semana": 52}
     actual = s["puntos"][-1]
     assert actual["tests"] == 6 and actual["reportes"] is None and actual["probabilidad"] is None
     assert client.get("/v1/panel/zonas/99999/serie", headers=entidad).status_code == 403
@@ -145,9 +154,14 @@ def test_mapa_riesgo(client):
     assert (r["anio"], r["semana"], r["simulado"]) == (2024, 48, False)
     valores = {v["cod"]: v for v in r["valores"]}
     assert valores["76001"]["nivel_riesgo"] == "alto" and valores["76834"]["probabilidad"] == 0.1
+    # Casos recientes: las últimas 4 semanas publicadas (49 a 52 de 2024), no la 48.
+    assert r["casos_hasta"] == {"anio": 2024, "semana": 52, "semanas": 4}
+    assert valores["76001"]["casos_4s"] == 149 + 150 + 151 + 152 and valores["76001"]["incidencia_100k"] == 20.0
+    assert valores["76834"]["casos_4s"] == 9 and valores["76834"]["incidencia_100k"] == 4.5
     deptos = client.get("/v1/mapa/riesgo?nivel=departamento").json()["valores"]
     valle = next(v for v in deptos if v["cod"] == "76")
     assert 0.6 < valle["probabilidad"] <= 0.62 and valle["nivel_riesgo"] == "alto"  # pesa la población de Cali
+    assert valle["casos_4s"] == 611 and valle["incidencia_100k"] is None  # Tuluá no tiene población cargada
     vacia = client.get("/v1/mapa/riesgo?nivel=municipio&anio=2020&semana=1").json()
     assert all(v["nivel_riesgo"] == "sin_datos" and v["probabilidad"] is None for v in vacia["valores"])
     assert client.get("/v1/mapa/riesgo?nivel=comuna").status_code == 501

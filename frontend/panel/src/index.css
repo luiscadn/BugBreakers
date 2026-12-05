@@ -53,3 +53,8 @@ body { margin: 0; }
 .ranking .punto { width: 0.8rem; height: 0.8rem; border-radius: 3px; }
 .ranking .cifra { font-variant-numeric: tabular-nums; }
 .ranking .etiqueta { color: #52606d; font-size: 0.85rem; }
+
+/* Selector de la capa que se pinta en el mapa. */
+.capas { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.75rem; }
+.capas button { border: 1px solid #9fb3c8; background: #fff; color: #334e68; border-radius: 999px; padding: 0.35rem 0.85rem; cursor: pointer; font: inherit; }
+.capas button[aria-pressed='true'] { background: #102a43; border-color: #102a43; color: #fff; }

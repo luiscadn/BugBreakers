@@ -7,10 +7,13 @@ import {
   useComunas,
   useDepartamentos,
   useMunicipios,
+  useRiesgo,
   useSenales,
   type PropsZona,
+  type ValorZona,
   type Zonas,
 } from './datosMapa'
+import { CAPAS, formato, porcentaje, type Capa } from './capas'
 import {
   ID_TRAMA_SIN_DATOS,
   NIVELES,
@@ -22,12 +25,16 @@ import {
 } from './niveles'
 
 const CENTRO: [number, number] = [4.6, -74.1]
-const numero = new Intl.NumberFormat('es-CO')
 const BORDE = { color: '#FFFFFF', weight: 1.2, opacity: 1 }
 const BORDE_ACTIVO = { color: '#16404A', weight: 3, opacity: 1 }
 
+type Valores = Record<string, number | undefined>
+
 const filtrar = (zonas: Zonas | undefined, cumple: (p: PropsZona) => boolean): Zonas | undefined =>
   zonas && { type: 'FeatureCollection', features: zonas.features.filter((f) => cumple(f.properties)) }
+
+const porCodigo = (valores: ValorZona[] | undefined): Record<string, ValorZona> =>
+  Object.fromEntries((valores ?? []).map((v) => [v.cod, v]))
 
 function Encuadrar({ zonas }: { zonas: Zonas }) {
   const mapa = useMap()
@@ -47,11 +54,14 @@ export default function RankingMapaPage() {
   const [depto, setDepto] = useState<PropsZona | null>(null)
   const [ciudad, setCiudad] = useState<PropsZona | null>(null)
   const [elegida, setElegida] = useState<PropsZona | null>(null)
+  const [capaElegida, setCapaElegida] = useState<Capa | null>(null)
 
   const departamentos = useDepartamentos()
   const municipios = useMunicipios(depto !== null)
   const comunas = useComunas(depto !== null)
-  const casos = useCasos()
+  const apiPais = useRiesgo(null)
+  const apiDepto = useRiesgo(depto?.cod ?? null, depto !== null)
+  const archivo = useCasos()
   const senales = useSenales()
 
   const enComunas = ciudad !== null
@@ -59,7 +69,6 @@ export default function RankingMapaPage() {
     () => new Set(comunas.data?.features.map((f) => f.properties.cod_mpio)),
     [comunas.data],
   )
-
   const municipiosDepto = useMemo(
     () => (depto ? filtrar(municipios.data, (p) => p.cod_depto === depto.cod) : undefined),
     [depto, municipios.data],
@@ -69,36 +78,73 @@ export default function RankingMapaPage() {
     return depto ? municipiosDepto : departamentos.data
   }, [ciudad, depto, comunas.data, municipiosDepto, departamentos.data])
 
-  // Valor que se pinta en cada nivel. En comunas no hay riesgo ni casos: solo señales de la app, agregadas.
-  const valores = useMemo<Record<string, number | undefined> | undefined>(() => {
-    if (!enComunas) return depto ? casos.data?.municipios : casos.data?.departamentos
-    if (!senales.data) return undefined
-    return Object.fromEntries(
-      Object.entries(senales.data.comunas).map(([cod, s]) => {
-        const total = s.reportes_7d + s.tests_7d
-        return [cod, total < MINIMO_GRUPO ? undefined : total]
-      }),
-    )
-  }, [enComunas, depto, casos.data, senales.data])
+  // Respuesta de la API para el nivel que se ve (país o departamento) y, aparte, la de los municipios
+  // del departamento, que alimenta la ficha del municipio también cuando se está en sus comunas.
+  const consulta = depto ? apiDepto : apiPais
+  const respuesta = consulta.data
+  const apiNivel = useMemo(() => porCodigo(respuesta?.valores), [respuesta])
+  const apiMunicipios = useMemo(() => porCodigo(apiDepto.data?.valores), [apiDepto.data])
+  const hayApi = (respuesta?.valores.length ?? 0) > 0
+  const hayPrediccion = hayApi && respuesta!.valores.some((v) => v.probabilidad !== null)
+  const hayCasos = hayApi && respuesta!.casos_hasta !== null
+  const esperandoApi = consulta.isPending
 
-  const cortesDe = (z: Zonas | undefined, v: Record<string, number | undefined> | undefined) =>
-    cortesTerciles((z?.features ?? []).map((f) => v?.[f.properties.cod] ?? 0))
-  const cortes = useMemo(() => cortesDe(zonas, valores), [zonas, valores])
-  const cortesMunicipios = useMemo(
-    () => cortesDe(municipiosDepto, casos.data?.municipios),
-    [municipiosDepto, casos.data],
+  // Capas que se pueden pintar en este nivel. Con el modelo falso, el riesgo va al final: no distingue zonas.
+  const capas = useMemo<Capa[]>(() => {
+    if (enComunas) return ['poblacion', 'senales']
+    const lista: Capa[] = []
+    if (hayPrediccion && !respuesta!.simulado) lista.push('riesgo')
+    if (hayCasos) lista.push('casos', 'incidencia')
+    if (hayPrediccion && respuesta!.simulado) lista.push('riesgo')
+    return lista.length ? lista : ['archivo']
+  }, [enComunas, hayPrediccion, hayCasos, respuesta])
+  const capa = capaElegida && capas.includes(capaElegida) ? capaElegida : capas[0]
+  const infoCapa = CAPAS[capa]
+
+  // Valor numérico de cada zona en la capa activa.
+  const valores = useMemo<Valores | undefined>(() => {
+    const cods = (zonas?.features ?? []).map((f) => f.properties)
+    switch (capa) {
+      case 'riesgo':
+        return Object.fromEntries(cods.map((p) => [p.cod, apiNivel[p.cod]?.probabilidad ?? undefined]))
+      case 'casos':
+        return Object.fromEntries(cods.map((p) => [p.cod, apiNivel[p.cod]?.casos_4s ?? undefined]))
+      case 'incidencia':
+        return Object.fromEntries(cods.map((p) => [p.cod, apiNivel[p.cod]?.incidencia_100k ?? undefined]))
+      case 'archivo':
+        return depto ? archivo.data?.municipios : archivo.data?.departamentos
+      case 'poblacion':
+        return Object.fromEntries(cods.map((p) => [p.cod, p.personas ?? undefined]))
+      case 'senales':
+        return (
+          senales.data &&
+          Object.fromEntries(
+            Object.entries(senales.data.comunas).map(([cod, s]) => {
+              const total = s.reportes_7d + s.tests_7d
+              return [cod, total < MINIMO_GRUPO ? undefined : total] // menos de 5: no se muestra
+            }),
+          )
+        )
+    }
+  }, [capa, zonas, apiNivel, depto, archivo.data, senales.data])
+
+  const cortes = useMemo(
+    () => cortesTerciles((zonas?.features ?? []).map((f) => valores?.[f.properties.cod] ?? 0)),
+    [zonas, valores],
   )
-  const nivelZona = (cod: string): Nivel => nivelDe(valores?.[cod], cortes)
-
-  const unidad = enComunas ? 'señales' : 'casos'
-  const textoSinDatos = enComunas ? `Pocos datos (menos de ${MINIMO_GRUPO})` : 'Sin casos notificados'
-  const textoNivel = (n: Nivel) => (n === 'sin_datos' ? textoSinDatos : NIVELES[n].texto)
-  const rangos: Record<Nivel, string> = {
-    bajo: `menos de ${numero.format(cortes[0])} ${unidad}`,
-    medio: `${numero.format(cortes[0])} a ${numero.format(Math.max(cortes[0], cortes[1] - 1))} ${unidad}`,
-    alto: `${numero.format(cortes[1])} ${unidad} o más`,
-    sin_datos: textoSinDatos,
-  }
+  const nivelZona = (cod: string): Nivel =>
+    capa === 'riesgo' ? (apiNivel[cod]?.nivel_riesgo ?? 'sin_datos') : nivelDe(valores?.[cod], cortes)
+  const textoNivel = (n: Nivel) => (n === 'sin_datos' ? infoCapa.sinDatos : NIVELES[n].texto)
+  const rangos: Record<Nivel, string> =
+    capa === 'riesgo'
+      ? { bajo: 'según el Modelo A', medio: 'según el Modelo A', alto: 'según el Modelo A', sin_datos: '' }
+      : {
+          bajo: `menos de ${formato(cortes[0], capa)} ${infoCapa.unidad}`,
+          medio: `de ${formato(cortes[0], capa)} a menos de ${formato(cortes[1], capa)}`,
+          alto: `${formato(cortes[1], capa)} ${infoCapa.unidad} o más`,
+          sin_datos: '',
+        }
+  const textoValor = (valor: number) => (capa === 'riesgo' ? porcentaje(valor) : formato(valor, capa))
 
   const ranking = useMemo(
     () =>
@@ -125,26 +171,53 @@ export default function RankingMapaPage() {
     if (!enComunas && ciudadesConComunas.has(p.cod)) setCiudad(p)
   }
 
-  const error = departamentos.error ?? municipios.error ?? comunas.error ?? casos.error ?? senales.error
-  const cargando = !zonas || !valores
-  const anio = casos.data?.anio ?? ''
+  const error = departamentos.error ?? municipios.error ?? comunas.error ?? archivo.error ?? senales.error
+  const cargando = !zonas || !valores || (esperandoApi && !enComunas)
+  const hasta = respuesta?.casos_hasta
+  const periodoCasos = hasta ? `${hasta.semanas} semanas, hasta la ${hasta.semana} de ${hasta.anio}` : ''
+
+  const titulos: Record<Capa, string> = {
+    riesgo: `Riesgo de brote · semana ${respuesta?.semana ?? '–'} de ${respuesta?.anio ?? '–'}`,
+    casos: `Casos de dengue notificados (${periodoCasos})`,
+    incidencia: `Casos por 100 mil habitantes (${periodoCasos})`,
+    archivo: `Casos de dengue notificados en ${archivo.data?.anio ?? ''}`,
+    poblacion: 'Población expuesta · personas que viven en cada zona (Censo 2018)',
+    senales: 'Señales de la comunidad en 7 días',
+  }
+  const capaSimulada = infoCapa.simulada || (capa === 'riesgo' && respuesta?.simulado)
+
+  // Ficha: el municipio sale de la API (o del archivo de respaldo); la comuna, de su polígono y de las señales.
   const esComuna = elegida?.cod.includes('-') ?? false
+  const datoMunicipio = elegida && !esComuna ? apiMunicipios[elegida.cod] : undefined
   const senalElegida = elegida && (esComuna ? senales.data?.comunas : senales.data?.municipios)?.[elegida.cod]
   const senalOculta = senalElegida ? senalElegida.reportes_7d + senalElegida.tests_7d < MINIMO_GRUPO : false
 
   return (
     <section>
       <h1>Mapa y ranking de prioridad</h1>
-      {enComunas ? (
+
+      {capa === 'archivo' && !esperandoApi && (
         <p className="aviso">
-          <Simulado /> <strong>Señales de la comunidad:</strong> reportes y cuestionarios de la app en los últimos 7
-          días, agregados por comuna. Son datos ficticios de demostración. Por debajo del municipio no hay riesgo
-          predicho ni casos públicos: este nivel no muestra dónde habrá dengue.
+          <strong>Sin conexión con la API:</strong> el mapa muestra los casos de dengue de {archivo.data?.anio}{' '}
+          guardados en el panel (SIVIGILA, INS). No es el riesgo predicho por el modelo.
         </p>
-      ) : (
+      )}
+      {capa === 'riesgo' && respuesta?.simulado && (
         <p className="aviso">
-          <strong>Dato provisional:</strong> casos de dengue notificados en {anio} (SIVIGILA, INS). No es el riesgo
-          predicho por el modelo. Los niveles son terciles de las zonas que se ven en el mapa.
+          <Simulado /> <strong>Predicción de prueba:</strong> el Modelo A aún no está cargado y todas las zonas
+          reciben la misma probabilidad. Usa las capas de casos mientras tanto.
+        </p>
+      )}
+      {enComunas && (
+        <p className="aviso">
+          <strong>Por debajo del municipio no hay riesgo predicho ni casos públicos.</strong> Este nivel muestra
+          cuánta gente vive en cada zona y las señales de la app, no dónde habrá dengue.
+          {capa === 'senales' && (
+            <>
+              {' '}
+              <Simulado /> Los reportes y cuestionarios son datos ficticios de demostración.
+            </>
+          )}
         </p>
       )}
 
@@ -163,6 +236,16 @@ export default function RankingMapaPage() {
           </>
         )}
       </p>
+
+      {capas.length > 1 && (
+        <div className="capas" role="group" aria-label="Dato que se pinta en el mapa">
+          {capas.map((c) => (
+            <button key={c} type="button" aria-pressed={c === capa} onClick={() => setCapaElegida(c)}>
+              {CAPAS[c].boton}
+            </button>
+          ))}
+        </div>
+      )}
 
       {error && <p role="alert">Error: {error.message}</p>}
 
@@ -190,19 +273,19 @@ export default function RankingMapaPage() {
                 <>
                   <Encuadrar zonas={zonas} />
                   <GeoJSON
-                    // La capa de Leaflet no se actualiza sola: la clave fuerza a recrearla al cambiar de nivel.
-                    key={`${ciudad?.cod ?? depto?.cod ?? 'pais'}-${cortes.join('-')}`}
+                    // La capa de Leaflet no se actualiza sola: la clave fuerza a recrearla al cambiar nivel o capa.
+                    key={`${ciudad?.cod ?? depto?.cod ?? 'pais'}-${capa}-${cortes.join('-')}`}
                     data={zonas}
                     style={(f) => ({
                       ...BORDE,
                       fillColor: rellenoDe(nivelZona((f!.properties as PropsZona).cod)),
                       fillOpacity: 0.9,
                     })}
-                    onEachFeature={(f, capa) => {
+                    onEachFeature={(f, capaLeaflet) => {
                       const p = f.properties as PropsZona
-                      const forma = capa as L.Path
-                      capa.bindTooltip(`${p.nombre}: ${textoNivel(nivelZona(p.cod))}`, { sticky: true })
-                      capa.on({
+                      const forma = capaLeaflet as L.Path
+                      capaLeaflet.bindTooltip(`${p.nombre}: ${textoNivel(nivelZona(p.cod))}`, { sticky: true })
+                      capaLeaflet.on({
                         mouseover: () => forma.setStyle(BORDE_ACTIVO).bringToFront(),
                         mouseout: () => forma.setStyle(BORDE),
                         click: () => alHacerClic(p),
@@ -219,21 +302,20 @@ export default function RankingMapaPage() {
           </div>
 
           <p className="titulo-leyenda">
-            {enComunas ? (
-              <>Señales de la comunidad en 7 días <Simulado /></>
-            ) : (
-              <>Casos de dengue notificados en {anio}</>
-            )}
+            {titulos[capa]} {capaSimulada && <Simulado />}
           </p>
           <ul className="leyenda">
             {ORDEN_NIVELES.map((n) => (
               <li key={n}>
                 <span className={`muestra${n === 'sin_datos' ? ' muestra-trama' : ''}`} style={{ backgroundColor: NIVELES[n].color }} />
-                <strong>{n === 'sin_datos' && enComunas ? 'Pocos datos' : NIVELES[n].texto}</strong>
+                <strong>{textoNivel(n)}</strong>
                 <small>{rangos[n]}</small>
               </li>
             ))}
           </ul>
+          {respuesta?.fecha_dato && !enComunas && capa === 'riesgo' && (
+            <p className="pista">Predicción emitida el {respuesta.fecha_dato} · modelo {respuesta.version_modelo}</p>
+          )}
         </div>
 
         <aside className="lado">
@@ -241,13 +323,20 @@ export default function RankingMapaPage() {
             <div className="ficha">
               <h2>{elegida.nombre}</h2>
               <p>{elegida.tipo} de {ciudad?.nombre}</p>
-              <p>Nivel de señales: <strong>{textoNivel(nivelZona(elegida.cod))}</strong></p>
-              {senalElegida && !senalOculta && (
+              <p>
+                Población: {elegida.personas != null ? `${formato(elegida.personas)} personas` : 'sin dato'}{' '}
+                <small>(Censo 2018)</small>
+              </p>
+              {elegida.viviendas != null && <p>Viviendas: {formato(elegida.viviendas)}</p>}
+              {elegida.densidad_km2 != null && <p>Densidad: {formato(elegida.densidad_km2)} personas por km²</p>}
+              {senalElegida && !senalOculta ? (
                 <>
-                  <p>Reportes en 7 días: {numero.format(senalElegida.reportes_7d)} <Simulado /></p>
-                  <p>Cuestionarios de síntomas: {numero.format(senalElegida.tests_7d)} <Simulado /></p>
-                  <p>Con recomendación de prueba: {numero.format(senalElegida.tests_recomendacion_7d)} <Simulado /></p>
+                  <p>Reportes en 7 días: {formato(senalElegida.reportes_7d)} <Simulado /></p>
+                  <p>Cuestionarios de síntomas: {formato(senalElegida.tests_7d)} <Simulado /></p>
+                  <p>Con recomendación de prueba: {formato(senalElegida.tests_recomendacion_7d)} <Simulado /></p>
                 </>
+              ) : (
+                <p>Señales de la app: pocos datos (menos de {MINIMO_GRUPO})</p>
               )}
               <p className="pista">No hay riesgo predicho por comuna: el riesgo se estima por municipio.</p>
             </div>
@@ -255,23 +344,45 @@ export default function RankingMapaPage() {
           {elegida && !esComuna && (
             <div className="ficha">
               <h2>{elegida.nombre}</h2>
-              <p>
-                Nivel por casos: <strong>{NIVELES[nivelDe(casos.data?.municipios[elegida.cod], cortesMunicipios)].texto}</strong>
-              </p>
-              <p>Probabilidad de brote: pendiente del Modelo A</p>
-              <p>Casos {anio}: {numero.format(casos.data?.municipios[elegida.cod] ?? 0)}</p>
-              <p>
-                Casos recientes: {numero.format(casos.data?.casos_4s.municipios[elegida.cod] ?? 0)}{' '}
-                <small>({casos.data?.semanas_4s})</small>
-              </p>
+              {datoMunicipio ? (
+                <>
+                  <p>
+                    Riesgo de brote: <strong>{NIVELES[datoMunicipio.nivel_riesgo].texto}</strong>{' '}
+                    {apiDepto.data?.simulado && <Simulado />}
+                  </p>
+                  <p>
+                    Probabilidad de brote:{' '}
+                    {datoMunicipio.probabilidad != null ? porcentaje(datoMunicipio.probabilidad) : 'sin predicción'}
+                  </p>
+                  <p>
+                    Casos recientes: {datoMunicipio.casos_4s != null ? formato(datoMunicipio.casos_4s) : 'sin dato'}{' '}
+                    <small>({periodoCasos || 'sin fecha'})</small>
+                  </p>
+                  {datoMunicipio.incidencia_100k != null && (
+                    <p>Por 100 mil habitantes: {formato(datoMunicipio.incidencia_100k, 'incidencia')}</p>
+                  )}
+                  <p>Fecha de la predicción: {apiDepto.data?.fecha_dato ?? 'sin predicción'}</p>
+                </>
+              ) : (
+                <>
+                  <p>Probabilidad de brote: sin conexión con la API</p>
+                  <p>
+                    Casos {archivo.data?.anio}: {formato(archivo.data?.municipios[elegida.cod] ?? 0)}
+                  </p>
+                  <p>
+                    Casos recientes: {formato(archivo.data?.casos_4s.municipios[elegida.cod] ?? 0)}{' '}
+                    <small>({archivo.data?.semanas_4s})</small>
+                  </p>
+                  <p>Fecha del dato: {archivo.data?.fecha_dato}</p>
+                </>
+              )}
               {senalElegida && !senalOculta && (
                 <p>
-                  Señales de la app en 7 días: {numero.format(senalElegida.reportes_7d)} reportes y{' '}
-                  {numero.format(senalElegida.tests_7d)} cuestionarios <Simulado />
+                  Señales de la app en 7 días: {formato(senalElegida.reportes_7d)} reportes y{' '}
+                  {formato(senalElegida.tests_7d)} cuestionarios <Simulado />
                 </p>
               )}
               <p>Código DIVIPOLA: {elegida.cod}</p>
-              <p>Fecha del dato: {casos.data?.fecha_dato}</p>
             </div>
           )}
           {!elegida && depto && (
@@ -280,18 +391,20 @@ export default function RankingMapaPage() {
             </p>
           )}
 
-          <h2>{enComunas ? <>Con más señales <Simulado /></> : 'Con más casos'}</h2>
+          <h2>
+            Las 10 primeras · {infoCapa.boton.toLocaleLowerCase('es')} {capaSimulada && <Simulado />}
+          </h2>
           {cargando ? (
             <p>Cargando…</p>
           ) : ranking.length === 0 ? (
-            <p className="pista">Ninguna zona llega al mínimo de {MINIMO_GRUPO} registros.</p>
+            <p className="pista">Ninguna zona tiene dato en esta capa.</p>
           ) : (
             <ol className="ranking">
               {ranking.map((z) => (
                 <li key={z.cod}>
                   <span className="punto" style={{ backgroundColor: NIVELES[nivelZona(z.cod)].color }} />
                   <span className="nombre">{z.nombre}</span>
-                  <span className="cifra">{numero.format(z.valor!)}</span>
+                  <span className="cifra">{textoValor(z.valor!)}</span>
                   <span className="etiqueta">{NIVELES[nivelZona(z.cod)].texto}</span>
                 </li>
               ))}

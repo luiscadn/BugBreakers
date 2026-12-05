@@ -13,13 +13,13 @@ npm run dev        # http://localhost:5174
 npm run build      # revisa tipos y genera dist/
 ```
 
-La URL de la API se configura con `VITE_API_URL` (ver `.env.example`). Hoy el mapa no la usa todavía.
+La URL de la API se configura con `VITE_API_URL` (ver `.env.example`; por defecto `http://localhost:8000`). El mapa la usa; si no responde, cae a un archivo de respaldo y lo dice en pantalla.
 
 ## Qué hay
 
 | Ruta | Pantalla | Estado |
 | --- | --- | --- |
-| `/mapa` | Mapa por niveles y ranking (P1) | Funciona con datos provisionales |
+| `/mapa` | Mapa por niveles y ranking (P1) | Conectado a `GET /v1/mapa/riesgo` |
 | `/login` | Inicio de sesión | Pendiente |
 | `/estadisticas` | Estadísticas por zona (P2) | Pendiente |
 | `/reportes` | Gestión de reportes (P3) | Pendiente |
@@ -31,8 +31,11 @@ Carpetas: `src/features/<pantalla>/` por funcionalidad y `src/shared/` para lo c
 ## Mapa por niveles
 
 - **País → departamento → ciudad.** Clic en un departamento muestra sus municipios; clic en un municipio abre su ficha, y si es una de las 53 ciudades con comunas o localidades, baja a ese nivel.
-- **País y departamento:** se pintan los casos de dengue notificados en 2024 (SIVIGILA), en tres niveles por terciles de las zonas visibles, más "sin casos notificados" con trama.
-- **Ciudad (comunas):** se pintan señales de la comunidad (reportes y cuestionarios de 7 días). Son **datos simulados** y van rotulados así. Un grupo con menos de 5 registros sale como "pocos datos".
+- **País y departamento:** los valores vienen de `GET /v1/mapa/riesgo`. Se elige qué pintar con los botones sobre el mapa:
+  - **Riesgo de brote:** el nivel que devuelve la API (umbrales del Modelo A). Con el modelo falso sale rotulado como simulado y va de último, porque no distingue zonas.
+  - **Casos recientes** y **casos por 100 mil habitantes:** últimas 4 semanas publicadas, por terciles de las zonas visibles.
+  - **Respaldo:** si la API no responde o está vacía, se pintan los casos de 2024 de `public/demo/casos_2024.json` con un aviso.
+- **Ciudad (comunas):** no hay riesgo predicho. Se pinta la **población expuesta** (personas del Censo 2018, que vienen en `comunas.geojson`) o las señales de la comunidad (reportes y cuestionarios de 7 días), que son **datos simulados** y van rotulados así. Un grupo con menos de 5 registros sale como "pocos datos".
 - **Polígonos:** `public/geo/*.geojson`, que publica el pipeline (contrato 7 de `docs/contratos.md`).
 - **Valores:** `public/demo/*.json`, generados con:
 
@@ -51,8 +54,7 @@ python frontend/panel/scripts/preparar_mapa_demo.py
 
 ## Qué falta
 
-- Probabilidad del Modelo A: la ficha dice "pendiente". Los cortes 0,20 y 0,50 ya están en `nivelPorProbabilidad` (`niveles.ts`), sin usar.
-- Los niveles son por casos absolutos, no por incidencia: los municipios grandes salen siempre en alto.
-- La fecha del dato está escrita a mano en el script (`shortcut` marcado en el código).
-- Vulnerabilidad y población expuesta por comuna (pobreza multidimensional y grilla del DANE).
+- El Modelo A real: hasta que esté, la capa de riesgo sale como simulada. `nivelPorProbabilidad` (`niveles.ts`) quedó sin usar: el nivel lo da la API.
+- La conexión con la API se probó con las pruebas del backend y compilando el panel, no en el navegador contra una API con datos.
+- Las señales de la comunidad por comuna siguen saliendo de un archivo simulado; la API aún no agrega por comuna.
 - Login, protección de rutas, las otras cinco pantallas, pruebas con Vitest y despliegue en Render.
