@@ -45,3 +45,25 @@ def test_sembrar_es_repetible_y_borra_solo_lo_demo(client):
         db.query(m.ReporteComunitario).delete()
         db.query(m.CasoSemana).delete()
         db.commit()
+
+
+def test_usuarios_de_prueba_por_rol(client):
+    """Admin ve todo; la gobernación, todo su departamento; la secretaría, solo su municipio."""
+    from app import models as m
+    from app.db import SessionLocal
+    from app.features.panel import demo
+    with SessionLocal() as db:
+        for cod, nombre in (("76001", "CALI"), ("76834", "TULUÁ"), ("76111", "GUADALAJARA DE BUGA"), ("68001", "BUCARAMANGA")):
+            if not db.get(m.Municipio, cod):  # sin pisar los que usan otras pruebas
+                db.add(m.Municipio(cod_divipola=cod, nombre=nombre, departamento="X", lat=4, lon=-75))
+        db.commit()
+    hechos = {e: n for e, _, n in demo.crear_usuarios_prueba("clave-de-prueba-1")}
+    assert hechos["demo@alertadengue.co"] == 0  # 0 = todos
+    with SessionLocal() as db:
+        valle = db.query(m.UsuarioEntidad).filter_by(email="gobernacion.valle@alertadengue.co").one()
+        assert valle.rol == "entidad" and set(valle.municipios) >= {"76001", "76834", "76111"}
+        assert not any(c.startswith("68") for c in valle.municipios)
+    yo = lambda email: client.get("/v1/auth/yo", headers={"Authorization": "Bearer " + client.post(
+        "/v1/auth/login", json={"email": email, "clave": "clave-de-prueba-1"}).json()["token"]}).json()
+    assert yo("demo@alertadengue.co")["rol"] == "admin"
+    assert yo("secretaria.cali@alertadengue.co")["municipios"] == ["76001"]

@@ -1,4 +1,4 @@
-// Exportar (P5): descarga las estadísticas agregadas en CSV. Datos: GET /v1/panel/exportar.csv (contrato 3.7).
+// Exportar (P5): descarga las estadísticas agregadas en Excel o CSV. Datos: GET /v1/panel/exportar.xlsx o .csv (contrato 3.7).
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api, apiArchivo } from '../../shared/api'
@@ -19,12 +19,12 @@ export default function ExportarPage() {
     enabled: filtroListo(filtro),
   })
 
-  async function descargar() {
+  async function descargar(formato: 'csv' | 'xlsx') {
     setEstado('descargando')
     setMensaje(null)
     try {
-      const archivo = await apiArchivo(`/v1/panel/exportar.csv${consultaDe(filtro)}`)
-      const nombre = `estadisticas_${filtro.cod || 'todos'}_${filtro.desde || 'inicio'}_${filtro.hasta || 'hoy'}.csv`
+      const archivo = await apiArchivo(`/v1/panel/exportar.${formato}${consultaDe(filtro)}`)
+      const nombre = `estadisticas_${filtro.cod || 'todos'}_${filtro.desde || 'inicio'}_${filtro.hasta || 'hoy'}.${formato}`
       const enlace = document.createElement('a')
       enlace.href = URL.createObjectURL(archivo)
       enlace.download = nombre
@@ -39,7 +39,7 @@ export default function ExportarPage() {
   }
 
   return (
-    <Pagina titulo="Exportar estadísticas" descripcion="Un archivo CSV con los conteos por municipio y semana epidemiológica, para tus informes.">
+    <Pagina titulo="Exportar estadísticas" descripcion="Un archivo Excel o CSV con los conteos por municipio y semana epidemiológica, para tus informes.">
       <Tarjeta titulo="Qué quieres descargar" descripcion="Sin fechas, trae las últimas 8 semanas">
       <FiltroZona filtro={filtro} alCambiar={setFiltro} />
       {previa.data?.simulado && (
@@ -48,9 +48,14 @@ export default function ExportarPage() {
           con los reales: no lo uses para un informe oficial.
         </p>
       )}
-      <button type="button" className="btn btn-primario" onClick={descargar} disabled={estado === 'descargando' || !filtroListo(filtro)}>
-        {estado === 'descargando' ? 'Preparando…' : 'Descargar CSV'}
-      </button>
+      <div className="acciones-descarga">
+        <button type="button" className="btn btn-primario" onClick={() => descargar('xlsx')} disabled={estado === 'descargando' || !filtroListo(filtro)}>
+          {estado === 'descargando' ? 'Preparando…' : 'Descargar Excel (.xlsx)'}
+        </button>
+        <button type="button" className="btn btn-secundario" onClick={() => descargar('csv')} disabled={estado === 'descargando' || !filtroListo(filtro)}>
+          Descargar CSV
+        </button>
+      </div>
       {mensaje && <p role={mensaje.tipo === 'error' ? 'alert' : 'status'} className={mensaje.tipo === 'error' ? 'error' : 'pista'}>{mensaje.texto}</p>}
 
       </Tarjeta>

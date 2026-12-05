@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cajaCeldas, celdas } from '../features/gestion-reportes/celdas'
+import { cajaCeldas, celdas, zonasPorRevisar } from '../features/gestion-reportes/celdas'
 
 const r3 = (x: number) => Math.round(x * 1000) / 1000
 
@@ -25,5 +25,15 @@ describe('celdas de reportes', () => {
   it('caja que cubre todas las celdas', () => {
     expect(cajaCeldas(celdas([...rs]))!.map(r3)).toEqual([-76.535, 3.445, -76.185, 4.085])
     expect(cajaCeldas([])).toBeNull()
+  })
+
+  it('zonas por revisar: más recibidos primero y sin las que no tienen pendientes', () => {
+    const z = zonasPorRevisar(celdas([
+      ...rs,
+      { celda_geo: '4.08,-76.19', estado: 'recibido', tipo: 'criadero', municipio: 'TULUÁ' },
+      { celda_geo: '4.08,-76.19', estado: 'recibido', tipo: 'criadero', municipio: 'TULUÁ' },
+    ]))
+    expect(z.map((c) => [c.id, c.porEstado.recibido])).toEqual([['4.08,-76.19', 2], ['3.45,-76.53', 1]])
+    expect(zonasPorRevisar(celdas([rs[0]]))).toEqual([])
   })
 })

@@ -177,3 +177,6 @@ a { color: var(--marca-media); }
 .leyenda-reportes { position: absolute; z-index: 2; left: 0.6rem; bottom: 0.6rem; background: rgba(255, 255, 255, 0.94); border: 1px solid #d9e2ec; border-radius: 8px; padding: 0.45rem 0.6rem; font-size: 0.8rem; display: grid; gap: 0.2rem; }
 .leyenda-reportes i { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 2px; margin-right: 0.35rem; vertical-align: -1px; }
 .zona-elegida { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.acciones-descarga { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.visor-lado .descargas { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.6rem; font-size: 0.85rem; }
+.visor-lado .descargas .boton-sec { width: auto; margin: 0; padding: 0.35rem 0.8rem; }

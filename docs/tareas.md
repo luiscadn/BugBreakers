@@ -318,7 +318,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 - [x] `GET /v1/panel/zonas/{cod}/serie`: casos históricos, predicción (`backtest_2023_2024.csv` de Carol, luego `PrediccionRiesgo`) y señales de la app por semana. → `backend/README.md`, contrato 3
 - [x] `GET /v1/panel/estadisticas`, con la vista `estadistica_zona_semana`. **Grupos de menos de 5 → "pocos datos".** → `backend/README.md`, contrato 3
 - [x] `GET /v1/panel/reportes` y `PATCH /v1/panel/reportes/{id}`: estados recibido → verificado → atendido, o descartado, con motivo obligatorio y registro en `Auditoria`. → `backend/README.md`, contrato 3
-- [x] `GET /v1/panel/exportar.csv`. → `backend/README.md`, contrato 3
+- [x] `GET /v1/panel/exportar.csv` y `exportar.xlsx`. → `backend/README.md`, contrato 3
 - [x] pytest: un usuario `entidad` solo ve sus municipios, y los grupos de menos de 5 salen ocultos. → `backend/tests/test_panel.py`
 
 ### 4. Pantallas y despliegue

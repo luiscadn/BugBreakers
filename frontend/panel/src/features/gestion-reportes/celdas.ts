@@ -1,10 +1,12 @@
 // Agrupa los reportes por celda de ~1 km (celda_geo = "lat,lon" redondeado a 2 decimales, contrato 3.5).
 export type Estado = 'recibido' | 'verificado' | 'atendido' | 'descartado'
 export type Tipo = 'casos_en_zona' | 'criadero' | 'fumigacion_pendiente'
-export type ReporteGeo = { celda_geo: string | null; estado: Estado; tipo: Tipo }
+export type ReporteGeo = { celda_geo: string | null; estado: Estado; tipo: Tipo; municipio?: string | null }
 
 export type Celda = {
   id: string
+  /** Municipio del primer reporte de la celda (para rotular la zona). */
+  municipio: string | null
   lat: number
   lon: number
   /** Polígono de la celda: ±0,005° alrededor del centro redondeado. */
@@ -27,7 +29,7 @@ export function celdas(reportes: ReporteGeo[]): Celda[] {
     let c = mapa.get(r.celda_geo)
     if (!c) {
       c = {
-        id: r.celda_geo, lat, lon, total: 0, urgente: 'descartado',
+        id: r.celda_geo, municipio: r.municipio ?? null, lat, lon, total: 0, urgente: 'descartado',
         poligono: [[lon - MEDIA, lat - MEDIA], [lon + MEDIA, lat - MEDIA], [lon + MEDIA, lat + MEDIA], [lon - MEDIA, lat + MEDIA]],
         porEstado: { recibido: 0, verificado: 0, atendido: 0, descartado: 0 },
         porTipo: { casos_en_zona: 0, criadero: 0, fumigacion_pendiente: 0 },
@@ -49,4 +51,11 @@ export function cajaCeldas(cs: Celda[]): [number, number, number, number] | null
     Math.min(...cs.map((c) => c.lon)) - MEDIA, Math.min(...cs.map((c) => c.lat)) - MEDIA,
     Math.max(...cs.map((c) => c.lon)) + MEDIA, Math.max(...cs.map((c) => c.lat)) + MEDIA,
   ]
+}
+
+/** Zonas que más piden revisión: más reportes recibidos primero, luego más reportes en total. */
+export function zonasPorRevisar(cs: Celda[], n = 5): Celda[] {
+  return cs.filter((c) => c.porEstado.recibido > 0)
+    .sort((a, b) => b.porEstado.recibido - a.porEstado.recibido || b.total - a.total)
+    .slice(0, n)
 }
