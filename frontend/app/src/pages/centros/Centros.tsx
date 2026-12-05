@@ -1,8 +1,10 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { titulo } from '../../api/municipios'
 import { haversineKm, type Centro } from '../../services'
 import { Aviso } from '../../components/Avisos'
 import { enlaceComoLlegar, enlaceLlamar, textoDistancia } from '../../components/enlaces'
+import EstadoVacio from '../../components/EstadoVacio'
 import { Icono } from '../../components/Iconos'
 import RequiereMunicipio from '../../components/RequiereMunicipio'
 import { useEnLinea } from '../../components/useEnLinea'
@@ -11,7 +13,6 @@ import { useApp } from '../../state/AppState'
 const MapaCentros = lazy(() => import('./MapaCentros'))
 
 type ConDistancia = Centro & { km: number | null }
-
 
 export default function Centros() {
   const { municipio, celda, paquete, cargandoPaquete, errorPaquete } = useApp()
@@ -33,58 +34,92 @@ export default function Centros() {
   }, [paquete, yo, soloUrgencias])
 
   const hayCoords = lista.some((c) => c.lat !== null)
+  const nombreMunicipio = municipio ? titulo(municipio.nombre) : ''
 
   return (
     <RequiereMunicipio>
-      <div className="space-y-4">
-        <h1 className="text-2xl font-extrabold">Centros de salud{municipio ? ` en ${titulo(municipio.nombre)}` : ''}</h1>
+      <div className="space-y-6">
+        <h1>Centros de salud{nombreMunicipio ? ` en ${nombreMunicipio}` : ''}</h1>
 
-        {cargandoPaquete && <p role="status">Cargando centros…</p>}
-        {errorPaquete && <Aviso tipo="error">{errorPaquete}</Aviso>}
+        {cargandoPaquete && <p role="status" className="text-petroleo-suave">Cargando centros…</p>}
+        {errorPaquete && (
+          <EstadoVacio titulo="No tenemos los centros de tu municipio" icono="nube">
+            <p>{errorPaquete}</p>
+          </EstadoVacio>
+        )}
 
-        <button type="button" aria-pressed={soloUrgencias} onClick={() => setSoloUrgencias((v) => !v)}
-          className={`min-h-tactil rounded-full border-2 px-4 py-2 font-semibold ${soloUrgencias ? 'border-turquesa bg-agua text-petroleo' : 'border-slate-300 bg-white'}`}>
-          {soloUrgencias ? '✓ ' : ''}Solo con urgencias
-        </button>
+        <div className="border-y border-petroleo/10 py-1">
+          <button type="button" role="switch" aria-checked={soloUrgencias} onClick={() => setSoloUrgencias((v) => !v)} className="interruptor">
+            <span>Solo con urgencias</span>
+            <span className="interruptor-pista" aria-hidden="true" />
+          </button>
+        </div>
 
         {hayCoords && (enLinea ? (
-          <Suspense fallback={<p role="status">Cargando mapa…</p>}><MapaCentros centros={lista} yo={yo} /></Suspense>
+          <Suspense fallback={<p role="status" className="text-petroleo-suave">Cargando mapa…</p>}>
+            <MapaCentros centros={lista} yo={yo} />
+          </Suspense>
         ) : (
-          <Aviso tipo="alerta">Sin internet no se puede mostrar el mapa. La lista de abajo sí funciona.</Aviso>
+          <Aviso tipo="alerta">
+            <p className="font-bold">El mapa necesita conexión</p>
+            <p>Cuando vuelva el internet aparece aquí. La lista de abajo funciona sin conexión.</p>
+          </Aviso>
         ))}
 
         {!yo && lista.length > 0 && (
-          <Aviso>No tenemos tu ubicación aproximada, así que la lista no está ordenada por distancia. Puedes dar permiso de ubicación desde Inicio → Cambiar → Usar mi ubicación.</Aviso>
+          <Aviso>
+            <p>Sin tu ubicación aproximada no podemos ordenar los centros por cercanía; van en orden alfabético.</p>
+            <Link to="/" className="btn-fantasma -ml-3 mt-1 inline-flex items-center rounded-control">Elegir mi ubicación en Inicio</Link>
+          </Aviso>
         )}
 
         {!cargandoPaquete && lista.length === 0 && !errorPaquete && (
-          <Aviso>{soloUrgencias ? 'No hay centros con urgencias registrados. Quita el filtro para ver todos.' : 'Aún no tenemos centros de salud registrados para este municipio. Si es una urgencia, llama al 123.'}</Aviso>
+          soloUrgencias ? (
+            <EstadoVacio titulo="Ningún centro registra urgencias" icono="centros"
+              accion={<button type="button" className="btn btn-secundario" onClick={() => setSoloUrgencias(false)}>Ver todos los centros</button>}>
+              <p>No hay centros con urgencias en los datos de tu municipio. Si es una urgencia, llama al 123.</p>
+            </EstadoVacio>
+          ) : (
+            <EstadoVacio titulo="Aún no hay centros registrados aquí" icono="centros"
+              accion={<a href="tel:123" className="btn btn-urgente"><Icono nombre="telefono" className="h-5 w-5" />Llamar al 123</a>}>
+              <p>No tenemos centros de salud para este municipio. Si es una urgencia, llama al 123.</p>
+            </EstadoVacio>
+          )
         )}
 
-        <ul className="space-y-3">
-          {lista.map((c) => (
-            <li key={c.id} className="tarjeta space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <h2 className="text-lg font-bold leading-snug">{c.nombre}</h2>
-                {c.tiene_urgencias && <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-900">Urgencias</span>}
-              </div>
-              {c.direccion && <p className="text-slate-700">{c.direccion}</p>}
-              <p className="text-sm text-slate-600">
-                {textoDistancia(c.km)}
-                {c.tipo ? ` · ${c.tipo}` : ''}
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                {enlaceLlamar(c.telefono)
-                  ? <a href={enlaceLlamar(c.telefono) ?? undefined} className="btn btn-secundario" aria-label={`Llamar a ${c.nombre}`}><Icono nombre="telefono" className="h-5 w-5" />Llamar</a>
-                  : <span className="btn btn-suave pointer-events-none">Sin teléfono</span>}
-                <a href={enlaceComoLlegar(c, municipio ? titulo(municipio.nombre) : '')} target="_blank" rel="noopener noreferrer"
-                  className="btn btn-primario" aria-label={`Cómo llegar a ${c.nombre} (abre otra página)`}>Cómo llegar</a>
-              </div>
-            </li>
-          ))}
-        </ul>
+        {lista.length > 0 && (
+          <ul aria-label="Centros de salud">
+            {lista.map((c) => {
+              const tel = enlaceLlamar(c.telefono)
+              return (
+                <li key={c.id} className="fila-lista">
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="text-label">{c.nombre}</h2>
+                    {c.tiene_urgencias && (
+                      <span className="pildora pildora-error shrink-0"><Icono nombre="alerta" className="h-4 w-4" />Urgencias</span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-aux text-petroleo-suave">{textoDistancia(c.km)}</p>
+                  {c.tipo && <p className="text-aux text-petroleo-suave">{c.tipo}</p>}
+                  {c.direccion && <p className="text-aux text-petroleo-suave">{c.direccion}</p>}
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    {tel
+                      ? <a href={tel} className="btn-compacto" aria-label={`Llamar a ${c.nombre}`}><Icono nombre="telefono" className="h-5 w-5" />Llamar</a>
+                      : <span className="btn-compacto" aria-disabled="true">Sin teléfono</span>}
+                    <a href={enlaceComoLlegar(c, nombreMunicipio)} target="_blank" rel="noopener noreferrer"
+                      className="btn-compacto" aria-label={`Cómo llegar a ${c.nombre} (abre otra página)`}>
+                      <Icono nombre="ruta" className="h-5 w-5" />Cómo llegar
+                    </a>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
 
-        <p className="text-sm text-slate-600">Ante una urgencia llama al <a href="tel:123" className="font-bold underline">123</a>. Cómo llegar requiere internet.</p>
+        <p className="text-aux text-petroleo-suave">
+          Ante una urgencia llama al <a href="tel:123" className="font-bold text-turquesa underline underline-offset-4">123</a>. Cómo llegar necesita internet.
+        </p>
       </div>
     </RequiereMunicipio>
   )

@@ -19,6 +19,9 @@ const P: Record<string, string> = {
   ubicacion: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3',
   buscar: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',
   info: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v6M12 7.5v.01',
+  gota: 'M12 3s6 6.5 6 11a6 6 0 11-12 0c0-4.5 6-11 6-11z',
+  personas: 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20a6.5 6.5 0 0113 0M16 4.3a3.5 3.5 0 010 6.4M18 14a6.5 6.5 0 013.5 6',
+  fumigar: 'M7 10h7v11H7zM8.5 10V6.5h4V10M12.5 8H17M19.5 6.5v.01M19.5 9.5v.01M19.5 12.5v.01',
 }
 
 export type NombreIcono = keyof typeof P
