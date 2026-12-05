@@ -114,7 +114,7 @@ describe('ranking, indicadores, fiabilidad y descarga', () => {
     expect(indicadores(ms, { '76001': 40, '76834': 5 }, { '76834': {} })).toEqual({
       municipios: 3,
       real: { casosAnio: 1200, casos4s: 29, sobreCanal: 1, conInundacion: 1, centros: 45 },
-      modelo: { enAlto: 2, enMedio: 1, poblacionEnAlto: 2_200_000, pctAlto: 66 },
+      modelo: { enAlto: 2, enMedio: 1, poblacionEnAlto: 2_200_000, pctAlto: 66, conPrediccion: 3 },
       senales: 7,
     })
   })

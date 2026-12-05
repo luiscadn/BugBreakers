@@ -43,10 +43,39 @@ def predicciones_de(db: Session, anio: int, semana: int) -> dict[str, Prediccion
     return {p.cod_divipola: p for p in filas}
 
 
+def version_conectado() -> str | None:
+    """Versión del Modelo A conectado (v4.1) si sus archivos están en ml/export; None si no."""
+    v = cargar("riesgo_conectado").version
+    return None if v == "falso" else v
+
+
+def vigentes(db: Session, anio: int | None, semana: int | None) -> tuple[tuple[int, int] | None, dict[str, PrediccionRiesgo], bool]:
+    """Lo que pinta el mapa: (semana, predicción por municipio, ¿es el conectado?).
+
+    El conectado necesita los casos de t-2 y el SIVIGILA abierto llega a 2024, así que no puede predecir la semana de
+    hoy: su última emisión posible es la última semana del backtest 2023-2024 (que ya está en `prediccion_riesgo`).
+    Sin semana pedida, el mapa muestra esa emisión, que es mejor que el modelo base (docs/contratos.md). Si no está
+    cargada, o se pide una semana, sale lo de siempre: las predicciones semanales del modelo base.
+    """
+    version = version_conectado()
+    if version and (anio is None or semana is None):
+        etiqueta = f"{version}{SUFIJO_BACKTEST}"[:20]
+        fila = db.execute(select(PrediccionRiesgo.anio, PrediccionRiesgo.semana_epi)
+                          .where(PrediccionRiesgo.version_modelo == etiqueta)
+                          .order_by(PrediccionRiesgo.anio.desc(), PrediccionRiesgo.semana_epi.desc()).limit(1)).first()
+        if fila:
+            filas = db.scalars(select(PrediccionRiesgo).where(PrediccionRiesgo.version_modelo == etiqueta,
+                                                              PrediccionRiesgo.anio == fila[0],
+                                                              PrediccionRiesgo.semana_epi == fila[1]))
+            return (fila[0], fila[1]), {x.cod_divipola: x for x in filas}, True
+    vigente = semana_vigente(db, anio, semana)
+    return vigente, (predicciones_de(db, *vigente) if vigente else {}), False
+
+
 def resumen(preds: dict[str, PrediccionRiesgo]) -> dict:
     """Fecha de corte, versión y marca de simulado de un conjunto de predicciones."""
     emitidas = [p.emitida_en for p in preds.values()]
-    versiones = {p.version_modelo for p in preds.values()}
+    versiones = {p.version_modelo.removesuffix(SUFIJO_BACKTEST) for p in preds.values()}
     return {"fecha_dato": fecha_local(max(emitidas)).isoformat() if emitidas else None,  # en hora de Colombia
             "version_modelo": sorted(versiones)[-1] if versiones else None,
             "simulado": bool(versiones & VERSIONES_SIMULADAS)}
@@ -88,8 +117,7 @@ def riesgo(
         # shortcut: sin implementar; hace falta ubicar cada celda_geo en su comuna. Es de lo primero que se corta.
         raise HTTPException(501, "el nivel comuna aún no está disponible")
 
-    vigente = semana_vigente(db, anio, semana)
-    preds = predicciones_de(db, *vigente) if vigente else {}
+    vigente, preds, _ = vigentes(db, anio, semana)
     consulta = select(Municipio).order_by(Municipio.cod_divipola)
     if depto and nivel == "municipio":
         consulta = consulta.where(Municipio.cod_divipola.like(f"{depto}%"))
@@ -207,8 +235,7 @@ def nacional(
     propios = permitidos(usuario) if usuario else None
     response.headers["Cache-Control"] = "private, max-age=600" if usuario else "public, max-age=600"
     response.headers["Vary"] = "Authorization"  # que el navegador no sirva la copia de otro usuario
-    vigente = semana_vigente(db, anio, semana)
-    preds = predicciones_de(db, *vigente) if vigente else {}
+    vigente, preds, conectado = vigentes(db, anio, semana)
     recientes, casos_hasta = casos_recientes(db)
     sobre_canal = semanas_sobre_canal(db, casos_hasta)
     del_anio, anio_casos = casos_ultimo_anio(db)
@@ -218,7 +245,7 @@ def nacional(
         PaqueteMunicipio.cod_divipola,
         PaqueteMunicipio.json[("modelo_a", "irca_prev")].as_float(),
         PaqueteMunicipio.json[("variables_fijas", "anios_con_brote_5")].as_float()))}
-    modelo = cargar("riesgo")
+    modelo = cargar("riesgo_conectado" if conectado else "riesgo")
 
     municipios = []
     for m in db.scalars(select(Municipio).order_by(Municipio.cod_divipola)):
@@ -241,8 +268,10 @@ def nacional(
         })
     return {
         "observado": {"fuente": "SIVIGILA (INS) y OpenDengue", "casos_hasta": casos_hasta, "anio_casos": anio_casos},
-        "modelo": {"nombre": "Modelo A", "anio": vigente[0] if vigente else None,
+        "modelo": {"nombre": "Modelo A conectado" if conectado else "Modelo A", "anio": vigente[0] if vigente else None,
                    "semana": vigente[1] if vigente else None, **resumen(preds),
+                   # conectado: emisión de la última semana con casos publicados; solo cubre los municipios del modelo
+                   "conectado": conectado, "municipios_con_prediccion": len(preds),
                    "umbrales": {k: modelo.umbrales[k] for k in ("medio", "alto") if k in modelo.umbrales},
                    "metricas_test": modelo.metricas},
         # Las señales de la app de los últimos 7 días incluyen registros de demostración (id demo-…).

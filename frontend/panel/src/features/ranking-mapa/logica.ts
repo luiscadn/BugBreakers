@@ -199,7 +199,7 @@ export function ranking(municipios: Municipio[], modo: Modo, n = 15): Municipio[
 export type Indicadores = {
   municipios: number
   real: { casosAnio: number; casos4s: number; sobreCanal: number; conInundacion: number; centros: number }
-  modelo: { enAlto: number; enMedio: number; poblacionEnAlto: number; pctAlto: number }
+  modelo: { enAlto: number; enMedio: number; poblacionEnAlto: number; pctAlto: number; conPrediccion: number }
   senales: number
 }
 
@@ -210,6 +210,7 @@ export function indicadores(
 ): Indicadores {
   const suma = (f: (m: Municipio) => number | null | undefined) => municipios.reduce((s, m) => s + (f(m) ?? 0), 0)
   const altos = municipios.filter((m) => m.modelo.nivel === 'alto')
+  const conPrediccion = municipios.filter((m) => m.modelo.nivel !== 'sin_datos').length
   return {
     municipios: municipios.length,
     real: {
@@ -224,7 +225,9 @@ export function indicadores(
       enMedio: municipios.filter((m) => m.modelo.nivel === 'medio').length,
       poblacionEnAlto: altos.reduce((s, m) => s + (m.contexto.poblacion ?? 0), 0),
       // Hacia abajo: 1.119 de 1.122 es 99 %, no "100 %".
-      pctAlto: municipios.length ? Math.floor((100 * altos.length) / municipios.length) : 0,
+      // Sobre los municipios con predicción: el conectado cubre 150, y 98 de 1.122 diría 8 % cuando es 65 %.
+      pctAlto: conPrediccion ? Math.floor((100 * altos.length) / conPrediccion) : 0,
+      conPrediccion,
     },
     senales: suma((m) => m.comunidad.senales_7d), // los grupos de 1 a 4 vienen en null y no suman
   }

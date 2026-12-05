@@ -161,6 +161,7 @@ a { color: var(--marca-media); }
 .fiabilidad summary { cursor: pointer; font-weight: 600; }
 .fiabilidad ul { margin: 0; padding-left: 1.1rem; }
 .fiabilidad small { color: inherit; opacity: 0.85; }
+.fiabilidad .nota-conectado { margin: 0; }
 .bloque { border-left: 3px solid var(--linea); padding: 0.1rem 0 0.1rem 0.6rem; margin-top: 0.55rem; }
 .bloque-real { border-color: #1F7A74; }
 .bloque-modelo { border-color: #6B4FA0; }
