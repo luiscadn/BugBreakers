@@ -161,6 +161,16 @@ En `src/features/gestion-reportes/`: `MapaReportes.tsx` (mapa) y `celdas.ts` (ag
 - Clic en una zona: la lista muestra solo los reportes de esa celda, sin paginar; «Ver todos» vuelve a la lista paginada. Cambiar un estado actualiza mapa y lista.
 - Fondo claro de CARTO (Positron, sin clave); sin internet, fondo plano. Se descarga aparte (`React.lazy`).
 
+### Corrección del 5-dic: mapa de reportes en blanco
+
+- **Qué pasaba:** en el panel desplegado el mapa de reportes salía en blanco, sin el fondo, y los marcadores se veían deshechos.
+- **Marcadores:** los conteos de cada zona (números blancos) se dibujaban también de lejos; en una ciudad se montan decenas y tapaban el color del estado. Ahora solo salen con zoom de 9 o más.
+- **Fondo en blanco:** no se pudo reproducir en local (allí el fondo de CARTO sí carga), así que se protegió el mapa en lugar de adivinar la causa:
+  - Los límites de los departamentos (`public/geo/departamentos.geojson`) van siempre debajo de los reportes. Aunque el fondo de CARTO no cargue, se ve Colombia.
+  - Si las teselas de CARTO fallan tres veces, el mapa pasa al fondo plano y conserva los departamentos.
+  - Si el navegador pierde el contexto WebGL, se vuelve a pintar al recuperarlo.
+- Revisado en Edge sin interfaz: vista del país, zona acercada con conteos y con las teselas de CARTO bloqueadas. **Falta verlo en el panel desplegado.**
+
 ## Decisiones
 
 - **MapLibre + deck.gl en lugar de Leaflet** (4-dic, acordado con María Juliana): permite columnas 3D, mapa de calor y miles de puntos (3.333 centros) sin trabarse, como el visor de DataBridge.

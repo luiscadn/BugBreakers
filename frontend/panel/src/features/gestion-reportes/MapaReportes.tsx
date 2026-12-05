@@ -18,6 +18,22 @@ export const COLOR_ESTADO: Record<Estado, [number, number, number]> = {
   recibido: [230, 150, 20], verificado: [40, 110, 190], atendido: [40, 150, 90], descartado: [140, 150, 160],
 }
 const titulo = (t: string | null) => (t ? tituloMunicipio(t) : 'Zona')
+// Los conteos solo se dibujan de cerca: de lejos los marcadores de una ciudad se montan y los números blancos
+// tapaban el color del estado.
+const ZOOM_CONTEOS = 9
+
+/**
+ * Límites de los departamentos, desde el GeoJSON del propio panel. Van siempre bajo los reportes: si el fondo de
+ * CARTO no carga (red lenta, bloqueo o pérdida del contexto WebGL), el mapa sigue mostrando Colombia en vez de quedar en blanco.
+ */
+function agregarDepartamentos(m: maplibregl.Map) {
+  if (m.getSource('departamentos')) return
+  m.addSource('departamentos', { type: 'geojson', data: `${import.meta.env.BASE_URL}geo/departamentos.geojson` })
+  // Debajo de los nombres de ciudades del fondo, para no taparlos.
+  const antesDe = m.getStyle().layers?.find((l) => l.type === 'symbol')?.id
+  m.addLayer({ id: 'departamentos-relleno', type: 'fill', source: 'departamentos', paint: { 'fill-color': '#f4f6f5', 'fill-opacity': 0.55 } }, antesDe)
+  m.addLayer({ id: 'departamentos-borde', type: 'line', source: 'departamentos', paint: { 'line-color': '#9aa9ad', 'line-width': 0.8 } }, antesDe)
+}
 const TEXTO_ESTADO: Record<Estado, string> = { recibido: 'recibidos', verificado: 'verificados', atendido: 'atendidos', descartado: 'descartados' }
 
 async function estiloBase(): Promise<string | StyleSpecification> {
@@ -40,6 +56,7 @@ export default function MapaReportes({ celdas, elegida, alElegir }: Props) {
   const mapa = useRef<maplibregl.Map | null>(null)
   const overlay = useRef<MapboxOverlay | null>(null)
   const [listo, setListo] = useState(false)
+  const [zoom, setZoom] = useState(5)
 
   useEffect(() => {
     let vivo = true
@@ -51,6 +68,18 @@ export default function MapaReportes({ celdas, elegida, alElegir }: Props) {
         attributionControl: { compact: true, customAttribution: 'Reportes anónimos de la app · © OpenStreetMap' },
       })
       creado.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+      const m = creado
+      // 'style.load' se repite si se cambia el estilo: los departamentos se vuelven a poner.
+      m.on('style.load', () => agregarDepartamentos(m))
+      // Si las teselas de CARTO fallan varias veces, se pasa al fondo plano (los departamentos siguen).
+      let fallas = 0
+      m.on('error', (e) => {
+        const fuente = (e as unknown as { sourceId?: string }).sourceId
+        if (fuente && fuente !== 'departamentos' && ++fallas === 3) m.setStyle(ESTILO_OFFLINE)
+      })
+      // Si el navegador pierde el contexto WebGL, al recuperarlo se vuelve a pintar todo.
+      m.on('webglcontextrestored', () => m.triggerRepaint())
+      m.on('zoomend', () => setZoom(m.getZoom()))
       const ov = new MapboxOverlay({ interleaved: false, layers: [] })
       creado.addControl(ov)
       mapa.current = creado
@@ -129,6 +158,7 @@ export default function MapaReportes({ celdas, elegida, alElegir }: Props) {
           getColor: [255, 255, 255, 255],
           getTextAnchor: 'middle',
           getAlignmentBaseline: 'center',
+          visible: zoom >= ZOOM_CONTEOS,
         }),
       ],
       getTooltip: (info: PickingInfo) => {
@@ -141,7 +171,7 @@ export default function MapaReportes({ celdas, elegida, alElegir }: Props) {
         } : null
       },
     })
-  }, [listo, celdas, elegida, alElegir])
+  }, [listo, celdas, elegida, alElegir, zoom])
 
   const porRevisar = zonasPorRevisar(celdas)
   const zona = celdas.find((c) => c.id === elegida)
