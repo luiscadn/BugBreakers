@@ -1,0 +1,380 @@
+{
+ "ciudad": [
+  {
+   "original": "es peligroso el dengue",
+   "variante": "buenas tardes es peligroso el dengue",
+   "intencion": "que_es"
+  },
+  {
+   "original": "como empieza el dengue",
+   "variante": "hola como empieza el dengue",
+   "intencion": "sintomas"
+  },
+  {
+   "original": "hay que tomar liquido",
+   "variante": "buenas tardes hay que tomar liquido",
+   "intencion": "hidratacion"
+  },
+  {
+   "original": "las llantas crian zancudos",
+   "variante": "una pregunta las llantas crian zancudos",
+   "intencion": "criaderos"
+  },
+  {
+   "original": "los floreros son criaderos",
+   "variante": "buenas tardes los floreros son criaders",
+   "intencion": "criaderos"
+  },
+  {
+   "original": "que pasa si me da dengue embarazada",
+   "variante": "buenas que pasa si me da dengue embarazada",
+   "intencion": "embarazo"
+  },
+  {
+   "original": "mi chiquito esta decaido",
+   "variante": "hola mi chiquito esta decaido",
+   "intencion": "ninos"
+  },
+  {
+   "original": "cuantas veces da dengue",
+   "variante": "cunatas veces da dengue",
+   "intencion": "segunda_vez"
+  }
+ ],
+ "campo": [
+  {
+   "original": "que remedio tomo",
+   "variante": "oiga don que remedio tomo aca en la vereda",
+   "intencion": "medicamentos"
+  },
+  {
+   "original": "que alimentacion debo tener",
+   "variante": "que alimentacion dbeo tener",
+   "intencion": "hidratacion"
+  },
+  {
+   "original": "pican de dia",
+   "variante": "oiga pican de dia",
+   "intencion": "horario"
+  },
+  {
+   "original": "tengo 8 meses y me siento mal",
+   "variante": "vea tengo 8 msees y me siento mal",
+   "intencion": "embarazo"
+  },
+  {
+   "original": "mi bebe tiene fiebre",
+   "variante": "buuenas mi bebe tiene calentura",
+   "intencion": "ninos"
+  },
+  {
+   "original": "a donde llevo a mi mama",
+   "variante": "vea a done llevo a mi mama",
+   "intencion": "centros"
+  },
+  {
+   "original": "a quien le aviso que fumiguen",
+   "variante": "una pregunta a quien le aviso que fumiguen puees",
+   "intencion": "reportar"
+  },
+  {
+   "original": "esto sirve donde no hay senal",
+   "variante": "vea esto sirve donde no hay senal",
+   "intencion": "app"
+  }
+ ],
+ "bogota_boyaca": [
+  {
+   "original": "da fiebre el dengue",
+   "variante": "quiubo da fiebre el dengue",
+   "intencion": "sintomas"
+  },
+  {
+   "original": "soy gestante",
+   "variante": "quiubo soy gestante",
+   "intencion": "embarazo"
+  },
+  {
+   "original": "los bebes pueden tener dengue",
+   "variante": "una preguntica los bebes pueden tener dengue",
+   "intencion": "ninos"
+  },
+  {
+   "original": "uno queda con defensas",
+   "variante": "buen dia uno queda con defensas",
+   "intencion": "segunda_vez"
+  },
+  {
+   "original": "como mando un reporte",
+   "variante": "buenas sumerce como mando un reporte",
+   "intencion": "reportar"
+  },
+  {
+   "original": "quien tiene acceso a mi informacion",
+   "variante": "quien tiene acceso a mi informacion sumerce",
+   "intencion": "privacidad"
+  },
+  {
+   "original": "numero de urgencias",
+   "variante": "buen dia numero de urgencias si senor",
+   "intencion": "emergencia"
+  },
+  {
+   "original": "puedes diagnosticarme",
+   "variante": "buenas sumerce puedes diagnosticarme si senor",
+   "intencion": "diagnostico"
+  }
+ ],
+ "cali": [
+  {
+   "original": "que tomo para la fiebre",
+   "variante": "que tono pa la fiebre o que",
+   "intencion": "medicamentos"
+  },
+  {
+   "original": "sirve el gatorade",
+   "variante": "mira ve sirve el gatorade",
+   "intencion": "hidratacion"
+  },
+  {
+   "original": "en los charcos se crian",
+   "variante": "en los charcos se crain",
+   "intencion": "criaderos"
+  },
+  {
+   "original": "se va el agua y guardo en canecas",
+   "variante": "se va el agua y guatdo en canecas",
+   "intencion": "tanque"
+  },
+  {
+   "original": "soy mama primeriza en embarazo",
+   "variante": "oi soy mama primeriza en embaarzo",
+   "intencion": "embarazo"
+  },
+  {
+   "original": "como cuido a un nino con dengue",
+   "variante": "ve una pregunta como cuido a un nino con dengue",
+   "intencion": "ninos"
+  },
+  {
+   "original": "mi bebe de 6 meses",
+   "variante": "quiubo ve mi bebe de 6 meses o que",
+   "intencion": "ninos"
+  },
+  {
+   "original": "por que la segunda vez es mas peligrosa",
+   "variante": "por que la segunda vez es mas peligrosa ois",
+   "intencion": "segunda_vez"
+  }
+ ],
+ "paisa": [
+  {
+   "original": "quien eres",
+   "variante": "ey parce quien eres",
+   "intencion": "saludo"
+  },
+  {
+   "original": "que medicina sirve para el dengue",
+   "variante": "mijo que medicina sirve para el dengue pues",
+   "intencion": "medicamentos"
+  },
+  {
+   "original": "puedo tomar diclofenaco",
+   "variante": "puedo tomar dicclofenaco",
+   "intencion": "medicamentos"
+  },
+  {
+   "original": "que como si tengo dengue",
+   "variante": "parce que como si tengo dengue",
+   "intencion": "hidratacion"
+  },
+  {
+   "original": "hay que tomar liquido",
+   "variante": "mijo hay que toomar liquido",
+   "intencion": "hidratacion"
+  },
+  {
+   "original": "si me pica un mosquito me da dengue",
+   "variante": "mijo si me pica un mosquito me da dengue",
+   "intencion": "transmision"
+  },
+  {
+   "original": "sirve el anjeo",
+   "variante": "ave maria sirve el anjeo pues",
+   "intencion": "proteccion"
+  },
+  {
+   "original": "como cuido a mi familia de los zancudos",
+   "variante": "como cuido a mi familia de los zacudos",
+   "intencion": "proteccion"
+  }
+ ],
+ "joven_chat": [
+  {
+   "original": "en cuantos dias me alivio",
+   "variante": "en cuantos diias me alivio",
+   "intencion": "duracion"
+  },
+  {
+   "original": "uno queda con defensas",
+   "variante": "hola uno queda con defensas",
+   "intencion": "segunda_vez"
+  },
+  {
+   "original": "es urgente",
+   "variante": "ola es urgente",
+   "intencion": "emergencia"
+  },
+  {
+   "original": "es dengue o gripa lo mio",
+   "variante": "es dengue o geipa lo mio",
+   "intencion": "diagnostico"
+  },
+  {
+   "original": "me pico un zancudo ya tengo dengue",
+   "variante": "me pico un zancuudo ya tengo denge",
+   "intencion": "diagnostico"
+  },
+  {
+   "original": "en el aljibe se crian los zancudos",
+   "variante": "en el aljiibe se crian los zancudos ayuda",
+   "intencion": "criaderos"
+  },
+  {
+   "original": "el agua del aljibe como la cuido",
+   "variante": "el agua del aljive cmo la cuido",
+   "intencion": "tanque"
+  },
+  {
+   "original": "a que ips puedo ir",
+   "variante": "oye a k ips puedo ir",
+   "intencion": "centros"
+  }
+ ],
+ "narino_cauca": [
+  {
+   "original": "que es el dengue",
+   "variante": "que es el dengue no mas",
+   "intencion": "que_es"
+  },
+  {
+   "original": "da nauseas el dengue",
+   "variante": "da nauseas el dengue no mas",
+   "intencion": "sintomas"
+  },
+  {
+   "original": "que diferencia hay entre dengue y gripa",
+   "variante": "que diferencia hay entre dengue y gripa vera",
+   "intencion": "sintomas"
+  },
+  {
+   "original": "como limpio el lavadero",
+   "variante": "cimo limpio el lavadero pues",
+   "intencion": "tanque"
+  },
+  {
+   "original": "mi sobrino tiene fiebre alta",
+   "variante": "vera pues mi sobrino teine fiebre allta",
+   "intencion": "ninos"
+  },
+  {
+   "original": "ya me dio dengue me puede dar otra vez",
+   "variante": "oiga ya me dio dengue me puede dar otra vez pues",
+   "intencion": "segunda_vez"
+  },
+  {
+   "original": "mi vecino tiene agua estancada",
+   "variante": "oiga mi vecino tiene agua estancada",
+   "intencion": "reportar"
+  },
+  {
+   "original": "cual es la capital de francia",
+   "variante": "oiga cual es la capital de francia",
+   "intencion": "fuera_de_tema"
+  }
+ ],
+ "costa": [
+  {
+   "original": "holi",
+   "variante": "mi llave holi",
+   "intencion": "saludo"
+  },
+  {
+   "original": "que dieta debo hacer",
+   "variante": "que dieta dbo hacer",
+   "intencion": "hidratacion"
+  },
+  {
+   "original": "los floreros son criaderos",
+   "variante": "los floreros son criqderos",
+   "intencion": "criaderos"
+  },
+  {
+   "original": "en las canecas nacen mosquitos",
+   "variante": "oye en las canecas nacen mosquitos",
+   "intencion": "criaderos"
+  },
+  {
+   "original": "hay que cepillar el tanque",
+   "variante": "hay que cepillar el caneca",
+   "intencion": "tanque"
+  },
+  {
+   "original": "como tapo el tanque",
+   "variante": "compa como tapo el caneca",
+   "intencion": "tanque"
+  },
+  {
+   "original": "sirve el anjeo",
+   "variante": "mi llave sirbe el anjeo",
+   "intencion": "proteccion"
+  },
+  {
+   "original": "ya me dio una vez estoy a salvo",
+   "variante": "mi llave ya me dio una vez estoy a salvo mi llave",
+   "intencion": "segunda_vez"
+  }
+ ],
+ "adulto_mayor": [
+  {
+   "original": "como se contagia",
+   "variante": "coomo se contagia",
+   "intencion": "transmision"
+  },
+  {
+   "original": "cuando hay mas zancudos",
+   "variante": "perdone la molestia cuando hay mas sancudos",
+   "intencion": "horario"
+  },
+  {
+   "original": "las botellas con agua crian zancudos",
+   "variante": "muy buenas las botellas con agua crian zancudos",
+   "intencion": "criaderos"
+  },
+  {
+   "original": "con que lavo el tanque",
+   "variante": "buenas tardes con que labo el tanque",
+   "intencion": "tanque"
+  },
+  {
+   "original": "donde hay un centro de salud",
+   "variante": "perfone la molestia donde hay un centro de salud",
+   "intencion": "centros"
+  },
+  {
+   "original": "busco un centro medico",
+   "variante": "busco un centro doctor dios lo bendiga",
+   "intencion": "centros"
+  },
+  {
+   "original": "chao zancu",
+   "variante": "chao zancu si es tan amable",
+   "intencion": "gracias"
+  },
+  {
+   "original": "todo lo que come lo devuelve",
+   "variante": "todo lo que come lo debuelve si es tan amable",
+   "intencion": "alarma"
+  }
+ ]
+}
