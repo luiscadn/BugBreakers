@@ -14,7 +14,7 @@ const ESTADO: Record<EstadoSync, { t: string; c: string }> = {
 }
 
 const NIVELES: Record<string, string> = {
-  bajo: 'Riesgo bajo', medio: 'Riesgo medio', alto: 'Riesgo alto',
+  bajo: 'Riesgo bajo', medio: 'Riesgo moderado', alto: 'Riesgo alto',
   urgencias: 'Urgencias', consulta_hoy: 'Consultar hoy', consulta_vigila: 'Consultar y vigilar',
 }
 const TIPOS_REPORTE: Record<string, string> = { casos_en_zona: 'Casos en la zona', criadero: 'Criadero', fumigacion_pendiente: 'Fumigación pendiente' }

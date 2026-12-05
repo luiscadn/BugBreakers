@@ -78,7 +78,7 @@ export default function MapaDepartamento() {
           <h2 className="font-bold">Leyenda</h2>
           <ul className="mt-1 space-y-1">
             <li><span aria-hidden="true" style={{ color: COLOR.bajo }}>●</span> Riesgo bajo</li>
-            <li><span aria-hidden="true" style={{ color: COLOR.medio }}>▲</span> Riesgo medio</li>
+            <li><span aria-hidden="true" style={{ color: COLOR.medio }}>▲</span> Riesgo moderado</li>
             <li><span aria-hidden="true" style={{ color: COLOR.alto }}>■</span> Riesgo alto</li>
             <li><span aria-hidden="true" className="text-slate-400">○</span> Otros municipios: sin datos en esta vista</li>
           </ul>

@@ -54,8 +54,8 @@ export default function Reportar() {
               <legend className="mb-2 text-lg font-bold">¿Qué quieres reportar?</legend>
               {TIPOS.map((t) => (
                 <label key={t.valor}
-                  className={`flex min-h-[56px] cursor-pointer items-start gap-3 rounded-xl border-2 p-3 ${tipo === t.valor ? 'border-marca-600 bg-marca-50' : 'border-slate-300 bg-white'}`}>
-                  <input type="radio" name="tipo" className="mt-1 h-5 w-5 accent-marca-600" checked={tipo === t.valor} onChange={() => setTipo(t.valor)} />
+                  className={`flex min-h-[56px] cursor-pointer items-start gap-3 rounded-xl border-2 p-3 ${tipo === t.valor ? 'border-turquesa bg-agua' : 'border-slate-300 bg-white'}`}>
+                  <input type="radio" name="tipo" className="mt-1 h-5 w-5 accent-turquesa" checked={tipo === t.valor} onChange={() => setTipo(t.valor)} />
                   <span><span className="block font-semibold">{t.etiqueta}</span><span className="block text-sm text-slate-600">{t.detalle}</span></span>
                 </label>
               ))}

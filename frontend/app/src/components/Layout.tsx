@@ -3,6 +3,8 @@ import { useEffect } from 'react'
 import { useApp } from '../state/AppState'
 import { titulo } from '../api/municipios'
 import { Icono, type NombreIcono } from './Iconos'
+import Logo from './Logo'
+import { estadoEnvio, textoEnvio, type EstadoEnvio } from './estadoEnvio'
 import { useEnLinea } from './useEnLinea'
 
 const NAV: { a: string; t: string; i: NombreIcono; fin?: boolean }[] = [
@@ -13,51 +15,76 @@ const NAV: { a: string; t: string; i: NombreIcono; fin?: boolean }[] = [
   { a: '/reportar', t: 'Reportar', i: 'reportar' },
 ]
 
+const CLASE_PILDORA: Record<EstadoEnvio, string> = {
+  al_dia: 'pildora-agua',
+  pendientes: 'pildora-borde',
+  enviando: 'pildora-agua',
+  sin_internet: 'pildora-gris',
+  error: 'pildora-error',
+}
+
+function PildoraEnvio({ estado, pendientes }: { estado: EstadoEnvio; pendientes: number }) {
+  const texto = textoEnvio(estado, pendientes)
+  const detalle = estado === 'sin_internet' && pendientes > 0 ? `, ${pendientes} por enviar` : ''
+  return (
+    <Link to="/mis-datos" className="flex min-h-tactil items-center" aria-label={`${texto}${detalle}. Abrir mis datos`}>
+      <span role="status" aria-live="polite" className={`pildora ${CLASE_PILDORA[estado]}`}>
+        {(estado === 'al_dia' || estado === 'enviando') && (
+          <span aria-hidden="true" className={`punto ${estado === 'enviando' ? 'punto-pulso' : ''}`} />
+        )}
+        {estado === 'sin_internet' && <Icono nombre="nube" className="h-4 w-4" />}
+        {estado === 'error' && <Icono nombre="alerta" className="h-4 w-4" />}
+        {texto}
+      </span>
+    </Link>
+  )
+}
+
 export default function Layout() {
-  const { municipio, pendientes } = useApp()
+  const { municipio, pendientes, enviando, errorEnvio } = useApp()
   const enLinea = useEnLinea()
   const { pathname } = useLocation()
+  const estado = estadoEnvio({ enLinea, pendientes, enviando, errorEnvio })
 
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-slate-50 shadow-sm">
-      <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">
+    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-marfil">
+      <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-blanco focus:p-3">
         Saltar al contenido
       </a>
-      <header className="sticky top-0 z-30 border-b border-marca-800 bg-marca-700 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-white">
-        <div className="flex items-center justify-between gap-2">
-          <Link to="/" className="min-h-tactil flex items-center text-lg font-bold">Alerta Dengue</Link>
-          <Link to="/mis-datos" className="min-h-tactil flex items-center rounded-lg px-2 text-sm font-semibold underline-offset-2 hover:underline"
-            aria-label={`${pendientes} registros pendientes por enviar. Abrir mis datos`}>
-            {pendientes} {pendientes === 1 ? 'pendiente' : 'pendientes'}
+      <header className="sticky top-0 z-30 bg-marfil px-5 pt-[max(0.25rem,env(safe-area-inset-top))]">
+        <div className="flex items-center justify-between gap-3">
+          <Link to="/" className="flex min-h-tactil items-center text-petroleo no-underline" aria-label="Dengue en Claro, ir al inicio">
+            <Logo tamano={28} />
           </Link>
+          <PildoraEnvio estado={estado} pendientes={pendientes} />
         </div>
-        <div className="flex items-center justify-between gap-2 text-sm text-marca-100">
-          <Link to="/" className="flex min-h-tactil items-center truncate underline-offset-2 hover:underline">
-            {municipio ? `${titulo(municipio.nombre)} · ${titulo(municipio.depto)}` : 'Elige tu municipio'}
-          </Link>
-          <span role="status" className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${enLinea ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>
-            {enLinea ? 'Con internet' : 'Sin internet'}
+        <Link to="/" className="-mt-2 flex min-h-tactil items-center gap-2 truncate pb-1 text-aux text-petroleo-suave no-underline">
+          <Icono nombre="zona" className="h-4 w-4 shrink-0" />
+          <span className="truncate">
+            {municipio ? `${titulo(municipio.nombre)}, ${titulo(municipio.depto)}` : 'Elige tu municipio'}
           </span>
-        </div>
+        </Link>
       </header>
 
-      <main id="contenido" className="flex-1 px-4 pb-28 pt-4">
+      <main id="contenido" className="flex-1 px-5 pb-[calc(64px+env(safe-area-inset-bottom)+24px)] pt-4">
         <Outlet />
       </main>
 
       <nav aria-label="Navegación principal"
-        className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]">
-        <ul className="grid grid-cols-5">
+        className="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 bg-marfil pb-[env(safe-area-inset-bottom)] shadow-flota">
+        <ul className="grid h-16 grid-cols-5">
           {NAV.map((n) => (
             <li key={n.a}>
               <NavLink to={n.a} end={n.fin}
                 className={({ isActive }) =>
-                  `flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-xs font-semibold ${isActive ? 'text-marca-700' : 'text-slate-600'}`}>
+                  `flex h-16 flex-col items-center justify-center gap-0.5 px-1 text-aux no-underline ${isActive ? 'font-bold text-petroleo' : 'text-petroleo-suave'}`}>
                 {({ isActive }) => (
                   <>
-                    <span className={`rounded-full px-4 py-0.5 ${isActive ? 'bg-marca-100' : ''}`}><Icono nombre={n.i} /></span>
+                    <span className={`flex h-8 w-14 items-center justify-center rounded-pill transition-colors duration-claro ease-claro ${isActive ? 'bg-agua' : ''}`}>
+                      <Icono nombre={n.i} />
+                    </span>
                     {n.t}
                   </>
                 )}

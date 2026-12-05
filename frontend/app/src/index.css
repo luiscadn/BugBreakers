@@ -2,19 +2,79 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Fuentes locales (importadas en main.tsx). Estilos base y componentes de "Dengue en Claro". */
+
 @layer base {
-  html { -webkit-text-size-adjust: 100%; }
-  body { @apply bg-slate-50 text-slate-900 antialiased; font-size: 17px; line-height: 1.5; }
-  :focus-visible { @apply outline outline-[3px] outline-offset-2 outline-marca-600; }
+  /* scroll-padding: la barra superior y la inferior (fijas) no deben tapar lo que recibe el foco. */
+  html { -webkit-text-size-adjust: 100%; background-color: theme('colors.marfil'); scroll-padding: 104px 0 96px; -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-marfil font-sans text-body text-petroleo antialiased; }
+  a, button, input, select, textarea, label, summary { touch-action: manipulation; }
+  h1, h2, h3 { @apply font-display text-petroleo; text-wrap: balance; }
+  h1 { @apply text-h1; }
+  h2 { @apply text-h2; }
+  h3 { @apply text-h3; }
+  :focus-visible { @apply outline outline-[3px] outline-offset-2 outline-turquesa; }
+  ::selection { background: theme('colors.brote.DEFAULT'); color: theme('colors.petroleo.DEFAULT'); }
 }
 
 @layer components {
-  .btn { @apply inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-center text-base font-semibold transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primario { @apply bg-marca-600 text-white hover:bg-marca-700; }
-  .btn-secundario { @apply border-2 border-marca-600 bg-white text-marca-700 hover:bg-marca-50; }
-  .btn-peligro { @apply bg-red-700 text-white hover:bg-red-800; }
-  .btn-suave { @apply bg-slate-200 text-slate-900 hover:bg-slate-300; }
-  .tarjeta { @apply rounded-2xl border border-slate-200 bg-white p-4 shadow-sm; }
+  /* Botones: radio 8, alto mínimo 52, un solo primario por pantalla. */
+  .btn { @apply inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-control px-5 py-3 text-center font-sans text-body font-bold transition-colors duration-claro ease-claro disabled:cursor-not-allowed disabled:opacity-40; }
+  .btn-primario { @apply bg-brote text-petroleo hover:bg-brote-oscuro active:bg-brote-oscuro; }
+  .btn-secundario { @apply border-2 border-petroleo bg-blanco text-petroleo hover:bg-agua; }
+  .btn-urgente { @apply bg-urgencia text-blanco hover:bg-urgencia-oscuro active:bg-urgencia-oscuro; }
+  .btn-fantasma { @apply min-h-tactil w-auto bg-transparent px-3 text-turquesa underline-offset-4 hover:underline; }
+
+  /* Contenedor informativo: avisos obligatorios, "cómo funciona", estados vacíos. */
+  .contenedor-info { @apply rounded-contenedor bg-agua p-5 text-petroleo; }
+
+  /* Fila de acción: icono + título + ayuda + chevron; separadas por línea fina, sin cajas. */
+  .fila-accion { @apply flex min-h-[64px] w-full items-center gap-4 border-b border-petroleo/10 py-3 text-left text-petroleo no-underline transition-colors duration-claro ease-claro hover:bg-agua/40; }
+  .fila-accion:last-child { border-bottom-width: 0; }
+
+  /* Campos de formulario: blanco, borde turquesa 2 px, radio 8. */
+  .campo { @apply block min-h-tactil w-full rounded-control border-2 border-turquesa bg-blanco px-4 py-3 font-sans text-body text-petroleo placeholder:text-petroleo-suave; }
+  .campo[aria-invalid='true'] { @apply border-urgencia; }
+
+  /* Píldoras de estado (radio 999). */
+  .pildora { @apply inline-flex min-h-[32px] items-center gap-2 rounded-pill px-3 text-aux font-bold text-petroleo; }
+  .pildora-agua { @apply bg-agua; }
+  .pildora-borde { @apply border-2 border-petroleo bg-marfil; }
+  .pildora-gris { @apply bg-sin-datos-fondo text-sin-datos; }
+  .pildora-error { @apply bg-urgencia-fondo text-urgencia; }
+  .punto { @apply inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-turquesa; }
+  .punto-pulso { animation: punto-pulso 1.2s ease-in-out infinite; }
+
+  /* Opción de cuestionario: fila blanca de 64 px; seleccionada = borde turquesa, fondo agua, círculo lleno.
+     Sirve para <button aria-pressed|aria-checked>, data-seleccionada o <label><input type=radio|checkbox>. */
+  .opcion { @apply relative flex min-h-[64px] w-full cursor-pointer items-center gap-4 rounded-control border-2 border-petroleo/[.14] bg-blanco px-4 py-3 text-left font-sans text-body text-petroleo transition-colors duration-claro ease-claro; }
+  .opcion::before { content: ''; flex: none; width: 24px; height: 24px; border-radius: 999px; border: 2px solid theme('colors.petroleo.suave'); background: theme('colors.blanco'); transition: background-color 160ms, border-color 160ms, box-shadow 160ms; }
+  .opcion:hover { border-color: theme('colors.turquesa'); }
+  .opcion[aria-checked='true'], .opcion[aria-pressed='true'], .opcion[data-seleccionada='true'], .opcion:has(input:checked) { @apply border-turquesa bg-agua; }
+  .opcion[aria-checked='true']::before, .opcion[aria-pressed='true']::before, .opcion[data-seleccionada='true']::before, .opcion:has(input:checked)::before { border-color: theme('colors.turquesa'); background: theme('colors.turquesa'); box-shadow: inset 0 0 0 4px theme('colors.agua'); }
+  .opcion > input[type='radio'], .opcion > input[type='checkbox'] { @apply sr-only; }
+  .opcion:has(input:focus-visible) { @apply outline outline-[3px] outline-offset-2 outline-turquesa; }
+
+  /* Alias de las clases anteriores, para no romper pantallas hasta que las fases siguientes las retiren. */
+  .btn-peligro { @apply bg-urgencia text-blanco hover:bg-urgencia-oscuro; }
+  .btn-suave { @apply bg-agua text-petroleo hover:bg-agua/70; }
+  .tarjeta { @apply rounded-contenedor border border-petroleo/[.14] bg-blanco p-4; }
+}
+
+/* Revelado único de los anillos de riesgo: de dentro hacia fuera, 160 ms por anillo. */
+@keyframes anillo-revela {
+  from { opacity: 0; transform: scale(0.82); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes punto-pulso {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.anillo-revela { transform-box: fill-box; transform-origin: center; animation: anillo-revela 160ms cubic-bezier(.2, .8, .2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .punto-pulso { animation: none; }
 }
 
 .leaflet-container { font-family: inherit; }

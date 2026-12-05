@@ -285,3 +285,14 @@ Para validar la app desplegada por HTTPS (Render Static Site, con `public/_redir
 - **Textos obligatorios desde la lógica:** los avisos (no diagnóstico, no ibuprofeno, 123, no oficial, consentimiento) salen de `mensajes()`, no se copian en las pantallas.
 - **Centros desde el paquete del municipio:** la lista funciona sin internet; el mapa Leaflet se carga bajo demanda (`lazy`) y solo con internet. Solo se muestra nombre, dirección y teléfono de la sede, nunca datos de personas naturales.
 - **Mapa del departamento:** el nivel del municipio se dice siempre con texto y forma, no solo con color; el resto de municipios se pintan en gris hasta que haya endpoint del mapa.
+
+### Rediseño "Dengue en Claro", fase D1 (fundamentos)
+
+Especificación en [`DESIGN.md`](DESIGN.md). Qué quedó:
+
+- **Fuentes locales** con `@fontsource` (Manrope 600/700/800 y Atkinson Hyperlegible 400/700, solo `latin`), importadas en `main.tsx`. Los `.woff2` entran al precache (`woff2` en `globPatterns` de `src/offline/pwaConfig.ts`, única línea tocada de offline).
+- **Tokens** en `tailwind.config.js` (primitivos de marca, semánticos `riesgo-bajo|moderado|alto`, `urgencia`, `sin-datos`; escala `display…aux`; radios `control|contenedor|pill`; `tactil` = 48 px). Se eliminó el color `marca`. Los componentes están en `src/index.css`: `.btn-primario|secundario|urgente|fantasma`, `.contenedor-info`, `.fila-accion`, `.campo`, `.pildora`, `.opcion`. `.btn-peligro`, `.btn-suave` y `.tarjeta` quedan como alias temporales hasta las fases siguientes.
+- **Componentes nuevos:** `Iconos.tsx` (set lineal, trazo 1.75), `Logo.tsx` (isotipo + wordmark), `RiskRings.tsx` (anillos de riesgo con revelado único opcional), `Urgencia.tsx` (bloque y sello de urgencia, sin anillos), `riesgo.ts` y `estadoEnvio.ts` (lógica pura con prueba en `src/tests/app/riesgo.test.ts`). `Semaforo.tsx` ahora usa los anillos.
+- **Layout:** barra superior con logo, municipio y píldora de envío (Al día, N por enviar, Enviando…, Sin internet, No se pudo enviar) que lleva a `/mis-datos`; navegación inferior de 5 destinos de 64 px. `AppState` expone `enviando` y `errorEnvio`, derivados del evento `online` y del resultado de `iniciarAutoSync`, sin tocar offline.
+- **Marca:** el nivel `medio` se muestra como "Riesgo moderado". Manifest, `index.html`, favicon e iconos nuevos (isotipo sobre marfil, con margen seguro para maskable).
+- **Pendiente:** el estado "Enviando…" solo se activa al volver el internet; un envío manual desde Mis datos no lo marca. Las pantallas siguen con clases viejas (`slate`, `rounded-xl`) hasta las fases D2 en adelante.
