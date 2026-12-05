@@ -52,6 +52,20 @@ describe('conversión de respuestas', () => {
     expect(aRespuestasSintomas({ ...v, sexo: 'f', embarazo: 'no_se' }, ALARMA, SINTOMAS).embarazo).toBe('no_se')
   })
 
+  it('si el flujo se cortó en un signo de alarma, los no preguntados no cuentan como marcados', async () => {
+    const r = aRespuestasSintomas({ [`alarma_${ALARMA[0]}`]: 'si' }, ALARMA, SINTOMAS)
+    expect(r.alarma[ALARMA[0]]).toBe('si')
+    for (const id of ALARMA.slice(1)) expect(r.alarma[id]).toBe('no')
+    const res = await mock.evaluarSintomas(r)
+    expect(res.nivel).toBe('urgencias')
+    expect(res.signos_activados).toEqual([ALARMA[0]])
+  })
+
+  it('sin corte, un signo de alarma sin responder sigue contando como "no sé"', () => {
+    const v = Object.fromEntries(ALARMA.slice(1).map((id) => [`alarma_${id}`, 'no']))
+    expect(aRespuestasSintomas(v, ALARMA, SINTOMAS).alarma[ALARMA[0]]).toBe('no_se')
+  })
+
   it('edad null = no sé; sexo no indicado = no_se', () => {
     const r = aRespuestasSintomas({ edad: null, dias_enfermedad: null }, ALARMA, SINTOMAS)
     expect(r.edad).toBeNull()
