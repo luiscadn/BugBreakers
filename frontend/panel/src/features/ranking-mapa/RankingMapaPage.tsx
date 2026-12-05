@@ -164,6 +164,14 @@ export default function RankingMapaPage() {
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
     [geoDep.data, propiosSesion],
   )
+  // Opciones del selector «Municipio»: una entidad ve siempre todos los suyos, para saltar entre ellos aunque estén
+  // en otro departamento; el administrador, los del departamento elegido.
+  const opcionesMunicipio = useMemo(
+    () => [...(propiosSesion || !depto ? mios : mios.filter((x) => x.cod_dpto === depto))]
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+    [mios, depto, propiosSesion],
+  )
+  const variosDeptos = new Set(opcionesMunicipio.map((x) => x.cod_dpto)).size > 1
   const fiable = useMemo(() => fiabilidad(r?.modelo.metricas_test), [r])
   const nombreDeDepto = (cod: string) =>
     nombreTitulo(geoDep.data?.features.find((f) => f.properties.cod_dpto === cod)?.properties.nombre ?? cod)
@@ -242,15 +250,16 @@ export default function RankingMapaPage() {
     }
   }, [])
 
-  // Al abrir el mapa, una entidad empieza en sus municipios.
+  // Al abrir el mapa, una entidad entra a su municipio (el de más casos si tiene varios) y luego alterna
+  // entre los suyos con el selector «Municipio».
   const encuadreInicial = useRef(false)
   useEffect(() => {
-    if (!listo || !geoMun.data || !propiosSesion || encuadreInicial.current) return
+    if (!listo || !geoMun.data || !propiosSesion || !mios.length || encuadreInicial.current) return
     encuadreInicial.current = true
-    encuadrarPropios()
-    // encuadrarPropios se recrea en cada render; solo usa lo que ya está en la lista
+    irAMunicipio(crearRanking(mios, 'casos_anio', 1)[0]?.cod ?? mios[0].cod)
+    // irAMunicipio se recrea en cada render; solo usa lo que ya está en la lista
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listo, geoMun.data, propiosSesion])
+  }, [listo, geoMun.data, propiosSesion, mios])
 
   // Tooltip: muestra solo lo de la vista activa, más el contexto del territorio.
   const tooltip = ({ object, layer }: PickingInfo): { html: string; className: string } | null => {
@@ -395,7 +404,7 @@ export default function RankingMapaPage() {
   return (
     <section className={`visor vista-${vista}`}>
       <aside className="visor-lado" aria-label="Controles del mapa">
-        <h1>Dengue en Colombia</h1>
+        <h1>{propiosSesion ? 'Dengue en tus municipios' : 'Dengue en Colombia'}</h1>
 
         <div className="vistas" role="tablist" aria-label="Versión del mapa">
           {(['real', 'modelo'] as Vista[]).map((v) => (
@@ -449,6 +458,18 @@ export default function RankingMapaPage() {
             {deptos.map((d) => <option key={d.cod_dpto} value={d.cod_dpto}>{nombreTitulo(d.nombre)}</option>)}
           </select>
         </label>
+        {(propiosSesion || depto) && opcionesMunicipio.length > 0 && (
+          <label className="campo">
+            Municipio
+            <select value={elegido && opcionesMunicipio.some((x) => x.cod === elegido) ? elegido : ''}
+              onChange={(e) => (e.target.value ? irAMunicipio(e.target.value) : irADepto(propiosSesion ? null : depto))}>
+              <option value="">{propiosSesion ? 'Todos mis municipios' : `Todo ${nombreDepto}`}</option>
+              {opcionesMunicipio.map((x) => (
+                <option key={x.cod} value={x.cod}>{nombreTitulo(x.nombre)}{variosDeptos && ` · ${nombreTitulo(x.departamento)}`}</option>
+              ))}
+            </select>
+          </label>
+        )}
         {(depto || elegido) && (
           <p className="migas">
             <button type="button" onClick={() => irADepto(null)}>← {propiosSesion ? 'Mis municipios' : 'Colombia'}</button>
