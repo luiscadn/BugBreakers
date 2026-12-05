@@ -11,6 +11,9 @@ import { diasDesde, fechaHora, fechaLarga } from '../../components/formato'
 import { useEnLinea } from '../../components/useEnLinea'
 import { borrarMisDatos, enviarAhora, listarRegistros, type EstadoSync } from '../../services'
 import Ondas from '../../components/Ondas'
+import { borrarSeguimiento } from '../../state/seguimiento'
+import { borrarRonda } from '../../state/ronda'
+import { borrarAvance } from '../../components/Flujo'
 import { titulo as tituloMunicipio } from '../../api/municipios'
 import { useApp } from '../../state/AppState'
 import type { Registro } from '../../types'
@@ -35,7 +38,7 @@ function describir(r: Registro): { titulo: string; detalle: string; icono: Nombr
   return { titulo: 'Reporte', detalle: TIPOS_REPORTE[r.tipo_reporte] ?? r.tipo_reporte, icono: 'reportar', color: 'bg-[#FBE3CF] text-[#7A3E12]' }
 }
 
-const GUARDAMOS = ['Tus respuestas y resultados', 'Tu municipio', 'Tu zona aproximada (1 km), si la diste']
+const GUARDAMOS = ['Tus respuestas y resultados', 'Tu municipio', 'Tu zona aproximada (1 km), si la diste', 'Tu seguimiento y tu ronda semanal (no se envían)']
 const NO_GUARDAMOS = ['Tu nombre ni tu documento', 'Tu teléfono ni tu correo', 'Tu dirección exacta']
 
 function explicacion(estado: EstadoEnvio, n: number): string {
@@ -78,6 +81,8 @@ export default function MisDatos() {
 
   const borrar = async () => {
     await borrarMisDatos()
+    borrarSeguimiento(); borrarRonda(); borrarAvance('lugar'); borrarAvance('sintomas')
+    try { sessionStorage.removeItem('arca:chat') } catch { /* modo privado */ }
     olvidarMunicipio()
     setConfirmar(false)
     setMensaje({ tipo: 'info', texto: 'Borramos todo lo guardado en este teléfono.' })

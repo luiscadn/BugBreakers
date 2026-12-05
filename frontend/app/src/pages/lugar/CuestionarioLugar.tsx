@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Aviso } from '../../components/Avisos'
 import { aRespuestasLugar } from '../../components/cuestionarios'
-import Flujo, { type Pregunta, type Valores } from '../../components/Flujo'
+import Flujo, { leerAvance, type Pregunta, type Valores } from '../../components/Flujo'
 import { aPaqueteLogica } from '../../components/paquete'
 import { Icono, type NombreIcono } from '../../components/Iconos'
 import { LOGO_SRC } from '../../components/Logo'
@@ -46,13 +46,16 @@ const TEMAS: { i: NombreIcono; t: string; d: string }[] = [
   { i: 'personas', t: 'Tu comunidad', d: 'Si sabes de casos cerca' },
 ]
 
+const AVANCE = 'lugar'
+
 type Estado = { tipo: 'calculando' } | { tipo: 'error'; texto: string }
 
 export default function CuestionarioLugar() {
   const nav = useNavigate()
   const { municipio } = useApp()
   const [estado, setEstado] = useState<Estado | null>(null)
-  const [empezo, setEmpezo] = useState(false)
+  // Si venía respondiendo y cambió de pestaña, vuelve directo a donde iba.
+  const [empezo, setEmpezo] = useState(() => leerAvance(AVANCE) !== null)
   const [intento, setIntento] = useState(0)
 
   const terminar = async (v: Valores) => {
@@ -132,7 +135,7 @@ export default function CuestionarioLugar() {
         </div>
       )}
       {estado === null && empezo && (
-        <Flujo key={intento} nombre="Cuestionario del lugar" preguntas={PREGUNTAS} onCancelar={() => setEmpezo(false)} onTerminar={terminar} />
+        <Flujo key={intento} guardarComo={AVANCE} nombre="Cuestionario del lugar" preguntas={PREGUNTAS} onCancelar={() => setEmpezo(false)} onTerminar={terminar} />
       )}
     </RequiereMunicipio>
   )

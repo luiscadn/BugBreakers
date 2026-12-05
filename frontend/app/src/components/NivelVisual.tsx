@@ -12,22 +12,22 @@ export function ChipNivel({ nivel, grande = false }: { nivel: NivelAnillos; gran
 }
 
 /** Nivel sobre el bloque de marca: palabra grande en el color claro del nivel, con su símbolo (el color nunca va solo). */
-export function NivelOscuro({ nivel, grande = false }: { nivel: NivelAnillos; grande?: boolean }) {
+export function NivelOscuro({ nivel, grande = false, color }: { nivel: NivelAnillos; grande?: boolean; color?: string }) {
   const i = infoNivel(nivel)
   return (
     <span className={`inline-flex items-center gap-2 whitespace-nowrap font-display font-extrabold tracking-[-0.02em] ${grande ? 'text-[34px] leading-[38px]' : 'text-[28px] leading-8'}`}
-      style={{ color: CLARO[nivel] }}>
+      style={{ color: color ?? CLARO[nivel] }}>
       <span aria-hidden="true" className="text-[0.6em]">{i.simbolo}</span>{i.etiqueta}
     </span>
   )
 }
 
 /** Anillos directamente sobre el fondo oscuro, con un halo suave del color del nivel. */
-export function AnillosOscuro({ nivel, tamano = 'md', animar = false }: { nivel: NivelAnillos; tamano?: TamanoAnillos; animar?: boolean }) {
+export function AnillosOscuro({ nivel, tamano = 'md', animar = false, color }: { nivel: NivelAnillos; tamano?: TamanoAnillos; animar?: boolean; color?: string }) {
   return (
     <span className="relative flex shrink-0 items-center justify-center">
-      <span aria-hidden="true" className="absolute inset-[18%] rounded-full blur-xl" style={{ background: CLARO[nivel], opacity: 0.22 }} />
-      <RiskRings nivel={nivel} tamano={tamano} animar={animar} oscuro className="relative" />
+      <span aria-hidden="true" className="absolute inset-[18%] rounded-full blur-xl" style={{ background: color ?? CLARO[nivel], opacity: 0.22 }} />
+      <RiskRings nivel={nivel} tamano={tamano} animar={animar} oscuro color={color} className="relative" />
     </span>
   )
 }

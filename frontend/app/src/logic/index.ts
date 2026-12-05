@@ -7,6 +7,16 @@ export { evaluarSintomas, rangoEdad, VERSION_REGLAS } from './sintomas';
 export { evaluarLugar, semanaEpi } from './lugar';
 export { seleccionarPrecauciones, VERSION_PRECAUCIONES } from './precauciones';
 export { cargarModelo, configurarFuente } from './modelos';
+export {
+  activo as seguimientoActivo, chequeoDeHoy, convieneSeguimiento, diaDeEnfermedad, fase, FASE_CRITICA, iniciarSeguimiento,
+  mensajeFase, registrarChequeo, ULTIMO_DIA,
+} from './seguimiento';
+export type { Chequeo, Fase, Seguimiento } from './seguimiento';
+export {
+  ACCIONES_RONDA, actualizarRonda, crearRonda, DIAS_SEMANA, marcar as marcarAccionRonda, nuevaSemana, progreso as progresoRonda, proximaRonda,
+  racha as rachaRonda, vencida as rondaVencida,
+} from './ronda';
+export type { AccionRonda, Ronda, SemanaRonda } from './ronda';
 export { registroDeLugar, registroDeSintomas, registroDeReporte, MAX_DESCRIPCION } from './registros';
 export type {
   RegistroLugar, RegistroSintomas, RegistroReporte, RespuestasLugarSync, TipoReporte, UbicacionRegistro,

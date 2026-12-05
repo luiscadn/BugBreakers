@@ -6,8 +6,11 @@ import { Icono } from '../../components/Iconos'
 import { clasificarMensajes } from '../../components/mensajes'
 import BloqueUrgencia from '../../components/Urgencia'
 import BotonEscuchar, { armarLectura } from '../../components/Voz'
+import LineaDias from '../../components/LineaDias'
+import Mosquito from '../../components/Mosquito'
+import { guardarSeguimiento, useSeguimiento } from '../../state/seguimiento'
 import {
-  guardarRegistro, mensajes, registroDeSintomas, signosAlarmaCortos,
+  convieneSeguimiento, guardarRegistro, iniciarSeguimiento, mensajes, registroDeSintomas, signosAlarmaCortos,
   type NivelSintomas, type RespuestasSintomas, type ResultadoSintomas,
 } from '../../services'
 import { useApp } from '../../state/AppState'
@@ -124,6 +127,8 @@ export default function ResultadoSintomasPantalla() {
 
       <Link to="/centros" className="btn btn-primario">Ver centros de salud cercanos</Link>
 
+      {convieneSeguimiento(respuestas, resultado) && <ActivarSeguimiento respuestas={respuestas} />}
+
       <section aria-labelledby="vigila" className="rounded-[20px] border-l-[6px] border-urgencia bg-urgencia-fondo p-5">
         <h2 id="vigila" className="text-h3">Ve a urgencias si aparece alguno</h2>
         <p className="mb-3 mt-1 text-aux text-petroleo-suave">Suelen aparecer entre el día 3 y el 7, cuando baja la fiebre.</p>
@@ -133,5 +138,34 @@ export default function ResultadoSintomasPantalla() {
 
       {cierre}
     </div>
+  )
+}
+
+/** Ofrece acompañar los días de la fase crítica (3 a 7). Opcional y solo en el teléfono. */
+function ActivarSeguimiento({ respuestas }: { respuestas: RespuestasSintomas }) {
+  const activo = useSeguimiento()
+  const hoy = (respuestas.dias_enfermedad ?? 0) + 1
+  return (
+    <section aria-labelledby="acompano" className="tarjeta overflow-hidden">
+      <div className="flex items-center gap-3 bg-agua px-5 py-4">
+        <span className="shrink-0 rounded-full bg-marfil p-1"><Mosquito estado="feliz" tamano={52} /></span>
+        <div>
+          <h2 id="acompano" className="text-h3">Te acompaño los próximos días</h2>
+          <p className="text-aux text-petroleo-suave">Hoy es tu día {hoy} de síntomas.</p>
+        </div>
+      </div>
+      <div className="space-y-4 p-5">
+        <p>El dengue se puede complicar <strong>entre el día 3 y el 7</strong>, cuando baja la fiebre, aunque te sientas mejor. Cada vez que abras Arca te pregunto si apareció algún signo de alarma.</p>
+        <LineaDias hoy={hoy} />
+        {activo ? (
+          <Link to="/seguimiento" className="btn btn-secundario"><Icono nombre="check" className="h-5 w-5" />Ya te estoy acompañando: ver seguimiento</Link>
+        ) : (
+          <button type="button" className="btn btn-primario" onClick={() => guardarSeguimiento(iniciarSeguimiento(respuestas))}>
+            Sí, acompáñame
+          </button>
+        )}
+        <p className="text-aux text-petroleo-suave">Se guarda solo en tu teléfono. Puedes terminarlo cuando quieras.</p>
+      </div>
+    </section>
   )
 }

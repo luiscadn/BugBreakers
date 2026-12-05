@@ -9,6 +9,7 @@ import RequiereMunicipio from '../../components/RequiereMunicipio'
 import { contador, pareceDatoPersonal } from '../../components/mensajes'
 import { guardarRegistro, MAX_DESCRIPCION, registroDeReporte, type TipoReporte } from '../../services'
 import { useApp } from '../../state/AppState'
+import { clasificarReporte } from '../../components/clasificarReporte'
 
 interface Tipo { valor: TipoReporte; etiqueta: string; detalle: string; icono: NombreIcono; color: string; frases: string[] }
 
@@ -39,14 +40,19 @@ const DESPUES: { i: NombreIcono; t: string }[] = [
 export default function Reportar() {
   const { municipio, celda, pendientes } = useApp()
   const [tipo, setTipo] = useState<TipoReporte | null>(null)
+  const [libre, setLibre] = useState(false)
+  const [tipoManual, setTipoManual] = useState<TipoReporte | null>(null)
   const [texto, setTexto] = useState('')
   const [guardado, setGuardado] = useState<null | { consentimiento: boolean }>(null)
   const [error, setError] = useState<string | null>(null)
 
   const elegido = TIPOS.find((t) => t.valor === tipo) ?? null
+  const sugerido = libre ? clasificarReporte(texto) : null
+  const tipoFinal: TipoReporte | null = libre ? (tipoManual ?? sugerido) : tipo
   const personal = pareceDatoPersonal(texto)
   const c = contador(texto, MAX_DESCRIPCION)
-  const listo = tipo !== null && !personal && !c.excede
+  const faltaTexto = libre && texto.trim().length < 10
+  const listo = tipoFinal !== null && !personal && !c.excede && !faltaTexto
 
   /** Una frase rápida se suma a la descripción (o se quita si ya estaba). */
   const alternarFrase = (f: string) => {
@@ -58,16 +64,16 @@ export default function Reportar() {
   const fraseActiva = (f: string) => texto.split('. ').map((p) => p.trim().replace(/\.$/, '')).includes(f)
 
   const enviar = async (consentimiento: boolean) => {
-    if (!tipo || !municipio) return
+    if (!tipoFinal || !municipio) return
     setError(null)
     try {
-      const registro = registroDeReporte({ tipo_reporte: tipo, descripcion: texto }, { cod_divipola: municipio.cod, celda_geo: celda })
+      const registro = registroDeReporte({ tipo_reporte: tipoFinal, descripcion: texto }, { cod_divipola: municipio.cod, celda_geo: celda })
       await guardarRegistro(registro, consentimiento)
       setGuardado({ consentimiento })
     } catch { setError('No pudimos guardar el reporte en tu teléfono. Intenta de nuevo; si sigue igual, libera espacio y vuelve a probar.') }
   }
 
-  const otro = () => { setTipo(null); setTexto(''); setGuardado(null) }
+  const otro = () => { setTipo(null); setLibre(false); setTipoManual(null); setTexto(''); setGuardado(null) }
   const lugar = municipio ? titulo(municipio.nombre) : 'tu municipio'
 
   if (guardado) {
@@ -125,11 +131,11 @@ export default function Reportar() {
           <legend className="mb-3 font-display text-h3">¿Qué quieres reportar?</legend>
           <div className="space-y-3">
             {TIPOS.map((t) => {
-              const activo = tipo === t.valor
+              const activo = !libre && tipo === t.valor
               return (
                 <label key={t.valor}
                   className={`flex cursor-pointer items-center gap-4 rounded-[20px] border-2 p-4 transition-all duration-claro ease-claro active:scale-[0.99] has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-turquesa ${activo ? 'border-turquesa bg-agua' : 'border-transparent bg-blanco shadow-tarjeta'}`}>
-                  <input type="radio" name="tipo" className="sr-only" checked={activo} onChange={() => { setTipo(t.valor); setTexto('') }} />
+                  <input type="radio" name="tipo" className="sr-only" checked={activo} onChange={() => { setTipo(t.valor); setLibre(false); setTipoManual(null); setTexto('') }} />
                   <span aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${t.color}`}><Icono nombre={t.icono} /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-label">{t.etiqueta}</span>
@@ -139,8 +145,51 @@ export default function Reportar() {
                 </label>
               )
             })}
+            <label className={`flex cursor-pointer items-center gap-4 rounded-[20px] border-2 p-4 transition-all duration-claro ease-claro active:scale-[0.99] has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-turquesa ${libre ? 'border-turquesa bg-agua' : 'border-dashed border-petroleo/25 bg-blanco'}`}>
+              <input type="radio" name="tipo" className="sr-only" checked={libre} onChange={() => { setLibre(true); setTipo(null); setTipoManual(null); setTexto('') }} />
+              <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-petroleo text-marfil"><Icono nombre="enviar" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-label">Escribir lo que vi</span>
+                <span className="block text-aux text-petroleo-suave">Cuéntalo con tus palabras</span>
+              </span>
+              <span aria-hidden="true" className={`h-6 w-6 shrink-0 rounded-full border-2 ${libre ? 'border-turquesa bg-turquesa shadow-[inset_0_0_0_4px_#D3E8E4]' : 'border-petroleo/25'}`} />
+            </label>
           </div>
         </fieldset>
+
+        {libre && (
+          <section aria-labelledby="libre-titulo" className="tarjeta sube-suave space-y-4 p-5">
+            <div>
+              <h2 id="libre-titulo" className="text-h3">Cuéntanos lo que viste</h2>
+              <p className="text-aux text-petroleo-suave">Qué es y dónde, sin nombres ni direcciones exactas.</p>
+            </div>
+            <label htmlFor="desc-libre" className="sr-only">Lo que viste</label>
+            <textarea id="desc-libre" name="descripcion" autoComplete="off" value={texto} onChange={(e) => setTexto(e.target.value)} rows={4} maxLength={MAX_DESCRIPCION}
+              aria-invalid={personal || c.excede} placeholder="Ej. En el parque hay un tanque destapado lleno de agua…" className="campo rounded-[14px]" />
+            <div className="flex items-start justify-between gap-4">
+              <p className="text-aux text-petroleo-suave">{faltaTexto ? 'Escribe un poco más para poder enviarlo.' : 'Se envía tal cual a la secretaría de salud.'}</p>
+              <p className={`shrink-0 text-aux tabular-nums ${c.restantes <= 20 ? 'font-bold text-urgencia' : 'text-petroleo-suave'}`}>{c.usados}/{MAX_DESCRIPCION}</p>
+            </div>
+            {personal && <Aviso tipo="error"><p>Parece que escribiste un teléfono o un correo. Quítalo para proteger tu privacidad.</p></Aviso>}
+            {!faltaTexto && (
+              <div className="border-t border-petroleo/10 pt-4">
+                <p className="mb-2 text-label">{tipoFinal ? 'Lo enviaremos como:' : '¿Qué es lo que viste?'}</p>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tipo de reporte">
+                  {TIPOS.map((t) => {
+                    const sel = tipoFinal === t.valor
+                    return (
+                      <button key={t.valor} type="button" role="radio" aria-checked={sel} onClick={() => setTipoManual(t.valor)}
+                        className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-pill border-2 px-3 text-aux font-bold transition-colors duration-claro ease-claro ${sel ? 'border-turquesa bg-turquesa text-blanco' : 'border-petroleo/[.14] bg-marfil text-petroleo'}`}>
+                        <Icono nombre={t.icono} className="h-4 w-4" />{t.etiqueta}
+                      </button>
+                    )
+                  })}
+                </div>
+                {tipoFinal && !tipoManual && sugerido && <p className="mt-2 text-aux text-petroleo-suave">Lo sugerimos por lo que escribiste. Tócalo para cambiarlo.</p>}
+              </div>
+            )}
+          </section>
+        )}
 
         {elegido && (
           <section aria-labelledby="desc-titulo" className="tarjeta sube-suave space-y-4 p-5">
@@ -175,13 +224,13 @@ export default function Reportar() {
           </section>
         )}
 
-        {elegido && (
+        {(elegido || libre) && (
           <section aria-label="Qué se envía" className="flex items-start gap-4 rounded-[20px] bg-agua p-4">
             <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blanco text-turquesa-texto"><Icono nombre="zona" className="h-5 w-5" /></span>
             <div>
               <p className="text-label">Solo sale lo necesario</p>
               <p className="text-aux text-petroleo-suave">
-                {celda ? `Tu zona aproximada en ${lugar} (cuadro de unos 1 km)` : `Solo el municipio (${lugar}), sin ubicación`}, la fecha y el tipo de reporte. Nunca tu nombre ni tu dirección.
+                {celda ? `Tu zona aproximada en ${lugar} (cuadro de unos 1 km)` : `Solo el municipio (${lugar}), sin ubicación`}, la fecha, el tipo de reporte y lo que escribiste. Nunca tu nombre ni tu dirección.
               </p>
             </div>
           </section>
@@ -190,9 +239,9 @@ export default function Reportar() {
         {error && <Aviso tipo="error"><p>{error}</p></Aviso>}
         {listo ? (
           <Consentimiento etiquetaBoton="Guardar reporte" etiquetaConEnvio="Enviar reporte" obligatorio guardado={null} pendientes={pendientes} onGuardar={enviar} />
-        ) : elegido ? (
+        ) : elegido || (libre && !faltaTexto) ? (
           <p className="contenedor-info" role="status">
-            {personal ? 'Quita el dato personal para poder continuar.' : 'La descripción es muy larga. Acórtala para continuar.'}
+            {personal ? 'Quita el dato personal para poder continuar.' : c.excede ? 'La descripción es muy larga. Acórtala para continuar.' : 'Elige qué es lo que viste para continuar.'}
           </p>
         ) : null}
       </div>

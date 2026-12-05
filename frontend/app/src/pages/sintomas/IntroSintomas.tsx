@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
+import { leerAvance } from '../../components/Flujo'
 import { TEXTOS } from '../../components/Avisos'
 import { Icono, type NombreIcono } from '../../components/Iconos'
 import Ondas from '../../components/Ondas'
@@ -12,6 +13,8 @@ const PASOS: { i: NombreIcono; t: string }[] = [
 ]
 
 export default function IntroSintomas() {
+  // Si venía respondiendo y cambió de pestaña, vuelve directo a la pregunta donde iba.
+  if (leerAvance('sintomas')) return <Navigate to="/sintomas/preguntas" replace />
   return (
     <RequiereMunicipio>
       <div className="space-y-6 pb-24">

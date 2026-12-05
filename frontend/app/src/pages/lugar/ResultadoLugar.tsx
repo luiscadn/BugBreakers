@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { titulo } from '../../api/municipios'
 import { Aviso, AvisosResultado } from '../../components/Avisos'
@@ -11,14 +11,23 @@ import { diasDesde, fechaLarga } from '../../components/formato'
 import { Icono } from '../../components/Iconos'
 import RiskRings from '../../components/RiskRings'
 import { infoNivel } from '../../components/riesgo'
-import { guardarRegistro, registroDeLugar, type RespuestasLugar, type ResultadoLugar } from '../../services'
+import { ACCIONES_RONDA, guardarRegistro, registroDeLugar, type RespuestasLugar, type ResultadoLugar } from '../../services'
 import { useApp } from '../../state/AppState'
+import { actualizarDesdeResultado } from '../../state/ronda'
 
 export default function ResultadoLugarPantalla() {
   const { state } = useLocation() as { state: { respuestas: RespuestasLugar; resultado: ResultadoLugar } | null }
   const { municipio, celda, pendientes } = useApp()
   const [guardado, setGuardado] = useState<null | { consentimiento: boolean }>(null)
   const [errorGuardar, setErrorGuardar] = useState<string | null>(null)
+
+  // La ronda semanal se arma sola con este resultado (sin otra tarjeta que sature la pantalla).
+  const hecho = useRef(false)
+  useEffect(() => {
+    if (hecho.current || !state || !municipio) return
+    hecho.current = true
+    if (state.resultado.precauciones.some((p) => p.id in ACCIONES_RONDA)) actualizarDesdeResultado(state.resultado.precauciones, municipio.cod)
+  }, [state, municipio])
 
   if (!state || !municipio) return <Navigate to="/lugar" replace />
   const { respuestas, resultado } = state
@@ -119,7 +128,10 @@ export default function ResultadoLugarPantalla() {
       {precauciones.length > 0 && (
         <section aria-labelledby="que-hacer" className="space-y-3">
           <h2 id="que-hacer" className="text-h2">Qué hacer esta semana</h2>
-          <p className="text-aux text-petroleo-suave">En orden de importancia para tu casa.</p>
+          <p className="text-aux text-petroleo-suave">
+            En orden de importancia.
+            {precauciones.some((p) => p.id in ACCIONES_RONDA) && <> Quedó guardado como <Link to="/ronda" className="font-bold text-turquesa-texto underline underline-offset-2">tu ronda semanal</Link>: la ves arriba, junto al logo.</>}
+          </p>
           <ol className="space-y-3">
             {precauciones.map((p, n) => (
               <li key={p.id} className={`sube-suave flex items-start gap-4 rounded-[20px] p-4 ${n === 0 ? 'bg-brote font-bold shadow-tarjeta' : 'tarjeta'}`} style={{ animationDelay: `${n * 50}ms` }}>
