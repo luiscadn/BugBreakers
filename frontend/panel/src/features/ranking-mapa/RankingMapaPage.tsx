@@ -251,6 +251,15 @@ export default function RankingMapaPage() {
       })
       creado.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
       creado.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
+      // Mismo blindaje que el mapa de reportes: si las teselas de CARTO fallan tres veces, fondo plano (municipios y
+      // departamentos los dibuja deck.gl, así que el mapa sigue completo); si se pierde el contexto WebGL, se repinta al volver.
+      const m = creado
+      let fallas = 0
+      m.on('error', (ev) => {
+        const fuente = (ev as unknown as { sourceId?: string }).sourceId
+        if (fuente && ++fallas === 3) m.setStyle(ESTILO_OFFLINE)
+      })
+      m.on('webglcontextrestored', () => m.triggerRepaint())
       const ov = new MapboxOverlay({ interleaved: false, layers: [] })
       creado.addControl(ov)
       mapa.current = creado
