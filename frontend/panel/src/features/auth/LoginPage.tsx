@@ -31,7 +31,7 @@ export default function LoginPage() {
     <main className="login">
       <form onSubmit={enviar} className="tarjeta-login">
         <img src="/marca/logo.svg" alt="" className="logo-login" />
-        <h1>Dengue en Claro</h1>
+        <h1>Arca</h1>
         <p>Panel para entidades de salud. Entra con el usuario que te asignaron.</p>
         <label>
           Correo

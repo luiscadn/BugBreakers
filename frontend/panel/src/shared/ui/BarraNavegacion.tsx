@@ -15,10 +15,10 @@ const SECCIONES = [
 export default function BarraNavegacion() {
   return (
     <header className="barra">
-      <Link to="/resumen" className="barra-marca" aria-label="Dengue en Claro, ir al resumen">
+      <Link to="/resumen" className="barra-marca" aria-label="Arca, ir al resumen">
         <img src="/marca/logo.svg" alt="" />
         <span>
-          <strong>Dengue en Claro</strong>
+          <strong>Arca</strong>
           <small>Inteligencia territorial</small>
         </span>
       </Link>

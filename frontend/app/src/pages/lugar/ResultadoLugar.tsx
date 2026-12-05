@@ -4,7 +4,7 @@ import { titulo } from '../../api/municipios'
 import { Aviso, AvisosResultado } from '../../components/Avisos'
 import Consentimiento from '../../components/Consentimiento'
 import Factores from '../../components/Factores'
-import { AnillosOscuro, NivelOscuro, PuntosFrecuencia } from '../../components/NivelVisual'
+import { AnillosOscuro, EscalaNivel, NivelOscuro } from '../../components/NivelVisual'
 import Ondas from '../../components/Ondas'
 import BotonEscuchar, { armarLectura } from '../../components/Voz'
 import { diasDesde, fechaLarga } from '../../components/formato'
@@ -93,11 +93,9 @@ export default function ResultadoLugarPantalla() {
           </div>
 
           <div className="mt-6 rounded-[20px] bg-black/[.14] p-5 ring-1 ring-marfil/[.08]">
-            <p className="font-display text-[44px] font-extrabold leading-none tracking-[-0.02em]">
-              {resultado.frecuencia.brotes}<span className="text-h2 text-marfil/60"> de {resultado.frecuencia.de_cada}</span>
-            </p>
-            <p className="mt-2 text-marfil/85">{resultado.frecuencia.texto}.</p>
-            <div className="mt-4"><PuntosFrecuencia llenos={resultado.frecuencia.brotes} nivel={resultado.nivel} /></div>
+            <EscalaNivel nivel={resultado.nivel} />
+            <p className="mt-4 text-marfil/90">{resultado.frecuencia.texto}.</p>
+            <p className="mt-2 text-aux text-marfil/55">Es una comparación con datos de años anteriores, no una probabilidad exacta.</p>
           </div>
           {antiguo && <div className="mt-4 text-petroleo"><Aviso tipo="alerta">Este dato tiene más de 14 días. Abre la app con internet para actualizarlo.</Aviso></div>}
         </div>

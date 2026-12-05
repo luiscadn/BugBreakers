@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { cargarModelo, evaluarLugar, mensajes, ModeloNoDisponible, semanaEpi } from '../../logic';
-import { variablesModeloA } from '../../logic/lugar';
+import { COMPARACION, variablesModeloA } from '../../logic/lugar';
 import { lugarBase, paqueteDemo, usarModelosDelDisco, usarModelosRotos } from './ayuda';
 
 beforeAll(() => usarModelosDelDisco());
@@ -73,6 +73,16 @@ describe('evaluarLugar', () => {
     usarModelosDelDisco();
   });
 });
+
+describe('lo que se dice del nivel es honesto', () => {
+  it('nunca presenta la probabilidad como "X de cada 10" y coincide con el nivel', async () => {
+    for (const l of [lugarBase(), { ...lugarBase(), agua_almacenada: 'si', cortes_agua: 'si', llantas: 'si', casos_cerca: 'si' } as const]) {
+      const r = await evaluarLugar(l, paqueteDemo(), FECHA)
+      expect(r.frecuencia.texto).not.toMatch(/de cada|terminaron en brote\./)
+      expect(r.frecuencia.texto).toBe(COMPARACION[r.nivel])
+    }
+  })
+})
 
 describe('variables del Modelo A real (contrato 1)', () => {
   const a = paqueteDemo().modelo_a!;

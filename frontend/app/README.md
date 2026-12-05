@@ -376,6 +376,11 @@ Para personas mayores y con baja alfabetización, que son buena parte de la pobl
 - **El cuestionario no se reinicia:** Mi zona y Síntomas guardan el avance (respuestas y pregunta actual) en `localStorage` (`arca:avance:lugar` y `arca:avance:sintomas`, prop `guardarComo` de `Flujo`). Al cambiar de pestaña y volver, siguen donde iban. El avance se borra al terminar, al salir desde la primera pregunta, con "Empezar de nuevo" o a las 2 horas. Solo se guarda si ya se respondió algo.
 - Pruebas: `src/tests/app/voz.test.ts` (elección de voz natural y sin internet, armado de la lectura, que "No estoy seguro" nunca dé menos riesgo que "Ninguno" y que cada síntoma del catálogo tenga pictograma).
 
+### Sin "X de cada 10" (Isabella, 5-dic)
+
+El resultado de Mi zona ya **no dice "6 de cada 10 semanas parecidas terminaron en brote"**: el Modelo A se entrenó con submuestreo 1:1, así que su probabilidad no es una frecuencia real. Ahora muestra una escala Bajo / Moderado / Alto con el nivel resaltado y una frase honesta (`COMPARACION` en `src/logic/lugar.ts`): "Las condiciones de tu zona se parecen mucho a las de semanas que antes terminaron en brote", con la aclaración "Es una comparación con datos de años anteriores, no una probabilidad exacta". El mapa del departamento tampoco muestra "X de cada 10". Los campos `frecuencia.brotes` y `de_cada` se conservan por el contrato, pero no se muestran. Prueba en `lugar.test.ts`.
+**Pendiente (José David):** `POST /v1/riesgo/evaluar` sigue devolviendo `"frecuencia": "X de cada 10"` (`backend/app/features/evaluacion/logica.py`); la app no la usa, pero conviene alinearla.
+
 ### Carga por partes (Isabella, 5-dic)
 
 Para que la app abra rápido en celulares de gama baja:

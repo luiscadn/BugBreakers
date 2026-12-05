@@ -78,7 +78,11 @@ export interface ResultadoLugar {
   probabilidad: number;
   nivel_modelo: NivelRiesgo;
   nivel: NivelRiesgo;
-  /** "4 de cada 10 semanas parecidas terminaron en brote". */
+  /**
+   * `texto`: comparación honesta con semanas que antes terminaron en brote (ver COMPARACION en lugar.ts).
+   * `brotes` y `de_cada` se conservan por el contrato, pero NO se muestran: la probabilidad del modelo
+   * (submuestreo 1:1) no es una frecuencia real.
+   */
   frecuencia: { brotes: number; de_cada: 10; texto: string };
   /** Hasta 3. */
   factores: Factor[];
