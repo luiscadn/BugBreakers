@@ -34,3 +34,9 @@ pnpm-debug.log*
 data/raw/
 data/processed/
 *.parquet
+
+# Base SQLite local del backend y cachés de pruebas
+*.db
+.pytest_cache/
+
+.extension/

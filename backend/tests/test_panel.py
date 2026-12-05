@@ -1,0 +1,154 @@
+"""Panel y mapa (contrato 3.1 a 3.7): permisos por rol, regla de menos de 5 y estados de los reportes."""
+
+import datetime as dt
+import uuid
+
+import pytest
+
+from app import models as m
+from app.db import SessionLocal
+from app.features.panel.comun import anio_semana_epi
+from app.seguridad import hash_clave
+
+AHORA = dt.datetime.now(dt.timezone.utc)
+
+
+def _reporte(cod, tipo="criadero"):
+    return m.ReporteComunitario(id=str(uuid.uuid4()), creado_en=AHORA, cod_divipola=cod, tipo_reporte=tipo)
+
+
+def _test(cod, recomienda=True, alarma=False):
+    return m.TestSintomas(id=str(uuid.uuid4()), creado_en=AHORA, cod_divipola=cod, rango_edad="15-44", sintomas={},
+                          signo_alarma=alarma, recomienda_prueba=recomienda, nivel="consulta_hoy")
+
+
+@pytest.fixture(scope="module", autouse=True)
+def datos_panel():
+    """Tuluá (del usuario `sec@demo.co`) con 6 tests y 2 reportes; Cali, ajeno, con 7 reportes y predicción."""
+    with SessionLocal() as db:
+        for t in (m.Auditoria, m.ReporteComunitario, m.TestSintomas, m.EvaluacionLugar, m.PrediccionRiesgo):
+            db.query(t).delete()
+        db.merge(m.Municipio(cod_divipola="76001", nombre="CALI", departamento="VALLE DEL CAUCA",
+                             lat=3.43, lon=-76.52, poblacion=2_200_000))
+        if not db.query(m.UsuarioEntidad).filter_by(email="admin@demo.co").first():
+            db.add(m.UsuarioEntidad(email="admin@demo.co", clave_hash=hash_clave("clave-segura-2"), rol="admin"))
+        db.add_all([_test("76834") for _ in range(5)] + [_test("76834", recomienda=False, alarma=True)])
+        db.add_all([_reporte("76834"), _reporte("76834", tipo="casos_en_zona")])
+        db.add_all([_reporte("76001") for _ in range(7)])
+        db.add(m.PrediccionRiesgo(cod_divipola="76001", anio=2024, semana_epi=48, probabilidad=0.62, nivel="alto",
+                                  version_modelo="1.0.0"))
+        db.add(m.PrediccionRiesgo(cod_divipola="76834", anio=2024, semana_epi=48, probabilidad=0.10, nivel="bajo",
+                                  version_modelo="1.0.0"))
+        db.commit()
+    yield
+
+
+def _token(client, email, clave):
+    token = client.post("/v1/auth/login", json={"email": email, "clave": clave}).json()["token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def entidad(client):
+    return _token(client, "sec@demo.co", "clave-segura-1")
+
+
+@pytest.fixture
+def admin(client):
+    return _token(client, "admin@demo.co", "clave-segura-2")
+
+
+def test_semana_epidemiologica():
+    assert anio_semana_epi(dt.date(2024, 12, 28)) == (2024, 52)
+    assert anio_semana_epi(dt.date(2024, 12, 29)) == (2025, 1)  # domingo: empieza la semana 1 de 2025
+    assert anio_semana_epi(dt.date(2026, 1, 3)) == (2025, 53)
+
+
+def test_panel_exige_token(client):
+    for ruta in ("/v1/panel/ranking", "/v1/panel/estadisticas", "/v1/panel/reportes", "/v1/panel/exportar.csv",
+                 "/v1/panel/zonas/76834/serie"):
+        assert client.get(ruta).status_code == 401, ruta
+
+
+def test_entidad_solo_ve_sus_municipios(client, entidad, admin):
+    assert client.get("/v1/panel/estadisticas?cod=76001", headers=entidad).status_code == 403
+    assert client.get("/v1/panel/zonas/76001/serie", headers=entidad).status_code == 403
+    assert client.get("/v1/panel/reportes?cod=76001", headers=entidad).status_code == 403
+    propios = client.get("/v1/panel/reportes", headers=entidad).json()
+    assert propios["total"] == 2 and {r["cod_divipola"] for r in propios["reportes"]} == {"76834"}
+    assert [z["cod"] for z in client.get("/v1/panel/ranking", headers=entidad).json()["zonas"]] == ["76834"]
+    assert client.get("/v1/panel/reportes", headers=admin).json()["total"] == 9
+
+
+def test_grupos_de_menos_de_5_salen_ocultos(client, entidad):
+    semanas = client.get("/v1/panel/estadisticas?cod=76834", headers=entidad).json()["semanas"]
+    assert len(semanas) == 1
+    s = semanas[0]
+    assert s["tests"] == 6 and s["tests_recomendacion"] == 5 and s["pct_recomendacion"] == 83.3
+    assert s["signos_alarma"] is None  # 1 caso: oculto
+    assert s["reportes"] == {"casos_en_zona": None, "criadero": None, "fumigacion_pendiente": 0}
+    assert s["evaluaciones_lugar"] == 0 and s["pocos_datos"] is True
+
+
+def test_ranking_ordena_por_prioridad(client, admin):
+    r = client.get("/v1/panel/ranking", headers=admin).json()
+    assert (r["anio"], r["semana"]) == (2024, 48) and "prioridad" in r["criterio"]
+    cali, tulua = r["zonas"]
+    assert cali["cod"] == "76001" and cali["posicion"] == 1 and cali["reportes_7d"] == 7
+    assert cali["prioridad"] > tulua["prioridad"]
+    # Tuluá: sus 5 tests con recomendación se muestran; sus 2 reportes no.
+    assert tulua["tests_recomendacion_7d"] == 5 and tulua["reportes_7d"] is None and tulua["pocos_datos"] is True
+
+
+def test_serie_del_municipio(client, entidad):
+    s = client.get("/v1/panel/zonas/76834/serie", headers=entidad).json()
+    assert s["nombre"] == "TULUÁ"
+    pred = next(p for p in s["puntos"] if (p["anio"], p["semana"]) == (2024, 48))
+    assert pred["probabilidad"] == 0.1 and pred["nivel_riesgo"] == "bajo" and pred["tests"] == 0
+    actual = s["puntos"][-1]
+    assert actual["tests"] == 6 and actual["reportes"] is None and actual["probabilidad"] is None
+    assert client.get("/v1/panel/zonas/99999/serie", headers=entidad).status_code == 403
+
+
+def test_cambio_de_estado_de_un_reporte(client, entidad, admin):
+    rep = client.get("/v1/panel/reportes?estado=recibido", headers=entidad).json()["reportes"][0]
+    ruta = f"/v1/panel/reportes/{rep['id']}"
+    assert client.patch(ruta, json={"estado": "verificado"}, headers=entidad).status_code == 422  # falta el motivo
+    salto = client.patch(ruta, json={"estado": "atendido", "motivo": "salto de estado"}, headers=entidad)
+    assert salto.status_code == 409
+    ok = client.patch(ruta, json={"estado": "verificado", "motivo": "Confirmado en visita"}, headers=entidad)
+    assert ok.status_code == 200 and ok.json()["estado"] == "verificado"
+    assert ok.json()["motivo_estado"] == "Confirmado en visita"
+    listado = client.get("/v1/panel/reportes?estado=verificado", headers=entidad).json()["reportes"]
+    assert listado[0]["motivo_estado"] == "Confirmado en visita" and listado[0]["actualizado_en"]
+    with SessionLocal() as db:
+        assert db.query(m.Auditoria).filter_by(accion="reporte_estado").count() == 1
+        ajeno = db.query(m.ReporteComunitario).filter_by(cod_divipola="76001").first().id
+    assert client.patch(f"/v1/panel/reportes/{ajeno}", json={"estado": "verificado", "motivo": "no es mío"},
+                        headers=entidad).status_code == 403
+    assert client.patch("/v1/panel/reportes/no-existe", json={"estado": "verificado", "motivo": "no existe"},
+                        headers=admin).status_code == 404
+
+
+def test_exportar_csv(client, entidad):
+    r = client.get("/v1/panel/exportar.csv?cod=76834", headers=entidad)
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    assert "attachment" in r.headers["content-disposition"]
+    lineas = r.text.lstrip("﻿").strip().split("\n")
+    assert lineas[0].startswith("cod_divipola,municipio,anio,semana")
+    campos = lineas[1].split(",")
+    assert campos[0] == "76834" and campos[5] == "6" and campos[8] == "" and campos[-1] == "si"
+
+
+def test_mapa_riesgo(client):
+    r = client.get("/v1/mapa/riesgo?nivel=municipio&depto=76").json()
+    assert (r["anio"], r["semana"], r["simulado"]) == (2024, 48, False)
+    valores = {v["cod"]: v for v in r["valores"]}
+    assert valores["76001"]["nivel_riesgo"] == "alto" and valores["76834"]["probabilidad"] == 0.1
+    deptos = client.get("/v1/mapa/riesgo?nivel=departamento").json()["valores"]
+    valle = next(v for v in deptos if v["cod"] == "76")
+    assert 0.6 < valle["probabilidad"] <= 0.62 and valle["nivel_riesgo"] == "alto"  # pesa la población de Cali
+    vacia = client.get("/v1/mapa/riesgo?nivel=municipio&anio=2020&semana=1").json()
+    assert all(v["nivel_riesgo"] == "sin_datos" and v["probabilidad"] is None for v in vacia["valores"])
+    assert client.get("/v1/mapa/riesgo?nivel=comuna").status_code == 501
+    assert client.get("/v1/mapa/riesgo?nivel=barrio").status_code == 422
