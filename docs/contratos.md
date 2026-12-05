@@ -50,9 +50,11 @@ Lo sirve `GET /v1/municipios/{cod}/paquete`. La app (Luis) lo guarda en IndexedD
   "lon": -76.5225,
   "variables_fijas": {
     "altitud_m": 1009,
+    "poblacion": 1785267,
     "pct_urbano": 0.98,
     "anios_con_brote_5": 3,
     "casos_hist_semana": {"1": 12.4, "2": 13.1, "...": 0, "53": 10.2},
+    "incid_hist_semana": {"1": 0.69, "2": 0.73, "...": 0, "53": 0.57},
     "temp_normal": {"1": 24.1, "2": 24.3, "...": 0, "53": 23.9}
   },
   "percentiles_clima": {
@@ -91,7 +93,7 @@ Reglas:
 - Las claves de `casos_hist_semana` y `temp_normal` son la semana epidemiológica (`"1"` a `"53"`). Las de `percentiles_clima.mes` son el mes (`"1"` a `"12"`).
 - La app elige el mes actual del teléfono para convertir "nada / poca / normal / mucha lluvia" en percentil 10 / 35 / 60 / 90, y "menos / igual / más calor" en 25 / 50 / 75.
 - `prediccion_vigente` puede ser `null` si aún no hay modelo. La app muestra entonces "sin predicción" y usa solo las reglas.
-- Unidades: lluvia en mm acumulados, temperatura en °C (NASA POWER, sesgada en montaña) y humedad en %. `casos_hist_semana` es el promedio de casos de esa semana en 2020–2024: **casos, no incidencia**, hasta tener la población del DANE. Por lo mismo, `pct_urbano` va en `null`.
+- Unidades: lluvia en mm acumulados, temperatura en °C (NASA POWER, sesgada en montaña) y humedad en %. `casos_hist_semana` es el promedio de casos de esa semana en 2020–2024 e `incid_hist_semana` lo mismo por 100.000 habitantes. `poblacion` es el Censo 2018 (grilla de 1 km del DANE) y `pct_urbano` la fracción de esa población en celdas de ciudad o intermedias. Ambos van en `null` para `27493` (Nuevo Belén de Bajirá, creado después del censo).
 - `centros`: hasta 20 IPS del municipio, primero las públicas (sin profesionales independientes, que son personas naturales). El `id` es el `codigohabilitacionsede` del REPS. Los del REPS llevan `lat`, `lon`, `telefono` y `tiene_urgencias` en `null`, porque el REPS no los trae. **En Cali, Tuluá y Bucaramanga van primero hasta 60 centros de OpenStreetMap con coordenadas** (`id` = `osm-n…` o `osm-w…`, `tipo` = `Hospital` o `Clínica`, `tiene_urgencias` = `true` si OSM lo marca). Están ordenados: urgencias, hospitales, clínicas y luego por distancia a la cabecera.
 
 ## 3. Endpoints de la API · José David y María Juliana
@@ -495,11 +497,13 @@ export function seleccionarPrecauciones(
 | --- | --- | --- | --- |
 | `departamentos.geojson` | `frontend/panel/public/geo/` y `frontend/app/public/geo/` | `cod_dpto` (2 dígitos), `nombre` | 33 |
 | `municipios.geojson` | `frontend/panel/public/geo/` y `frontend/app/public/geo/` | `cod_mpio` (5 dígitos, DIVIPOLA), `cod_dpto`, `nombre` | 1.122 |
-| `comunas.geojson` | `frontend/panel/public/geo/` | `id` (`<cod_mpio>-<cod_comuna>`, ej. `76001-05`), `cod_mpio`, `nombre`, `tipo` (`Comuna`, `Localidad`, `Corregimiento`), geometría `MultiPolygon` | 465 (el DANE trae 466 polígonos; San Javier, `05001-13`, venía partida y se une) |
+| `comunas.geojson` | `frontend/panel/public/geo/` | `id` (`<cod_mpio>-<cod_comuna>`, ej. `76001-05`), `cod_mpio`, `nombre`, `tipo` (`Comuna`, `Localidad`, `Corregimiento`), `personas`, `viviendas` y `densidad_km2` (Censo 2018, suma de la grilla de 1 km; `null` en 28 comunas sin celdas pobladas dentro, casi todas corregimientos), geometría `MultiPolygon` | 465 (el DANE trae 466 polígonos; San Javier, `05001-13`, venía partida y se une) |
 | `municipios_coords.json` | `frontend/app/public/` | Arreglo `[{"cod": "76001", "nombre": "CALI", "depto": "VALLE DEL CAUCA", "lat": 3.43, "lon": -76.52}]`, sin geometría | 1.122 |
 
 Reglas:
 - Coordenadas en WGS84 (lat/lon), geometría simplificada a unos 200 m y 5 decimales.
 - Los nombres van en mayúsculas, como en el DANE. Para mostrarlos con tildes y formato de título, se convierten en el frontend.
 - **La llave para unir datos es siempre el código**, nunca el nombre. Lo que devuelve `/v1/mapa/riesgo` trae `cod_dpto`, `cod_mpio` o `id` de comuna según el nivel.
+- En `nivel=comuna`, `personas` y `densidad_km2` sirven para colorear **población expuesta** sin esperar a la API. Leyenda: "población expuesta", nunca "riesgo".
+- Casos observados por municipio y semana (2022–2024) están en la tabla `caso_semana` de la API (`cod_divipola, anio, semana_epi, casos, incidencia_100k, canal_p75`), para `/v1/mapa/riesgo` (casos recientes) y `/v1/panel/zonas/{cod}/serie`.
 - Para un municipio que no esté en los datos (p. ej. los códigos cambiados `27086` y `94663`), el frontend pinta "sin datos" en gris.
