@@ -291,7 +291,7 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 - [x] Drill-down: país (departamentos) → clic → municipios del departamento → clic en una ciudad con comunas → comunas. → `frontend/panel/README.md`
 - [x] Ficha al hacer clic: nombre, nivel escrito, probabilidad, casos recientes y **fecha del dato**. → `frontend/panel/README.md`
 - [x] Leyenda con texto, no solo color. Por debajo del municipio dice "vulnerabilidad" o "población expuesta", no "riesgo predicho". → `frontend/panel/README.md`
-- [ ] Datos de demostración (reportes y tests ficticios) rotulados como **simulados**. (en curso: listos en el mapa por comuna; faltan en reportes y estadísticas)
+- [x] Datos de demostración (reportes y tests ficticios) rotulados como **simulados**. → `backend/README.md` (`app/features/panel/demo.py`)
 
 ### 3. Endpoints del panel
 
@@ -307,7 +307,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 ### 4. Pantallas y despliegue
 
-- [ ] Pantallas: login, mapa + ranking (P1), estadísticas por semana (P2), gestión de reportes (P3), serie del municipio con Recharts (P4) y exportar (P5).
+- [ ] Pantallas: login, mapa + ranking (P1), estadísticas por semana (P2), gestión de reportes (P3), serie del municipio con Recharts (P4) y exportar (P5). (en curso: login, mapa + ranking y serie listos; faltan estadísticas, reportes y exportar)
 - [ ] Conectar con la API real y con las predicciones de Carol. (en curso: el mapa ya lee `/v1/mapa/riesgo`; faltan las demás pantallas y el Modelo A real)
 - [ ] Desplegar en Render como Static Site, con la regla de reescritura a `index.html`. Crear un usuario de demostración para el jurado.
 

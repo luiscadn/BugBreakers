@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from ...db import get_db
 from ...models import CasoSemana, Municipio, PrediccionRiesgo
-from .comun import nivel_riesgo
+from .comun import VERSIONES_SIMULADAS, fecha_local, nivel_riesgo
 
 router = APIRouter(prefix="/v1/mapa", tags=["mapa"])
 
@@ -36,10 +36,9 @@ def resumen(preds: dict[str, PrediccionRiesgo]) -> dict:
     """Fecha de corte, versión y marca de simulado de un conjunto de predicciones."""
     emitidas = [p.emitida_en for p in preds.values()]
     versiones = {p.version_modelo for p in preds.values()}
-    return {"fecha_dato": max(emitidas).date().isoformat() if emitidas else None,
+    return {"fecha_dato": fecha_local(max(emitidas)).isoformat() if emitidas else None,  # en hora de Colombia
             "version_modelo": sorted(versiones)[-1] if versiones else None,
-            # Un modelo "falso" (0,5 fijo) no es una predicción real.
-            "simulado": "falso" in versiones}
+            "simulado": bool(versiones & VERSIONES_SIMULADAS)}
 
 
 SEMANAS_RECIENTES = 4
