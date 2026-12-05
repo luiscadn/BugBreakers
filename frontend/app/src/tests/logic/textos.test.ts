@@ -17,7 +17,7 @@ function tablaObligatorios(): [string, string][] {
   const desde = md.indexOf('### Mensajes obligatorios en la app');
   expect(desde, 'falta la sección en el documento de solución').toBeGreaterThan(-1);
   const filas: [string, string][] = [];
-  for (const linea of md.slice(desde).split('\n').slice(1)) {
+  for (const linea of md.slice(desde).split(/\r?\n/).slice(1)) { // CRLF en Windows con autocrlf
     if (linea.startsWith('#')) break;
     const m = linea.match(/^\|\s*(.+?)\s*\|\s*"(.+)"\s*\|$/);
     if (m) filas.push([m[1], m[2]]);

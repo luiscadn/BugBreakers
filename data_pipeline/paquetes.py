@@ -135,8 +135,20 @@ def construir() -> dict[str, dict]:
                 "casos_hist_semana": {str(w): round(float(v), 2) for w, v in hist.loc[cod].items()},
                 "incid_hist_semana": {str(w): round(float(v), 2) for w, v in incid.loc[cod].dropna().items()},
                 "temp_normal": {str(w): round(float(v), 1) for w, v in tnorm.loc[cod].items()},
+            },
+            # Insumos del Modelo A (contrato 1) con la forma de ml/export/paquetes_municipios.json de Carol,
+            # que es la que lee la app (DatosModeloA en frontend/app/src/logic/tipos.ts).
+            "modelo_a": {
+                "elevacion": float(g["altitud_m"].iloc[0]),
                 "irca_prev": irca.get(cod),
+                "oni_ultimo": float(oni["ANOM"]),
                 **mra[cod],
+                "percentiles_mes": {str(m): {
+                    "lluvia_2s": _tabla_pct(gm, "lluvia_2s", PCT_LLUVIA),
+                    "lluvia_4s": _tabla_pct(gm, "lluvia_4s", PCT_LLUVIA),
+                    "temp_2s": _tabla_pct(gm, "temp_2s", PCT_TEMP),
+                    "hum_2s": _tabla_pct(gm, "humedad_2s", PCT_TEMP),
+                } for m, gm in g.groupby("mes")},
             },
             "percentiles_clima": {"mes": {str(m): {
                 "lluvia_2s": _tabla_pct(gm, "lluvia_2s", PCT_LLUVIA),

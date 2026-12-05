@@ -34,7 +34,7 @@ def test_paridad_con_colab(modelo_real):
 
 def test_variables_completas_y_respuesta_cambia(modelo_real):
     p = copy.deepcopy(PAQUETE)
-    p["variables_fijas"] |= {
+    p["modelo_a"] = {
         "irca_prev": 5.0, "log_casos_hist_anual": 7.0,
         "log_casos_hist_semana": {str(w): 2.5 for w in range(1, 54)},
         "normales_semana": {str(w): {"lluvia_4s": 88.0, "temp": 18.3, "hum": 80.0} for w in range(1, 54)}}

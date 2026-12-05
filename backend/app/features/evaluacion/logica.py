@@ -77,8 +77,9 @@ def variables_lugar(paquete: dict, respuestas: dict, clima: dict | None, semana:
     También deja `lluvia_pct` y `temp_pct` para explicar los factores, y los factores del entorno.
     """
     f = paquete["variables_fijas"]
+    a = paquete.get("modelo_a") or {}
     sw = str(min(semana, 53))
-    normal = (f.get("normales_semana") or {}).get(sw, {})
+    normal = (a.get("normales_semana") or {}).get(sw, {})
     tablas = paquete.get("percentiles_clima", {}).get("mes", {}).get(str(_mes_de_semana(semana)), {})
     lp, tp = LLUVIA_PCT.get(respuestas.get("lluvia_2s")), CALOR_PCT.get(respuestas.get("calor"))
 
@@ -102,10 +103,10 @@ def variables_lugar(paquete: dict, respuestas: dict, clima: dict | None, semana:
          # el cuestionario no pregunta humedad: 0 = normal (contrato 1)
          "hum_anom_2s": menos(h2, normal.get("hum")) if h2 is not None else 0.0,
          "elevacion": f.get("altitud_m"),
-         "log_casos_hist_semana": (f.get("log_casos_hist_semana") or {}).get(sw),
-         "log_casos_hist_anual": f.get("log_casos_hist_anual"),
+         "log_casos_hist_semana": (a.get("log_casos_hist_semana") or {}).get(sw),
+         "log_casos_hist_anual": a.get("log_casos_hist_anual"),
          "oni": (paquete.get("oni") or {}).get("valor"),
-         "irca_prev": f.get("irca_prev"),
+         "irca_prev": a.get("irca_prev"),
          "lluvia_pct": lp, "temp_pct": tp, "anios_con_brote_5": f.get("anios_con_brote_5")}
     v |= {k: (1.0 if respuestas[k] else 0.0) for k in ENTORNO if k in respuestas}
     return v
