@@ -97,7 +97,7 @@ export default function RankingMapaPage() {
   const capas = useMemo<Capa[]>(() => {
     if (enComunas) return ['poblacion', 'senales']
     const lista: Capa[] = []
-    if (hayPrediccion && !respuesta!.simulado) lista.push('riesgo')
+    if (hayPrediccion && !respuesta!.simulado) lista.push('riesgo', 'comparado')
     if (hayCasos) lista.push('casos')
     if (hayIncidencia) lista.push('incidencia')
     if (hayPrediccion && respuesta!.simulado) lista.push('riesgo')
@@ -111,6 +111,7 @@ export default function RankingMapaPage() {
     const cods = (zonas?.features ?? []).map((f) => f.properties)
     switch (capa) {
       case 'riesgo':
+      case 'comparado':
         return Object.fromEntries(cods.map((p) => [p.cod, apiNivel[p.cod]?.probabilidad ?? undefined]))
       case 'casos':
         return Object.fromEntries(cods.map((p) => [p.cod, apiNivel[p.cod]?.casos_4s ?? undefined]))
@@ -139,17 +140,18 @@ export default function RankingMapaPage() {
   )
   const nivelZona = (cod: string): Nivel =>
     capa === 'riesgo' ? (apiNivel[cod]?.nivel_riesgo ?? 'sin_datos') : nivelDe(valores?.[cod], cortes)
+  const esProbabilidad = capa === 'riesgo' || capa === 'comparado'
+  const textoValor = (valor: number) => (esProbabilidad ? porcentaje(valor) : formato(valor, capa))
   const textoNivel = (n: Nivel) => (n === 'sin_datos' ? infoCapa.sinDatos : NIVELES[n].texto)
   const rangos: Record<Nivel, string> =
     capa === 'riesgo'
       ? { bajo: 'según el Modelo A', medio: 'según el Modelo A', alto: 'según el Modelo A', sin_datos: '' }
       : {
-          bajo: `menos de ${formato(cortes[0], capa)} ${infoCapa.unidad}`,
-          medio: `de ${formato(cortes[0], capa)} a menos de ${formato(cortes[1], capa)}`,
-          alto: `${formato(cortes[1], capa)} ${infoCapa.unidad} o más`,
+          bajo: `menos de ${textoValor(cortes[0])} ${infoCapa.unidad}`,
+          medio: `de ${textoValor(cortes[0])} a menos de ${textoValor(cortes[1])}`,
+          alto: `${textoValor(cortes[1])} ${infoCapa.unidad} o más`,
           sin_datos: '',
         }
-  const textoValor = (valor: number) => (capa === 'riesgo' ? porcentaje(valor) : formato(valor, capa))
   const textoZona = (cod: string) => {
     const valor = valores?.[cod]
     const detalle = valor === undefined ? '' : ` · ${textoValor(valor)}${infoCapa.unidad ? ` ${infoCapa.unidad}` : ''}`
@@ -197,6 +199,7 @@ export default function RankingMapaPage() {
 
   const titulos: Record<Capa, string> = {
     riesgo: `Riesgo de brote · semana ${respuesta?.semana ?? '–'} de ${respuesta?.anio ?? '–'}`,
+    comparado: `Riesgo comparado entre las zonas visibles · semana ${respuesta?.semana ?? '–'} de ${respuesta?.anio ?? '–'}`,
     casos: `Casos de dengue notificados (${periodoCasos})`,
     incidencia: `Casos por 100 mil habitantes (${periodoCasos})`,
     archivo: `Casos de dengue notificados en ${archivo.data?.anio ?? ''}`,
@@ -334,6 +337,13 @@ export default function RankingMapaPage() {
               </li>
             ))}
           </ul>
+          {capa === 'comparado' && (
+            <p className="pista">
+              Compara las zonas entre sí: el tercio con mayor probabilidad de brote sale en «Alto», el del medio en
+              «Moderado» y el menor en «Bajo». No son los niveles del modelo, que se ven en «Riesgo de brote»; sirve
+              para decidir por dónde empezar cuando casi todas las zonas caen en el mismo nivel.
+            </p>
+          )}
           {respuesta?.fecha_dato && !enComunas && capa === 'riesgo' && (
             <p className="pista">
               Probabilidad de que el municipio tenga un brote en las 2 a 4 semanas siguientes. Es una estimación con

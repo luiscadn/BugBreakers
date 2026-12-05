@@ -2,10 +2,13 @@
 // El riesgo usa el nivel que devuelve la API (umbrales del Modelo A); las demás capas se pintan por terciles.
 import { MINIMO_GRUPO } from './datosMapa'
 
-export type Capa = 'riesgo' | 'casos' | 'incidencia' | 'archivo' | 'poblacion' | 'senales'
+export type Capa = 'riesgo' | 'comparado' | 'casos' | 'incidencia' | 'archivo' | 'poblacion' | 'senales'
 
 export const CAPAS: Record<Capa, { boton: string; unidad: string; sinDatos: string; decimales: number; simulada?: boolean }> = {
   riesgo: { boton: 'Riesgo de brote', unidad: '', sinDatos: 'Sin predicción', decimales: 0 },
+  // Misma probabilidad del modelo, pero repartida en tercios entre las zonas visibles: sirve para priorizar
+  // cuando casi todas caen en el mismo nivel del modelo.
+  comparado: { boton: 'Riesgo comparado', unidad: '', sinDatos: 'Sin predicción', decimales: 0 },
   casos: { boton: 'Casos recientes', unidad: 'casos', sinDatos: 'Sin casos notificados', decimales: 0 },
   incidencia: { boton: 'Casos por 100 mil hab.', unidad: 'por 100 mil', sinDatos: 'Sin casos o sin población', decimales: 1 },
   archivo: { boton: 'Casos de 2024', unidad: 'casos', sinDatos: 'Sin casos notificados', decimales: 0 },
