@@ -11,11 +11,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ...db import get_db
+from ...seguridad import usuario_opcional
 from ...models import (CasoSemana, EvaluacionLugar, Municipio, PaqueteMunicipio, PrediccionRiesgo,
                       ReporteComunitario, TestSintomas)
 from ..modelos.servicio import cargar
 from .backtest import SUFIJO as SUFIJO_BACKTEST
-from .comun import PREFIJO_DEMO, VERSIONES_SIMULADAS, fecha_local, nivel_riesgo, ocultar
+from .comun import PREFIJO_DEMO, VERSIONES_SIMULADAS, fecha_local, nivel_riesgo, ocultar, permitidos
 
 router = APIRouter(prefix="/v1/mapa", tags=["mapa"])
 
@@ -194,13 +195,18 @@ def nacional(
     anio: int | None = Query(None, ge=2007, le=2100),
     semana: int | None = Query(None, ge=1, le=53),
     db: Session = Depends(get_db),
+    usuario: dict | None = Depends(usuario_opcional),
 ) -> dict:
     """Todo lo que pinta el mapa nacional, en una respuesta (contrato 3.0, docs/mapa_nacional.md).
 
     Cada municipio separa lo observado (casos notificados), lo estimado por el modelo, el contexto del territorio
     y las señales de la app, para que el panel nunca muestre una predicción como si fuera un dato real.
     """
-    response.headers["Cache-Control"] = "public, max-age=600"
+    # Los casos son datos abiertos; las señales de la app son del territorio de cada entidad: con token de
+    # entidad, `senales_7d` va en null fuera de sus municipios. Sin token sale todo, como antes (contrato 3.0).
+    propios = permitidos(usuario) if usuario else None
+    response.headers["Cache-Control"] = "private, max-age=600" if usuario else "public, max-age=600"
+    response.headers["Vary"] = "Authorization"  # que el navegador no sirva la copia de otro usuario
     vigente = semana_vigente(db, anio, semana)
     preds = predicciones_de(db, *vigente) if vigente else {}
     recientes, casos_hasta = casos_recientes(db)
@@ -231,7 +237,7 @@ def nacional(
                           "anios_con_brote_5": int(brotes) if brotes is not None else None},
             "modelo": {"nivel": p.nivel if p else "sin_datos",
                        "probabilidad": _redondo(p.probabilidad, 4) if p else None},
-            "comunidad": {"senales_7d": ocultar(senales.get(cod, 0))},
+            "comunidad": {"senales_7d": ocultar(senales.get(cod, 0)) if propios is None or cod in propios else None},
         })
     return {
         "observado": {"fuente": "SIVIGILA (INS) y OpenDengue", "casos_hasta": casos_hasta, "anio_casos": anio_casos},

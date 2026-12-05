@@ -43,6 +43,12 @@ def usuario_actual(cred: HTTPAuthorizationCredentials | None = Depends(_bearer))
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "token inválido o vencido")
 
 
+def usuario_opcional(cred: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> dict | None:
+    """Para endpoints públicos que muestran más o menos según quién pregunta: `None` sin token.
+    Un token inválido o vencido da 401, para que el panel note que la sesión venció."""
+    return usuario_actual(cred) if cred is not None else None
+
+
 def requiere_rol(*roles: str):
     """Dependencia para el panel: `Depends(requiere_rol("admin"))`."""
     def _dep(u: dict = Depends(usuario_actual)) -> dict:

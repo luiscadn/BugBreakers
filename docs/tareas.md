@@ -267,13 +267,13 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 
 Reparto por archivos para no pisarse: José toca el mapa (`src/features/ranking-mapa/`) y `backend/`; María Juliana, la barra, el perfil y la pantalla de reportes.
 
-- [ ] **Mapa según el rol.** Hoy una entidad ve el detalle de todo el país. Debe ver a detalle solo sus municipios (`sesion.municipios`); el administrador sigue viendo todo.
+- [x] **Mapa según el rol.** Hoy una entidad ve el detalle de todo el país. Debe ver a detalle solo sus municipios (`sesion.municipios`); el administrador sigue viendo todo. → `frontend/panel/README.md` ("Según el rol"), contrato 3.0
   - El ámbito por defecto es "Mis municipios" y el selector de departamento solo muestra los departamentos de sus municipios.
   - Los demás municipios se pintan en gris claro, sin clic, ficha ni tooltip de detalle, y no entran en el ranking, los indicadores ni el CSV.
   - El recorrido guiado sí muestra los datos generales del país (pasos 1 y 2). Los pasos 3 y 4 bajan a los municipios del usuario en lugar de Valle y Tuluá fijos.
   - API: `/v1/mapa/nacional` sigue pública, porque los casos son datos abiertos. Con token de entidad, `comunidad.senales_7d` va en `null` fuera de sus municipios, porque las señales de la app sí son del territorio de cada entidad. Prueba en `backend/tests/test_panel.py` y nota en el contrato 3.0.
   - Lógica de qué es "propio" en `logica.ts`, con prueba en Vitest.
-- [ ] **Textos del mapa legibles** (tema claro de María Juliana):
+- [x] **Textos del mapa legibles** (tema claro de María Juliana): → hecho por María Juliana en `e0a1a50` (`capasDeck.ts`, `index.css`)
   - Rótulos de deck.gl (`capasDeck.ts`): texto oscuro con contorno blanco (hoy el contorno es casi negro), tamaño mínimo de 12 px y menos rótulos superpuestos (`CollisionFilterExtension` o solo los 10 primeros del ranking).
   - Tooltip, leyenda y sello con contraste AA (4,5:1) y tamaño mínimo de 12 px.
   - Revisarlo con capturas en el país, en un departamento y en una ciudad con comunas.
