@@ -93,7 +93,13 @@ export const useAgua = () => useQuery(geo<CapaAgua>('agua'))
 export const useNacional = () =>
   useQuery({
     queryKey: ['mapa', 'nacional'],
-    queryFn: () => api<RespuestaNacional>('/v1/mapa/nacional'),
+    queryFn: async () => {
+      const r = await api<RespuestaNacional>('/v1/mapa/nacional')
+      // La API deja esta respuesta 10 minutos en la caché del navegador. Si en ese rato cambió de forma
+      // (un despliegue), llega una copia vieja sin el bloque `modelo`: se pide de nuevo saltando la caché.
+      const vieja = !r.modelo || !r.observado || (r.municipios.length > 0 && !r.municipios[0].modelo)
+      return vieja ? api<RespuestaNacional>('/v1/mapa/nacional', { cache: 'reload' }) : r
+    },
     retry: 0, // si la API no está, se pasa de una vez al archivo de respaldo
     staleTime: 5 * 60 * 1000,
   })
