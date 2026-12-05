@@ -1,0 +1,21 @@
+.perfil { position: relative; }
+.perfil-boton { display: inline-flex; align-items: center; gap: 0.6rem; height: 3.2rem; padding: 0 0.6rem 0 0.3rem; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--texto); font: inherit; font-weight: 700; cursor: pointer; }
+.perfil-boton:hover, .perfil-boton[aria-expanded='true'] { background: var(--fondo); }
+.perfil-boton .icono { width: 1rem; height: 1rem; color: var(--texto-suave); }
+.perfil-avatar { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; display: grid; place-items: center; background: var(--marca); color: #fff; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.03em; }
+.perfil-avatar.grande { width: 3rem; height: 3rem; font-size: 1rem; }
+
+.perfil-panel { position: absolute; z-index: 20; right: 0; top: calc(100% + 0.5rem); width: min(21rem, calc(100vw - 2rem)); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 1.1rem; box-shadow: 0 16px 40px rgba(2, 72, 75, 0.16); display: grid; gap: 0.9rem; }
+.perfil-cabecera { display: flex; gap: 0.8rem; align-items: center; padding-bottom: 0.9rem; border-bottom: 1px solid var(--borde); }
+.perfil-cabecera div { display: grid; min-width: 0; }
+.perfil-cabecera strong { overflow-wrap: anywhere; }
+.perfil-cabecera span:not(.perfil-avatar) { color: var(--texto-suave); font-size: 0.9rem; }
+.perfil-panel dl { margin: 0; display: grid; gap: 0.2rem; }
+.perfil-panel dt { color: var(--texto-suave); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 0.5rem; }
+.perfil-panel dt:first-child { margin-top: 0; }
+.perfil-panel dd { margin: 0; }
+.perfil-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; max-height: 12rem; overflow-y: auto; }
+.perfil-panel small { color: var(--texto-suave); }
+.perfil-salir { width: 100%; }
+
+@media (max-width: 640px) { .perfil-nombre { display: none; } }
