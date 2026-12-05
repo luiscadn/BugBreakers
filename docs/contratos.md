@@ -51,7 +51,7 @@ El modelo elegido es una red neuronal (ver `modelo` en `modelo_sintomas.json`, v
 | 11 | `oni` | °C | Anomalía ONI del último trimestre publicado (`oni_ultimo`, o `oni.valor` del paquete de José David) |
 | 12 | `irca_prev` | 0–100 | IRCA del año anterior del municipio (`irca_prev` del paquete) |
 
-Los valores por municipio van en el paquete del contrato 2 (`GET /v1/municipios/{cod}/paquete`), para los 1.122 municipios, dentro de `variables_fijas`: `altitud_m` (= `elevacion`), `irca_prev` (IRCA más reciente publicado), `log_casos_hist_semana`, `log_casos_hist_anual` y `normales_semana` (`lluvia_4s`, `temp`, `hum`), calculados como en el cuaderno de Carol (verificado contra `ml/export/paquetes_municipios.json`: mismos valores en Cali, Bucaramanga y Medellín). `oni` es `oni.valor` del paquete y los percentiles del cuestionario están en `percentiles_clima.mes[mes]` (`humedad_2s` en lugar de `hum_2s`). `ml/export/paquetes_municipios.json` (150 municipios) queda como referencia del cuaderno; la app y la API usan el paquete. El modelo se entrenó con 142 municipios: en los demás la predicción es una extrapolación.
+Los valores por municipio van en el bloque `modelo_a` del paquete (contrato 2, `GET /v1/municipios/{cod}/paquete`) para los 1.122 municipios, con la misma forma que `ml/export/paquetes_municipios.json`: `elevacion`, `irca_prev` (IRCA más reciente publicado), `oni_ultimo`, `log_casos_hist_semana`, `log_casos_hist_anual`, `normales_semana` y `percentiles_mes`. Calculados como en el cuaderno de Carol (mismos valores en Cali, Bucaramanga y Medellín). La app (`variablesModeloA`) y la API (`variables_lugar`) arman el mismo vector con este bloque (verificado en Tuluá, semana 48). El modelo se entrenó con 142 municipios: en los demás la predicción es una extrapolación.
 
 ### Modelo A conectado · `modelo_riesgo_conectado.onnx`
 
@@ -85,11 +85,17 @@ Lo sirve `GET /v1/municipios/{cod}/paquete`. La app (Luis) lo guarda en IndexedD
     "anios_con_brote_5": 3,
     "casos_hist_semana": {"1": 12.4, "2": 13.1, "...": 0, "53": 10.2},
     "incid_hist_semana": {"1": 0.69, "2": 0.73, "...": 0, "53": 0.57},
-    "temp_normal": {"1": 24.1, "2": 24.3, "...": 0, "53": 23.9},
+    "temp_normal": {"1": 24.1, "2": 24.3, "...": 0, "53": 23.9}
+  },
+  "modelo_a": {
+    "elevacion": 957.0,
     "irca_prev": 7.1,
+    "oni_ultimo": 2.73,
     "log_casos_hist_semana": {"1": 5.35, "...": 0, "53": 5.24},
     "log_casos_hist_anual": 9.56,
-    "normales_semana": {"1": {"lluvia_4s": 77.98, "temp": 16.1, "hum": 84.88}, "...": {}}
+    "normales_semana": {"1": {"lluvia_4s": 77.98, "temp": 16.1, "hum": 84.88}, "...": {}},
+    "percentiles_mes": {"1": {"lluvia_2s": {"p10": 9.5, "p35": 23.1, "p60": 41.5, "p90": 66.6}, "lluvia_4s": {"...": 0},
+                              "temp_2s": {"p25": 17.7, "p50": 18.3, "p75": 19.1}, "hum_2s": {"...": 0}}, "...": {}}
   },
   "percentiles_clima": {
     "mes": {
@@ -386,7 +392,7 @@ Reglas:
 - Valores y claves permitidos (`extra="forbid"` en cada registro y en `respuestas`):
   - `respuestas` de `evaluacion_lugar`: `zona` (`"urbana" | "rural" | null`), `agua_almacenada`, `cortes_agua`, `llantas`, `basura`, `recipientes`, `vegetacion`, `casos_cerca` (`boolean`), `lluvia_2s` (`"nada" | "poca" | "normal" | "mucha" | null`), `calor` (`"menos" | "igual" | "mas" | null`). Si no hay respuesta manual (p. ej. clima en línea), enviar `null`.
   - `sintomas` de `test_sintomas` (máx. 25 claves `^[a-z_]{3,30}$`, opcionales si cortó por alarma; valores `"si" | "no" | "no_se"`): signos de alarma (`dolor_abdominal_intenso`, `vomito_persistente`, `sangrado`, `somnolencia`, `mareo_al_pararse`, `dificultad_respirar`) y síntomas (`fiebre`, `cefalea`, `dolrretroo`, `malgias`, `artralgia`, `erupcionr`, `diarrea`). No incluir `ajuste_regla` en el payload de `/v1/sync`.
-  - `rango_edad`: `<1`, `1-4`, `5-14`, `15-44`, `45-64`, `65+` (la edad exacta y el sexo se usan en el teléfono para el modelo, pero no se envían).
+  - `rango_edad`: `<1`, `1-4`, `5-14`, `15-44`, `45-64`, `65+` o `null` si no sabe (la edad exacta y el sexo se usan en el teléfono para el modelo, pero no se envían).
   - `nivel` de síntomas: `urgencias`, `consulta_hoy`, `consulta_vigila`.
   - `nivel` de lugar: `bajo`, `medio`, `alto`.
   - `tipo_reporte`: `casos_en_zona`, `criadero`, `fumigacion_pendiente`.
@@ -505,7 +511,7 @@ registroDeReporte(datos: { tipo_reporte; descripcion }, ubicacion: UbicacionRegi
 - Síntomas: los 6 signos de alarma y los 7 síntomas van en **un solo** diccionario `sintomas` (`si` / `no` / `no_se`). De la persona solo sale `rango_edad`: **nunca** edad exacta, sexo, embarazo, `signos_activados`, `ajuste_regla` ni `mensajes`.
 - Reporte: `descripcion` recortada; más de 280 caracteres lanza `RangeError` (la pantalla limita el campo; no se corta en silencio). Vacía → `null`. La pantalla debe pedir que no escriban nombres, teléfonos ni direcciones.
 - `celda_geo`: si no tiene exactamente 2 decimales se envía `null` (una ubicación más exacta no debe salir del teléfono). `cod_divipola` de 5 dígitos o `RangeError`.
-- **Pendiente con José David:** `rango_edad` va `null` si la persona dijo "no sé" la edad; `/v1/sync` debe aceptarlo (o definir un valor, p. ej. `"desconocido"`). Y aceptar `embarazo` como `si/no/no_se` en `/v1/sintomas/evaluar` (hoy es booleano).
+- **Resuelto (4-dic):** `/v1/sync` acepta `rango_edad: null` ("no sé" la edad) y `/v1/sintomas/evaluar` acepta `embarazo` como booleano o `si/no/no_se` (solo `si` sube a "consulta hoy").
 - **Pendiente con Luis:** renombrar sus tipos que chocan con los de la lógica (`RespuestasLugar` → `RespuestasLugarSync`), e importar `PaqueteMunicipio` y `RangoEdad` de `src/logic`. `paqueteMunicipio` ahora devuelve `{ paquete, origen, desactualizado }` y `ubicacionActual` puede traer `null`: las pantallas deben manejarlo.
 
 ### Módulo offline, ubicación, paquetes y sync · Luis (`frontend/app/src/offline/`)

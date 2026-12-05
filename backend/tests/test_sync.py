@@ -43,3 +43,12 @@ def test_lote_grande_413(client):
 def test_limite_de_peticiones(client):
     codigos = [client.post("/v1/sync", json={"registros": []}).status_code for _ in range(31)]
     assert codigos[-1] == 429
+
+
+def test_sync_acepta_edad_desconocida(client):
+    import datetime as dt
+    r = {"id": str(uuid.uuid4()), "creado_en": dt.datetime.now(dt.timezone.utc).isoformat(), "cod_divipola": "76834",
+         "celda_geo": None, "tipo": "test_sintomas", "rango_edad": None, "sintomas": {"fiebre": "si"},
+         "dias_enfermedad": None, "signo_alarma": False, "recomienda_prueba": False, "nivel": "consulta_vigila",
+         "probabilidad": 0.2, "version_modelo": "2.0.0", "version_reglas": "ops-2026.1"}
+    assert client.post("/v1/sync", json={"registros": [r]}).json()["aceptados"] == [r["id"]]
