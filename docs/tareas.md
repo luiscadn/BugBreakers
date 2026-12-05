@@ -355,42 +355,42 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 ### 1. Esqueleto de la app (bloquea a Isabella y Luis)
 
-- [ ] Crear `frontend/app/` con Vite + React + TypeScript + Tailwind y react-router.
-- [ ] Carpetas acordadas:
+- [x] Crear `frontend/app/` con Vite + React + TypeScript + Tailwind y react-router. → frontend/app/README.md
+- [x] Carpetas acordadas: → frontend/app/README.md
   - `src/pages/` y `src/components/`: Juan José.
   - `src/logic/`: Isabella.
   - `src/offline/`: Luis.
   - `src/api/`: cliente HTTP compartido.
-- [ ] Layout móvil: barra superior con municipio y "pendientes por enviar", navegación inferior y tipografía grande y legible.
-- [ ] Acordar con Isabella y Luis las firmas (contrato 6) y crear **funciones simuladas** con esas firmas en `src/logic/mock.ts` y `src/offline/mock.ts`.
-- [ ] **Merge del esqueleto a `develop`** y avisar.
+- [x] Layout móvil: barra superior con municipio y "pendientes por enviar", navegación inferior y tipografía grande y legible. → frontend/app/README.md
+- [x] Acordar con Isabella y Luis las firmas (contrato 6) y crear **funciones simuladas** con esas firmas en `src/logic/mock.ts` y `src/offline/mock.ts`. → frontend/app/README.md
+- [ ] **Merge del esqueleto a `develop`** y avisar. (en curso: PR abierto)
 
 ### 2. Recorrido de riesgo
 
-- [ ] **Inicio:** elegir municipio (buscador sobre `municipios_coords.json`) o "usar mi ubicación".
-- [ ] **Cuestionario del lugar**, de 8 a 10 preguntas:
+- [x] **Inicio:** elegir municipio (buscador sobre `municipios_coords.json`) o "usar mi ubicación". → frontend/app/README.md
+- [x] **Cuestionario del lugar**, de 8 a 10 preguntas: → frontend/app/README.md
   - Zona urbana o rural.
   - Entorno: agua almacenada, cortes de agua, llantas, basura, recipientes, vegetación.
   - Lluvia de las últimas 2 semanas (nada, poca, normal, mucha).
   - Calor percibido (menos, igual o más que lo normal).
   - "¿Sabes de casos cerca?"
-- [ ] **Resultado de riesgo:** semáforo **con texto**, frecuencia ("3 de cada 10 semanas parecidas terminaron en brote"), los 3 factores, la fecha del dato y el aviso "no es una declaración oficial de brote".
-- [ ] **Precauciones:** lista de 5 a 8 acciones que devuelve el motor de Isabella.
-- [ ] **Primer recorrido completo** con las funciones simuladas.
+- [x] **Resultado de riesgo:** semáforo **con texto**, frecuencia ("3 de cada 10 semanas parecidas terminaron en brote"), los 3 factores, la fecha del dato y el aviso "no es una declaración oficial de brote". → frontend/app/README.md
+- [x] **Precauciones:** lista de 5 a 8 acciones que devuelve el motor de Isabella. → frontend/app/README.md
+- [x] **Primer recorrido completo** con las funciones simuladas. → frontend/app/README.md
 
 ### 3. Síntomas, centros, reportes y datos
 
-- [ ] **Cuestionario de síntomas:** aviso inicial de no diagnóstico, una pregunta por pantalla (sí, no, no sé), signos de alarma primero. Debe tomar menos de 2 minutos.
-- [ ] **Resultado de síntomas:** nivel (`urgencias`, `consulta_hoy`, `consulta_vigila`) con su mensaje, la recomendación de prueba cuando aplique, y el texto obligatorio de no diagnóstico y de no tomar ibuprofeno. Si es urgencias: línea 123 y centros. Preguntas extra para el modelo: días desde que empezaron los síntomas, edad, sexo y embarazo.
-- [ ] **Centros cercanos:** lista por distancia (funciona sin internet) y mapa Leaflet en línea, con "Cómo llegar" (enlace a Google Maps u OpenStreetMap).
-- [ ] **Mapa del departamento** (F5, en línea): GeoJSON del departamento con el municipio resaltado y su nivel.
-- [ ] **Reportar:** tipo (casos en la zona, criadero, fumigación pendiente), descripción de hasta 280 caracteres y casilla de consentimiento **sin marcar**.
-- [ ] **Mis datos:** lo guardado en el teléfono, botón "Enviar ahora" y botón "Borrar mis datos".
+- [x] **Cuestionario de síntomas:** aviso inicial de no diagnóstico, una pregunta por pantalla (sí, no, no sé), signos de alarma primero. Debe tomar menos de 2 minutos. → frontend/app/README.md
+- [x] **Resultado de síntomas:** nivel (`urgencias`, `consulta_hoy`, `consulta_vigila`) con su mensaje, la recomendación de prueba cuando aplique, y el texto obligatorio de no diagnóstico y de no tomar ibuprofeno. Si es urgencias: línea 123 y centros. Preguntas extra para el modelo: días desde que empezaron los síntomas, edad, sexo y embarazo. → frontend/app/README.md
+- [x] **Centros cercanos:** lista por distancia (funciona sin internet) y mapa Leaflet en línea, con "Cómo llegar" (enlace a Google Maps u OpenStreetMap). → frontend/app/README.md
+- [x] **Mapa del departamento** (F5, en línea): GeoJSON del departamento con el municipio resaltado y su nivel. → frontend/app/README.md
+- [x] **Reportar:** tipo (casos en la zona, criadero, fumigación pendiente), descripción de hasta 280 caracteres y casilla de consentimiento **sin marcar**. → frontend/app/README.md
+- [x] **Mis datos:** lo guardado en el teléfono, botón "Enviar ahora" y botón "Borrar mis datos". → frontend/app/README.md
 
 ### 4. Integración
 
-- [ ] Cambiar las funciones simuladas por las reales de Isabella y Luis.
-- [ ] Revisar accesibilidad: contraste, tamaño táctil de al menos 44 px y color nunca solo.
+- [ ] Cambiar las funciones simuladas por las reales de Isabella y Luis. (bloqueada: merge de feature/app-reglas; las de Luis ya están integradas)
+- [x] Revisar accesibilidad: contraste, tamaño táctil de al menos 44 px y color nunca solo. → frontend/app/README.md
 - [ ] Probar en un celular real (Android) con la app desplegada por Luis.
 
 ### 5. Cierre: prueba final y presentación

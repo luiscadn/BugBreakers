@@ -77,11 +77,12 @@ export default function Inicio() {
           <label className="block">
             <span className="sr-only">Buscar municipio</span>
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej. Cali, Tuluá, Bucaramanga"
-              autoComplete="off" className="w-full rounded-xl border-2 border-slate-300 px-4 py-3 text-lg" />
+              autoComplete="off" className="min-h-tactil w-full rounded-xl border-2 border-slate-300 px-4 py-3 text-lg" />
           </label>
           {q.trim().length >= 2 && resultados.length === 0 && lista.length > 0 && (
             <p className="text-sm text-slate-600">No encontramos ese municipio. Revisa cómo lo escribiste.</p>
           )}
+          <p className="sr-only" role="status">{resultados.length > 0 ? `${resultados.length} municipios encontrados` : ''}</p>
           {resultados.length > 0 && (
             <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200">
               {resultados.map((m) => (
@@ -104,6 +105,8 @@ export default function Inicio() {
           )}
         </section>
       )}
+
+      {!municipio && <p className="text-sm text-slate-700" role="status">Elige tu municipio para activar las opciones de abajo. “Mis datos” siempre está disponible.</p>}
 
       <nav aria-label="Qué quieres hacer" className="grid gap-3">
         {ACCIONES.map((a) => {

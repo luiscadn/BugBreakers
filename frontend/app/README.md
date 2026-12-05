@@ -6,10 +6,12 @@ PWA en React + Vite + TypeScript + Tailwind para el público general. Sin regist
 
 ```bash
 cd frontend/app
-npm install
+npm ci                   # instala exactamente lo del package-lock.json
 cp .env.example .env     # opcional: VITE_API_URL con la API de Render; sin ella usa datos simulados
 npm run dev              # http://localhost:5173
-npm run build            # tsc + vite build
+npm test                 # Vitest (src/tests/app/ y src/offline/__tests__/)
+npm run typecheck        # tsc -b --noEmit
+npm run build            # tsc + vite build (genera dist/ y el service worker)
 ```
 
 ## Recorrido y rutas
@@ -48,7 +50,7 @@ src/
 ```
 
 ### Cómo se reemplazan los simulados
-Las pantallas **solo** importan de `src/services.ts`. Cuando Isabella y Luis suban lo real, se cambian los `export … from` de ese archivo y se borran `logic/mock.ts` y `offline/mock.ts`. Las firmas están en `src/types.ts`:
+Las pantallas **solo** importan de `src/services.ts`. El módulo offline de Luis **ya es el real**. Para la lógica de Isabella, al entrar `feature/app-reglas` basta **una línea** en `src/services.ts`: `export * from './logic/mock'` → `export * from './logic'` (y borrar `logic/mock.ts`). Las firmas están en `src/types.ts`:
 
 | Función | Dueño | Firma |
 | --- | --- | --- |
@@ -62,12 +64,19 @@ Las pantallas **solo** importan de `src/services.ts`. Cuando Isabella y Luis sub
 
 Eventos: Luis debe disparar `window.dispatchEvent(new Event('registros-cambiaron'))` cuando cambie la cola; las pantallas se refrescan con eso.
 
+### Accesibilidad (revisada en la Fase 3)
+- Objetivos táctiles de 44 px o más (`min-h-tactil`, `.btn` de 48 px, opciones de 56 px); foco visible de 3 px; `lang="es"`.
+- Color nunca solo: semáforo con forma y texto; estado de registros con texto; filtro de centros con "✓".
+- Inputs con `label` (visible o `sr-only`); resultados y errores en regiones `role="status"` / `role="alert"`; enlaces repetidos ("Llamar", "Cómo llegar") con `aria-label` que nombra el centro.
+- Revisión por lectura de código; **falta** pasar un lector de pantalla y Lighthouse en el celular.
+
 ## Pendiente / límites conocidos
+- **Funciones de lógica simuladas:** `src/logic/mock.ts` hasta que entre `feature/app-reglas` (ver "Cómo se reemplazan los simulados").
 - `/mapa` solo colorea el municipio del usuario (viene del paquete). Cuando María Juliana publique `GET /v1/mapa/riesgo?nivel=municipio`, se pintan los demás municipios del departamento.
-- Los centros del REPS aún no traen coordenadas ni teléfono (contrato 2): la lista sale sin distancia y el mapa no aparece hasta que se completen para los municipios de la demo.
-- El mapa necesita internet por las teselas de OpenStreetMap; la lista de centros no.
-- PWA (manifest, service worker, precache de ONNX y WASM): lo configura Luis en `vite.config.ts`.
-- Pruebas Vitest: las configura Isabella; los recorridos se probaron a mano y con un script de Playwright.
+- Los centros del REPS aún no traen coordenadas ni teléfono (contrato 2): la lista sale sin distancia y el mapa no aparece hasta que se completen para los municipios de la demo. Nunca se muestran datos de personas naturales.
+- El mapa necesita internet por las teselas de OpenStreetMap; la lista de centros y el contorno del municipio no.
+- Probar en un celular real (Android) con la app desplegada, y capturas para la presentación: pendientes.
+- Pruebas: Vitest en `src/tests/app/` (helpers puros: conversión de respuestas, mensajes, enlaces de centros, resumen de envío). No hay pruebas de componentes (sin jsdom); los recorridos se probaron a mano.
 ## Módulo offline y PWA (Luis)
 
 Aplicación web progresiva (PWA, *offline-first*) para ciudadanía y líderes comunitarios. Contratos entre equipos en [`docs/contratos.md`](../../docs/contratos.md) y plan de tareas en [`docs/tareas.md`](../../docs/tareas.md).
@@ -90,7 +99,7 @@ frontend/app/
     offline/                   Almacenamiento Dexie, geo, paquetes, sync y PWA (Luis Cadena)
 ```
 
-> **Estado actual:** el módulo `src/offline/` y los estáticos PWA en `public/` están implementados y listos para integrarse con el esqueleto Vite (`package.json`, `vite.config.ts`, `index.html`) de Juan José y la lógica clínica de Isabella.
+> **Estado actual:** el módulo `src/offline/` y los estáticos PWA en `public/` están implementados y **ya integrados** con el esqueleto Vite (`package.json`, `vite.config.ts`, `index.html`) de Juan José. Falta la lógica clínica real de Isabella (hoy `src/logic/mock.ts`).
 
 ---
 
@@ -175,9 +184,9 @@ Adicionalmente, `verificarManifiestoModelos` guarda en `localStorage` (clave `al
   - `esPaqueteDesactualizado()` marca `desactualizado: true` cuando `paquete.generado_en` supera los `14 días` para mostrar un aviso en pantalla.
   - `verificarManifiestoModelos()` consulta `GET /v1/modelos/manifiesto` como máximo cada 24 h (salvo `forzar = true`) y reporta `cambio_version` si cambia la versión de `riesgo`, `sintomas` o `reglas`.
 
-### 5. Integrar `pwaConfig` cuando llegue el esqueleto Vite (`package.json` y `vite.config.ts`)
+### 5. Integrar `pwaConfig` en el esqueleto Vite (`package.json` y `vite.config.ts`)
 
-Cuando esté disponible el esqueleto de `frontend/app/` en `develop`:
+> Ya está integrado en esta rama (commit `2d7dbb0`); los pasos quedan como referencia:
 
 1. Instalar dependencias necesarias en `frontend/app/`:
 
@@ -233,7 +242,7 @@ cd frontend/app
 npx vitest run src/offline/__tests__/offline.test.ts
 ```
 
-> **Nota:** `frontend/app/package.json` y `frontend/app/vite.config.ts` aún no están en esta rama porque pertenecen al esqueleto de Juan José; las pruebas se ejecutarán con ese comando en cuanto se integre el esqueleto.
+> **Nota:** el esqueleto (`package.json`, `vite.config.ts`) ya está integrado en esta rama y estas pruebas corren con `npm test`.
 
 ### 7. Prueba de aceptación en modo avión real (dispositivo físico)
 
@@ -253,8 +262,7 @@ Para validar la app desplegada por HTTPS (Render Static Site, con `public/_redir
 ### 8. Qué falta en offline / PWA
 
 - Cerrar revisión del **Contrato 6** con Isabella en [`docs/contratos.md`](../../docs/contratos.md).
-- Integrar `pwaConfig` y `index.html` cuando Juan José suba `package.json` y `vite.config.ts` a `develop`.
-- Ejecutar `npx vitest run src/offline/__tests__/offline.test.ts` sobre el esqueleto integrado.
+- ~~Integrar `pwaConfig` y `index.html`~~ y ~~ejecutar `npx vitest run src/offline/__tests__/offline.test.ts` sobre el esqueleto~~: ya integrado en `feature/app-pantallas` (falta el merge a `develop`).
 - Desplegar `frontend/app/` en Render como Static Site (`VITE_API_URL` apuntando a la API desplegada y regla `/* /index.html 200` de `public/_redirects`).
 - Ejecutar la prueba real en modo avión y verificar carga sin red de `.onnx` y `.wasm` en dispositivo físico.
 
@@ -268,3 +276,12 @@ Para validar la app desplegada por HTTPS (Render Static Site, con `public/_redir
 - **Saneamiento estricto en `construirPayloadRegistro`:** en lugar de enviar el objeto local tal cual, se construye una copia blanca por tipo de registro para nunca filtrar `estado_sync`, `error_sync` ni atributos extra ante `extra="forbid"` del backend.
 - **Ventana de caché de 24 h y advertencia a los 14 días:** reduce tráfico innecesario en zonas de baja conectividad manteniendo actualizado el paquete semanal, y alerta al usuario si consulta datos municipales con más de dos semanas de antigüedad.
 - **Mock tipado en `src/offline/mock.ts`:** permite a pantallas avanzar en paralelo sin bloquearse esperando IndexedDB o la API desplegada, respetando exactamente las firmas del Contrato 6.
+
+### Decisiones de las pantallas (Juan José)
+
+- **`Respuesta3` (`si` / `no` / `no_se`) acordado con Isabella:** todo lo no preguntado o dudoso se manda como `no_se`; las pantallas convierten con `respuesta3()` en `src/components/cuestionarios.ts` y nunca inventan un "no".
+- **`package.json` es el superconjunto** de lo que pidieron Juan José (esqueleto, Leaflet, router), Luis (Dexie, `vite-plugin-pwa`) e Isabella (`onnxruntime-web`, `ajv`, Vitest); versiones fijas, un solo `package-lock.json`.
+- **Un único punto de entrada:** las pantallas importan solo de `src/services.ts`; cambiar de simulado a real es una línea.
+- **Textos obligatorios desde la lógica:** los avisos (no diagnóstico, no ibuprofeno, 123, no oficial, consentimiento) salen de `mensajes()`, no se copian en las pantallas.
+- **Centros desde el paquete del municipio:** la lista funciona sin internet; el mapa Leaflet se carga bajo demanda (`lazy`) y solo con internet. Solo se muestra nombre, dirección y teléfono de la sede, nunca datos de personas naturales.
+- **Mapa del departamento:** el nivel del municipio se dice siempre con texto y forma, no solo con color; el resto de municipios se pintan en gris hasta que haya endpoint del mapa.
