@@ -208,7 +208,7 @@ Público. Todo lo que pinta el mapa nacional del panel en una sola respuesta, un
 - `comunidad.senales_7d`: evaluaciones, cuestionarios y reportes de la app en 7 días; `null` si son de 1 a 4.
 - **Según el rol (5-dic):** el endpoint sigue público, porque los casos son datos abiertos. Con `Authorization: Bearer` de una entidad, `comunidad.senales_7d` va en `null` fuera de sus municipios (las señales de la app son del territorio de cada entidad); con token de admin o sin token sale todo. Con token la respuesta lleva `Cache-Control: private` y `Vary: Authorization`. Un token inválido o vencido da 401.
 - Metas que deben cumplir `metricas_test` para considerar fiable la predicción: `docs/metas_modelo_a.md`.
-- Capas estáticas del mismo mapa (contrato 7, las genera `data_pipeline/geo.py`): `geo/centros_salud.geojson` (hospitales y clínicas de OSM de todo el país, propiedades `nombre, tipo, urgencias, cod_mpio`) y `geo/agua.geojson` (inundaciones, crecientes súbitas y avenidas torrenciales de la UNGRD en los últimos 12 meses con dato, por municipio: `cod_mpio, eventos, personas, ultima`; el archivo trae `desde` y `hasta`).
+- Capas estáticas del mismo mapa (contrato 7, las genera `data_pipeline/geo.py`): `geo/centros_salud.geojson` (hospitales y clínicas de OSM de todo el país que sirven para consultar por dengue, sin odontología, salud mental, estética, laboratorios y similares; propiedades `nombre, tipo, urgencias, cod_mpio`) y `geo/agua.geojson` (inundaciones, crecientes súbitas y avenidas torrenciales de la UNGRD en los últimos 12 meses con dato, por municipio: `cod_mpio, eventos, personas, ultima`; el archivo trae `desde` y `hasta`).
 
 #### 3.1 `GET /v1/mapa/riesgo`
 

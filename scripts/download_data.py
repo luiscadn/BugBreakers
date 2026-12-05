@@ -193,7 +193,8 @@ def centros_osm(out: Path) -> pd.DataFrame:
             calle = " ".join(x for x in (tg.get("addr:street"), tg.get("addr:housenumber")) if x)
             filas.append({"cod_mpio": cod, "osm_id": f'{e["type"]}/{e["id"]}', "nombre": tg["name"],
                           "amenity": tg["amenity"], "lat": round(c["lat"], 6), "lon": round(c["lon"], 6),
-                          "urgencias": tg.get("emergency"), "direccion": calle or None,
+                          "urgencias": tg.get("emergency"), "especialidad": tg.get("healthcare:speciality"),
+                          "direccion": calle or None,
                           "telefono": tg.get("phone") or tg.get("contact:phone")})
         time.sleep(2)  # cortesía con el servidor público
     return pd.DataFrame(filas).drop_duplicates("osm_id")
@@ -221,7 +222,8 @@ def centros_osm_colombia(out: Path) -> pd.DataFrame:
         tg, c = e.get("tags", {}), e if "lat" in e else e.get("center")
         if c:
             filas.append({"osm_id": f'{e["type"]}/{e["id"]}', "nombre": tg.get("name"), "amenity": tg["amenity"],
-                          "lat": round(c["lat"], 5), "lon": round(c["lon"], 5), "urgencias": tg.get("emergency")})
+                          "lat": round(c["lat"], 5), "lon": round(c["lon"], 5), "urgencias": tg.get("emergency"),
+                          "especialidad": tg.get("healthcare:speciality")})
     return pd.DataFrame(filas).drop_duplicates("osm_id")
 
 
