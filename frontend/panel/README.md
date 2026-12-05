@@ -13,26 +13,49 @@ npm run dev        # http://localhost:5174
 npm run build      # revisa tipos y genera dist/
 ```
 
-La URL de la API se configura con `VITE_API_URL` (ver `.env.example`). Hoy el mapa no la usa todavía.
+La URL de la API se configura con `VITE_API_URL` (ver `.env.example`; por defecto `http://localhost:8000`). El mapa la usa; si no responde, cae a un archivo de respaldo y lo dice en pantalla.
 
 ## Qué hay
 
 | Ruta | Pantalla | Estado |
 | --- | --- | --- |
-| `/mapa` | Mapa por niveles y ranking (P1) | Funciona con datos provisionales |
-| `/login` | Inicio de sesión | Pendiente |
-| `/estadisticas` | Estadísticas por zona (P2) | Pendiente |
-| `/reportes` | Gestión de reportes (P3) | Pendiente |
-| `/municipio/:cod` | Serie del municipio (P4) | Pendiente |
-| `/exportar` | Exportar CSV (P5) | Pendiente |
+| `/mapa` | Mapa por niveles y ranking (P1) | Conectado a `GET /v1/mapa/riesgo` |
+| `/login` | Inicio de sesión | Listo: `POST /v1/auth/login`; todas las demás rutas exigen sesión |
+| `/estadisticas` | Estadísticas por zona (P2) | Listo: resumen, gráfica y tabla por semana |
+| `/reportes` | Gestión de reportes (P3) | Listo: filtros, paginación y cambio de estado con motivo |
+| `/municipio/:cod` | Serie del municipio (P4) | Listo: casos, canal endémico, predicción y señales |
+| `/exportar` | Exportar CSV (P5) | Listo: descarga con la sesión del usuario |
 
 Carpetas: `src/features/<pantalla>/` por funcionalidad y `src/shared/` para lo común (`Layout`, cliente `api.ts`).
+
+## Verlo con datos en local
+
+Sin la API, solo se ve el login. Para levantarla con datos de demostración (base SQLite local, no toca producción):
+
+```bash
+cd backend
+pip install -r requirements.txt
+python -m app.features.panel.demo --usuario demo@alertadengue.co "<clave de 10+>"
+uvicorn app.main:app --port 8000
+```
+
+Luego `npm run dev` y entrar con ese usuario. Todo lo de demostración sale rotulado **Simulado**.
+
+## Sesión
+
+- La sesión (token, rol y municipios) se guarda en `sessionStorage`: se borra al cerrar la pestaña.
+- Si la API responde `401`, el panel cierra la sesión y vuelve al login. Al salir se vacía la caché de consultas.
+- Una entidad solo puede elegir sus municipios en la serie; pedir otro da `403` en la API.
 
 ## Mapa por niveles
 
 - **País → departamento → ciudad.** Clic en un departamento muestra sus municipios; clic en un municipio abre su ficha, y si es una de las 53 ciudades con comunas o localidades, baja a ese nivel.
-- **País y departamento:** se pintan los casos de dengue notificados en 2024 (SIVIGILA), en tres niveles por terciles de las zonas visibles, más "sin casos notificados" con trama.
-- **Ciudad (comunas):** se pintan señales de la comunidad (reportes y cuestionarios de 7 días). Son **datos simulados** y van rotulados así. Un grupo con menos de 5 registros sale como "pocos datos".
+- **País y departamento:** los valores vienen de `GET /v1/mapa/riesgo`. Se elige qué pintar con los botones sobre el mapa:
+  - **Riesgo de brote:** el nivel que devuelve la API (umbrales del Modelo A). Con el modelo falso sale rotulado como simulado y va de último, porque no distingue zonas.
+  - **Riesgo comparado:** la misma probabilidad del modelo, repartida en tercios entre las zonas visibles. Existe porque el Modelo A pone casi todo el país en «alto» y así el mapa no ayuda a priorizar; la leyenda aclara que no son los niveles del modelo.
+  - **Casos recientes** y **casos por 100 mil habitantes:** últimas 4 semanas publicadas, por terciles de las zonas visibles.
+  - **Respaldo:** si la API no responde o está vacía, se pintan los casos de 2024 de `public/demo/casos_2024.json` con un aviso.
+- **Ciudad (comunas):** no hay riesgo predicho. Se pinta la **población expuesta** (personas del Censo 2018, que vienen en `comunas.geojson`) o las señales de la comunidad (reportes y cuestionarios de 7 días), que son **datos simulados** y van rotulados así. Un grupo con menos de 5 registros sale como "pocos datos".
 - **Polígonos:** `public/geo/*.geojson`, que publica el pipeline (contrato 7 de `docs/contratos.md`).
 - **Valores:** `public/demo/*.json`, generados con:
 
@@ -40,6 +63,13 @@ Carpetas: `src/features/<pantalla>/` por funcionalidad y `src/shared/` para lo c
 python scripts/download_data.py --only sivigila_2022_2024   # desde la raíz, si no están los datos
 python frontend/panel/scripts/preparar_mapa_demo.py
 ```
+
+## Detalles del mapa
+
+- La zona elegida queda resaltada y el ranking lateral se puede pulsar: hace lo mismo que el clic en el mapa.
+- Al pasar el cursor se ve el nivel y el valor; la leyenda dice cuántas zonas hay en cada nivel.
+- El mapa no se aleja ni se sale de Colombia.
+- La capa de riesgo explica qué significa (brote en 2 a 4 semanas, no es declaración oficial) y avisa si hay zonas sin predicción.
 
 ## Decisiones
 
@@ -51,8 +81,9 @@ python frontend/panel/scripts/preparar_mapa_demo.py
 
 ## Qué falta
 
-- Probabilidad del Modelo A: la ficha dice "pendiente". Los cortes 0,20 y 0,50 ya están en `nivelPorProbabilidad` (`niveles.ts`), sin usar.
-- Los niveles son por casos absolutos, no por incidencia: los municipios grandes salen siempre en alto.
-- La fecha del dato está escrita a mano en el script (`shortcut` marcado en el código).
-- Vulnerabilidad y población expuesta por comuna (pobreza multidimensional y grilla del DANE).
-- Login, protección de rutas, las otras cinco pantallas, pruebas con Vitest y despliegue en Render.
+- El Modelo A real: hasta que esté, la capa de riesgo sale como simulada. `nivelPorProbabilidad` (`niveles.ts`) quedó sin usar: el nivel lo da la API.
+- La conexión con la API se probó con las pruebas del backend y compilando el panel, no en el navegador contra una API con datos.
+- Las señales de la comunidad por comuna siguen saliendo de un archivo simulado; la API aún no agrega por comuna.
+- Pruebas con Vitest y despliegue en Render.
+- El mapa de reportes (P3 pedía lista y mapa): solo está la lista.
+- El login y la serie se probaron contra la API local por HTTP (login, permisos, forma de los datos) y compilando; falta revisarlos a ojo en el navegador.

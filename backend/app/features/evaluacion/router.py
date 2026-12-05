@@ -47,12 +47,12 @@ class EntradaSintomas(BaseModel):
     cod_divipola: str | None = Field(None, pattern=r"^\d{5}$")
     alarma: Alarma
     variables: VariablesSintomas
-    embarazo: bool = False
+    embarazo: bool | Literal["si", "no", "no_se"] = False  # la app manda si/no/no_se; solo "si" cuenta
 
 
 @router.post("/sintomas/evaluar")
 def sintomas(e: EntradaSintomas) -> dict:
-    return evaluar_sintomas(e.alarma.model_dump(), e.variables.model_dump(), e.embarazo)
+    return evaluar_sintomas(e.alarma.model_dump(), e.variables.model_dump(), e.embarazo in (True, "si"))
 
 
 class RespuestasLugar(BaseModel):
@@ -95,7 +95,7 @@ def riesgo(e: EntradaLugar, db: Session = Depends(get_db)) -> dict:
     clima_pct = None
     if e.usar_clima_real:
         try:
-            clima_pct = reciente(e.cod_divipola, db)["percentiles"]
+            clima_pct = reciente(e.cod_divipola, db)
         except Exception:  # sin clima real se usan las respuestas del cuestionario
             clima_pct = None
     return evaluar_lugar(paquete, e.respuestas.model_dump(), clima_pct, semana_epi(dt.date.today()))

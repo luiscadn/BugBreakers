@@ -17,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ...db import get_db
-from ...models import Auditoria, EvaluacionLugar, Municipio, PrediccionRiesgo, ReporteComunitario, TestSintomas
+from ...models import Auditoria, CasoSemana, EvaluacionLugar, Municipio, PrediccionRiesgo, ReporteComunitario, TestSintomas
 from ...seguridad import requiere_rol
 from .comun import PREFIJO_DEMO, anio_semana_epi, exigir_municipio, fecha_local, ocultar, permitidos
 from .mapa import predicciones_de, resumen, semana_vigente
@@ -264,26 +264,32 @@ def serie(
         preds[(p.anio, p.semana_epi)] = p
     evaluaciones, tests, reportes = _registros(db, u, cod, None, None)
     senales = {(a, s): f for (_, a, s), f in _semanas(evaluaciones, tests, reportes).items()}
+    casos = {(c.anio, c.semana_epi): c for c in db.scalars(select(CasoSemana).where(CasoSemana.cod_divipola == cod))}
 
     ini, fin = _anio_semana(desde), _anio_semana(hasta)
     puntos = []
-    for clave in sorted(set(preds) | set(senales)):
+    for clave in sorted(set(preds) | set(senales) | set(casos)):
         if (ini and clave < ini) or (fin and clave > fin):
             continue
-        p = preds.get(clave)
+        p, c = preds.get(clave), casos.get(clave)
         f = senales.get(clave) or _fila_vacia()
         pub = _publica(f)
         puntos.append({
             "anio": clave[0], "semana": clave[1],
-            # shortcut: los casos del SIVIGILA no están en la base; van en null hasta que se carguen.
-            "casos": None,
+            # Casos observados del SIVIGILA; null en las semanas que aún no se publican.
+            "casos": c.casos if c else None,
+            "incidencia_100k": round(c.incidencia_100k, 1) if c and c.incidencia_100k is not None else None,
+            # Límite superior del canal endémico (percentil 75 de los 5 años previos): lo que se usa hoy.
+            "limite_canal_endemico": round(c.canal_p75, 1) if c and c.canal_p75 is not None else None,
             "probabilidad": round(p.probabilidad, 4) if p else None,
             "nivel_riesgo": p.nivel if p else "sin_datos",
             "tests": pub["tests"], "tests_recomendacion": pub["tests_recomendacion"],
             "reportes": ocultar(sum(f["reportes"].values())),
         })
     info = resumen({str(k): p for k, p in preds.items()})
+    con_casos = sorted(casos)
     return {"cod": cod, "nombre": municipio.nombre, "fecha_dato": info["fecha_dato"],
+            "casos_hasta": {"anio": con_casos[-1][0], "semana": con_casos[-1][1]} if con_casos else None,
             "simulado": info["simulado"] or _hay_demo(evaluaciones, tests, reportes),
             "puntos": puntos}
 

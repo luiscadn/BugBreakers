@@ -4,12 +4,12 @@ Cada dueño llena su sección antes de las **17:00 del viernes 4-dic**. Cambiar 
 
 | Contrato | Dueño | Lo usan | Estado |
 | --- | --- | --- | --- |
-| 1. Variables de cada modelo | Carol | José David, Isabella | Pendiente |
+| 1. Variables de cada modelo | Carol | José David, Isabella | Borrador |
 | 2. Esquema del paquete del municipio | José David | Isabella, Luis, Juan José | Borrador |
 | 3. Endpoints y cuerpos JSON de la API | José David (públicos), María Juliana (panel y mapa) | Equipo móvil, María Juliana | Borrador (públicos); panel y mapa implementados |
 | 4. Lote de `/v1/sync` | José David y Luis | José David, Luis | Acordado (alineado con `backend/app/features/sync/router.py`) |
-| 5. Reglas OPS y catálogo de precauciones | Isabella | José David, Juan José | Pendiente |
-| 6. Firmas de las funciones de la app | Isabella y Luis | Juan José | Borrador (Luis listo; falta Isabella) |
+| 5. Reglas OPS y catálogo de precauciones | Isabella | José David, Juan José | Implementado |
+| 6. Firmas de las funciones de la app | Isabella y Luis | Juan José | Implementado (lógica de Isabella y offline de Luis) |
 | 7. GeoJSON del mapa | José David | María Juliana, Juan José | Borrador |
 
 ## 1. Variables de cada modelo · Carol
@@ -29,9 +29,39 @@ Por modelo: nombre, tipo, unidad, rango y orden exacto. Formato del JSON de meta
 
 El modelo elegido es una red neuronal (ver `modelo` en `modelo_sintomas.json`, versión 2.0.0): el ONNX tiene **una sola salida** `probabilidades` y la entrada se llama `X`. El resto del contrato no cambia: leer siempre el nombre de `entrada_onnx` y usar la columna 1 de la salida de probabilidades.
 
-### Modelo A
+### Modelo A · `modelo_riesgo.onnx` (definido el 4-dic)
 
-Pendiente (Carol). Las columnas disponibles están en `data/processed/municipio_semana.csv`; ver `data_pipeline/reporte_calidad.md`.
+- Entrada: `float32`, forma `[1, 12]`, al input cuyo nombre está en `entrada_onnx` de `modelo_riesgo.json`. Orden según el campo `variables` del JSON.
+- Cualquier variable que no se pueda calcular va en `NaN` (el ONNX trae la imputación por mediana adentro).
+- Salida: probabilidades; se usa la columna 1 (brote en t+2 a t+4). Niveles con `umbrales.medio` y `umbrales.alto` del JSON (por debajo de `medio` = bajo).
+- Paridad contra `casos_prueba_riesgo.json`: diferencia menor a 0,0001.
+
+| # | Variable | Unidad | Cómo se calcula en la app o la API |
+| --- | --- | --- | --- |
+| 1 | `sem_sin` | — | `sin(2π · semana_epi / 52)` |
+| 2 | `sem_cos` | — | `cos(2π · semana_epi / 52)` |
+| 3 | `lluvia_2s` | mm | Lluvia acumulada de las semanas t y t-1. Desde el cuestionario: percentil del mes actual en `percentiles_mes[mes].lluvia_2s` (nada = p10, poca = p35, normal = p60, mucha = p90). Con clima real: mm de los últimos 14 días |
+| 4 | `lluvia_4s` | mm | Igual, acumulada de t-3 a t (`percentiles_mes[mes].lluvia_4s`, o mm de los últimos 28 días) |
+| 5 | `lluvia_anom_4s` | mm | `lluvia_4s − normales_semana[semana].lluvia_4s` |
+| 6 | `temp_anom_2s` | °C | `temp_2s − normales_semana[semana].temp`, con `temp_2s` del cuestionario (menos = p25, igual = p50, más = p75 de `percentiles_mes[mes].temp_2s`) |
+| 7 | `hum_anom_2s` | % | `hum_2s − normales_semana[semana].hum`. El cuestionario no pregunta humedad: usar `0` (normal) |
+| 8 | `elevacion` | m | `elevacion` del paquete (equivale a `altitud_m`) |
+| 9 | `log_casos_hist_semana` | log(casos) | `log_casos_hist_semana[semana]` del paquete (ya viene en logaritmo: `ln(1 + casos promedio de esa semana, últimos 5 años)`) |
+| 10 | `log_casos_hist_anual` | log(casos) | `log_casos_hist_anual` del paquete (`ln(1 + casos promedio por año, últimos 5 años)`) |
+| 11 | `oni` | °C | Anomalía ONI del último trimestre publicado (`oni_ultimo`, o `oni.valor` del paquete de José David) |
+| 12 | `irca_prev` | 0–100 | IRCA del año anterior del municipio (`irca_prev` del paquete) |
+
+Los valores por municipio van en el bloque `modelo_a` del paquete (contrato 2, `GET /v1/municipios/{cod}/paquete`) para los 1.122 municipios, con la misma forma que `ml/export/paquetes_municipios.json`: `elevacion`, `irca_prev` (IRCA más reciente publicado), `oni_ultimo`, `log_casos_hist_semana`, `log_casos_hist_anual`, `normales_semana` y `percentiles_mes`. Calculados como en el cuaderno de Carol (mismos valores en Cali, Bucaramanga y Medellín). La app (`variablesModeloA`) y la API (`variables_lugar`) arman el mismo vector con este bloque (verificado en Tuluá, semana 48). El modelo se entrenó con 142 municipios: en los demás la predicción es una extrapolación.
+
+### Modelo A conectado · `modelo_riesgo_conectado.onnx`
+
+Solo se usa con internet, cuando la API entrega los casos recientes del municipio. Sin eso, se usa `modelo_riesgo.onnx`.
+
+- Entrada: las 12 variables anteriores más 5, en el orden de `variables` de `modelo_riesgo_conectado.json` (forma `[1, 17]`).
+- Las 5 nuevas usan los casos reportados hasta la semana t-2 (`rezago_semanas` del JSON). Su definición exacta está en `definicion_variables_nuevas` del JSON: `log_casos_rez`, `log_casos_4s_rez`, `tendencia_rez`, `sobre_canal_rez`, `razon_canal_rez`.
+- Umbral: `umbrales.medio`.
+
+**En la API (4-dic, noche):** `variables_lugar` en `backend/app/features/evaluacion/logica.py` arma las 12 variables con estos nombres (prueba: `backend/tests/test_modelo_riesgo.py`, paridad y que la respuesta cambia con el cuestionario). Con `usar_clima_real` (por defecto), la lluvia, la temperatura y la humedad medidas (NASA POWER) reemplazan las respuestas, y la respuesta lo dice en `fuente_clima`. El modelo conectado todavía no se usa: no hay casos semanales recientes (la serie pública llega a 2024).
 
 ## 2. Paquete del municipio · José David
 
@@ -56,6 +86,16 @@ Lo sirve `GET /v1/municipios/{cod}/paquete`. La app (Luis) lo guarda en IndexedD
     "casos_hist_semana": {"1": 12.4, "2": 13.1, "...": 0, "53": 10.2},
     "incid_hist_semana": {"1": 0.69, "2": 0.73, "...": 0, "53": 0.57},
     "temp_normal": {"1": 24.1, "2": 24.3, "...": 0, "53": 23.9}
+  },
+  "modelo_a": {
+    "elevacion": 957.0,
+    "irca_prev": 7.1,
+    "oni_ultimo": 2.73,
+    "log_casos_hist_semana": {"1": 5.35, "...": 0, "53": 5.24},
+    "log_casos_hist_anual": 9.56,
+    "normales_semana": {"1": {"lluvia_4s": 77.98, "temp": 16.1, "hum": 84.88}, "...": {}},
+    "percentiles_mes": {"1": {"lluvia_2s": {"p10": 9.5, "p35": 23.1, "p60": 41.5, "p90": 66.6}, "lluvia_4s": {"...": 0},
+                              "temp_2s": {"p25": 17.7, "p50": 18.3, "p75": 19.1}, "hum_2s": {"...": 0}}, "...": {}}
   },
   "percentiles_clima": {
     "mes": {
@@ -121,7 +161,7 @@ Notas de la implementación (4-dic, 21:00):
 - `GET /v1/auth/yo` con el token devuelve `usuario_id`, `rol` y `municipios`. Login limitado a 10 por minuto por IP.
 - `GET /v1/centros`: los centros con coordenadas se filtran por radio; los del REPS sin coordenadas se agregan para el municipio más cercano al punto, con `distancia_km` = `null`.
 - Clima reciente de **NASA POWER**, la misma fuente de los percentiles del paquete. Open-Meteo se descartó para esto: en la validación de 2023 dio entre 1,4 y 2,5 veces más lluvia y unos 5 °C más en Cali, así que siempre caía en percentiles altos (`reporte_calidad.md`, "Validaciones").
-- `POST /v1/riesgo/evaluar` con `usar_clima_real`: los percentiles reales de lluvia, temperatura y humedad reemplazan las respuestas del cuestionario.
+- `POST /v1/riesgo/evaluar` con `usar_clima_real` (por defecto `true`): la lluvia, temperatura y humedad medidas reemplazan las respuestas del cuestionario. La respuesta trae `fuente_clima` (`nasa-power` o `cuestionario`). Con `false`, mandan las respuestas.
 - Mientras no estén los ONNX en `ml/export/`, los modelos son falsos (0,5) y `version_modelo` = `"falso"`.
 
 ### Administración · José David (implementado)
@@ -163,8 +203,10 @@ Valores por código para pintar sobre el GeoJSON estático. Lo usan el panel y l
   "fecha_dato": "2024-12-01",
   "version_modelo": "1.0.0",
   "simulado": false,
+  "casos_hasta": {"anio": 2024, "semana": 52, "semanas": 4},
   "valores": [
-    {"cod": "76001", "nombre": "CALI", "probabilidad": 0.62, "nivel_riesgo": "alto"}
+    {"cod": "76001", "nombre": "CALI", "probabilidad": 0.62, "nivel_riesgo": "alto",
+     "casos_4s": 602, "incidencia_100k": 26.4}
   ]
 }
 ```
@@ -172,7 +214,8 @@ Valores por código para pintar sobre el GeoJSON estático. Lo usan el panel y l
 - `nivel_riesgo`: `bajo`, `medio`, `alto` o `sin_datos`. Con `sin_datos`, `probabilidad` va en `null`.
 - Devuelve todos los municipios (o departamentos); los que no tienen predicción esa semana van con `sin_datos`. Si aún no hay ninguna predicción, `anio`, `semana` y `fecha_dato` van en `null`.
 - `nivel=departamento`: `probabilidad` es el promedio de sus municipios ponderado por población, y `nivel_riesgo` sale de los umbrales del JSON del Modelo A.
-- **Pendiente:** casos recientes e incidencia. Los casos del SIVIGILA no están en la base; el panel los toma por ahora de un archivo estático.
+- `casos_4s` e `incidencia_100k` salen de la tabla `caso_semana`: suman las últimas 4 semanas **publicadas**, que no son las de hoy porque el SIVIGILA llega con retraso. `casos_hasta` dice hasta qué semana llegan (`null` si la tabla está vacía).
+- En `nivel=departamento`, `incidencia_100k` se calcula con la población de sus municipios y va en `null` si a alguno le falta.
 - `nivel=comuna` (extra): **sin implementar, responde `501`**. Cuando exista, no traerá riesgo predicho: cada valor será `{"cod", "nombre", "vulnerabilidad", "poblacion", "reportes_7d", "tests_7d", "pocos_datos"}` y `cod` será el `id` de la comuna del contrato 7 (`<cod_mpio>-<cod_comuna>`, ej. `76001-05`).
 
 #### 3.2 `GET /v1/panel/ranking`
@@ -218,13 +261,14 @@ Histórico de casos, predicción del Modelo A y señales de la app, por semana, 
   "fecha_dato": "2024-12-01",
   "simulado": false,
   "puntos": [
-    {"anio": 2024, "semana": 47, "casos": null, "probabilidad": 0.58, "nivel_riesgo": "alto",
+    {"anio": 2024, "semana": 47, "casos": 310, "incidencia_100k": 13.6, "limite_canal_endemico": 180.0,
+     "probabilidad": 0.58, "nivel_riesgo": "alto",
      "tests": 22, "tests_recomendacion": 9, "reportes": 5}
   ]
 }
 ```
 
-**Pendiente:** `casos` va siempre en `null`, porque los casos del SIVIGILA no están en la base. `probabilidad` va en `null` donde no hay predicción. `tests`, `tests_recomendacion` y `reportes` siguen la regla de menos de 5.
+`casos`, `incidencia_100k` y `limite_canal_endemico` (percentil 75 del canal endémico) salen de `caso_semana` y van en `null` en las semanas que el SIVIGILA aún no publica. La respuesta trae además `casos_hasta` (`{"anio", "semana"}`). `probabilidad` va en `null` donde no hay predicción. `tests`, `tests_recomendacion` y `reportes` siguen la regla de menos de 5.
 
 #### 3.4 `GET /v1/panel/estadisticas`
 
@@ -348,7 +392,7 @@ Reglas:
 - Valores y claves permitidos (`extra="forbid"` en cada registro y en `respuestas`):
   - `respuestas` de `evaluacion_lugar`: `zona` (`"urbana" | "rural" | null`), `agua_almacenada`, `cortes_agua`, `llantas`, `basura`, `recipientes`, `vegetacion`, `casos_cerca` (`boolean`), `lluvia_2s` (`"nada" | "poca" | "normal" | "mucha" | null`), `calor` (`"menos" | "igual" | "mas" | null`). Si no hay respuesta manual (p. ej. clima en línea), enviar `null`.
   - `sintomas` de `test_sintomas` (máx. 25 claves `^[a-z_]{3,30}$`, opcionales si cortó por alarma; valores `"si" | "no" | "no_se"`): signos de alarma (`dolor_abdominal_intenso`, `vomito_persistente`, `sangrado`, `somnolencia`, `mareo_al_pararse`, `dificultad_respirar`) y síntomas (`fiebre`, `cefalea`, `dolrretroo`, `malgias`, `artralgia`, `erupcionr`, `diarrea`). No incluir `ajuste_regla` en el payload de `/v1/sync`.
-  - `rango_edad`: `<1`, `1-4`, `5-14`, `15-44`, `45-64`, `65+` (la edad exacta y el sexo se usan en el teléfono para el modelo, pero no se envían).
+  - `rango_edad`: `<1`, `1-4`, `5-14`, `15-44`, `45-64`, `65+` o `null` si no sabe (la edad exacta y el sexo se usan en el teléfono para el modelo, pero no se envían).
   - `nivel` de síntomas: `urgencias`, `consulta_hoy`, `consulta_vigila`.
   - `nivel` de lugar: `bajo`, `medio`, `alto`.
   - `tipo_reporte`: `casos_en_zona`, `criadero`, `fumigacion_pendiente`.
@@ -357,13 +401,118 @@ Reglas:
 
 ## 5. Reglas OPS y catálogo de precauciones · Isabella
 
-Formato JSON versionado de los signos de alarma y de las precauciones (condiciones, contraindicaciones y prioridad).
+**Estado: implementado (4-dic)** en `frontend/app/src/logic/data/`, con Vitest. Lo usan José David (carga en la base y en el paquete) y Juan José (las pantallas leen los textos de aquí, no los copian).
+
+| Archivo | Versión | Contenido |
+| --- | --- | --- |
+| `reglas_ops.json` | `ops-2026.1` | Signos de alarma, preguntas de síntomas, regla de prueba, ajustes (embarazo, menor de 1, mayor de 65, entorno, casos cerca), conversión de respuestas a percentiles, mensajes obligatorios y textos de factores |
+| `precauciones.json` | `prec-2026.1` | 15 precauciones con condiciones y contraindicaciones; `min_acciones` 5, `max_acciones` 8 |
+
+**Esquemas formales** (JSON Schema draft-07) en `frontend/app/src/logic/data/schemas/`: `reglas_ops.schema.json` y `precauciones.schema.json`. `src/tests/logic/contrato5.test.ts` valida los dos JSON contra ellos y revisa reglas de seguridad (por ejemplo, que "no sé" siga activando urgencias). **José David:** puedes usar los mismos esquemas con `jsonschema` en Python para validar el catálogo al cargarlo en la base. Si cambia la forma, el test falla: avisar en el grupo antes del merge.
+
+- `version` de `reglas_ops.json` es el `version_reglas` que va en cada resultado y en `/v1/sync`. Igual al `VERSION_REGLAS` de `backend/app/features/evaluacion/logica.py`.
+- Cambio de texto → sube el último número. Cambio de forma → se avisa en el grupo antes del merge.
+- **Ids de los signos de alarma = los de la API:** `dolor_abdominal_intenso`, `vomito_persistente`, `sangrado`, `somnolencia`, `mareo_al_pararse`, `dificultad_respirar`. `"si"` o `"no_se"` → `urgencias`, sin modelo.
+- **Regla de prueba:** `fiebre` = sí y al menos 2 "sí" entre `cefalea`, `dolrretroo`, `malgias`, `artralgia`, `erupcionr`. `diarrea` no cuenta.
+- **Umbrales por defecto** (si el JSON del modelo no los trae): `prioridad_hoy` 0,30; lugar `medio` 0,30 y `alto` 0,60 (iguales a la API).
+
+Precaución:
+
+```json
+{
+  "id": "vaciar_recipientes_agua",
+  "texto": "Vacía, cepilla y voltea cada semana los recipientes con agua que no uses.",
+  "nivel_minimo": "bajo",
+  "condiciones": [{ "campo": "agua_almacenada", "op": "eq", "valor": "si" }],
+  "contraindicaciones": [{ "campo": "cortes_agua", "op": "eq", "valor": "si" }],
+  "prioridad": 2,
+  "fuente": "OPS/OMS, control vectorial de Aedes aegypti"
+}
+```
+
+- `condiciones`: **todas** deben cumplirse; vacía = siempre. `contraindicaciones`: si **alguna** se cumple, se excluye.
+- `op`: `eq`, `neq`, `in`, `gte`. `campo`: una clave de `RespuestasLugar` (valores `"si"`, `"no"`, `"no_se"`), `nivel` o `num_factores_entorno`.
+- `prioridad`: 1 = más importante. `texto` en imperativo, ≤ 140 caracteres.
+
+Selección (`seleccionarPrecauciones`): filtrar por `nivel_minimo` ≤ nivel → condiciones y contraindicaciones → ordenar por prioridad (empate: orden del archivo) → máximo 8 → si quedan menos de 5, completar con las generales no contraindicadas, de menor nivel primero.
+
+Garantizado por Vitest (en las 729 combinaciones de entorno × 3 niveles): siempre entre 5 y 8; con cortes de agua nunca sale `vaciar_recipientes_agua` y siempre sale `tanque_lavar_tapar`; en riesgo bajo nunca sale una de nivel alto.
 
 ## 6. Firmas de las funciones de la app · Isabella y Luis
 
-**Estado: borrador completo de Luis (4-dic); pendiente revisión de Isabella y uso en mocks de Juan José.**
+**Estado: implementado (4-dic).** Las pantallas importan solo desde `src/services.ts`, que reexporta `src/logic/` (Isabella) y `src/offline/` (Luis).
 
-Las pantallas (`src/pages/`) solo importan funciones desde `src/logic/` y `src/offline/` (o `src/logic/mock.ts` y `src/offline/mock.ts` mientras llegan los módulos reales).
+### Lógica · Isabella (`src/logic/index.ts`, tipos en `src/logic/tipos.ts`)
+
+```ts
+type Respuesta3 = 'si' | 'no' | 'no_se';
+
+evaluarSintomas(r: RespuestasSintomas): Promise<ResultadoSintomas>
+interface RespuestasSintomas {
+  alarma: Record<IdSignoAlarma, Respuesta3>;       // ids del contrato 5
+  sintomas: Record<'fiebre'|'cefalea'|'dolrretroo'|'malgias'|'artralgia'|'erupcionr'|'diarrea', Respuesta3>;
+  dias_enfermedad: number | null;                  // 0–30; null = no sé
+  edad: number | null;                             // años; bebé < 1 año = 0.5; null = no sé
+  sexo: 'f' | 'm' | 'no_se';
+  embarazo: Respuesta3;                            // solo si sexo = 'f'; "no sé" cuenta como sí
+}
+interface ResultadoSintomas {
+  nivel: 'urgencias' | 'consulta_hoy' | 'consulta_vigila';
+  signo_alarma: boolean; signos_activados: IdSignoAlarma[];
+  recomienda_prueba: boolean;
+  probabilidad: number | null;                     // null con signo de alarma o sin modelo
+  ajuste_regla: 'embarazo' | 'menor_1' | 'mayor_65' | null;
+  mensajes: string[];                              // [mensaje del nivel, ajuste?, prueba?, no_diagnostico, no_aines]
+  rango_edad: '<1'|'1-4'|'5-14'|'15-44'|'45-64'|'65+' | null;   // el que se envía en /v1/sync
+  version_modelo: string;                          // 'regla-ops' con alarma; 'regla-ops-respaldo' si el ONNX no cargó
+  version_reglas: string;
+}
+
+evaluarLugar(r: RespuestasLugar, paquete: PaqueteMunicipio, fecha?: Date): Promise<ResultadoLugar>
+interface RespuestasLugar {
+  cod_divipola: string; zona: 'urbana' | 'rural';
+  agua_almacenada, cortes_agua, llantas, basura, recipientes, vegetacion, casos_cerca: Respuesta3;
+  lluvia_2s: 'nada' | 'poca' | 'normal' | 'mucha'; calor: 'menos' | 'igual' | 'mas';
+}
+interface ResultadoLugar {
+  probabilidad: number; nivel_modelo: NivelRiesgo; nivel: NivelRiesgo;   // nivel = tras las reglas
+  frecuencia: { brotes: number; de_cada: 10; texto: string };
+  factores: { variable: string; texto: string }[];                       // hasta 3
+  ajustes_reglas: ('entorno_3_factores' | 'casos_cerca')[]; explicacion_ajustes: string[];
+  precauciones: Precaucion[];                                            // 5 a 8
+  mensajes: string[];                                                    // riesgo_no_oficial
+  semana_epi: number; fecha_dato: string; version_modelo: string; version_reglas: string;
+}
+
+seleccionarPrecauciones(nivel: NivelRiesgo, r: Partial<RespuestasLugar>): Precaucion[]
+preguntasSignosAlarma(), preguntasSintomas()   // { id, pregunta, ayuda }[]
+mensajes()                                     // textos obligatorios del contrato 5
+semanaEpi(fecha): { anio, semana }             // igual que la API
+configurarFuente(f)                            // de dónde leer los modelos (por defecto /modelos/)
+```
+
+- No hacen peticiones de red: leen `public/modelos/` (precache de la PWA). `evaluarLugar` lanza `ModeloNoDisponible` si el ONNX no carga; la pantalla muestra `mensajes().modelo_no_disponible`.
+- Modelo B: vector en el orden de `variables` del JSON, "no sé" = `NaN`, columna 1. Modelo A: la app arma `altitud_m, pct_urbano, anios_con_brote_5, casos_hist_semana, temp_normal, oni, oni_anom, sem_sin, sem_cos, lluvia_2s_pct, lluvia_4s_pct, temp_2s_pct` y los 6 de entorno (1/0/NaN); el modelo toma los que liste su JSON. **Carol:** si el Modelo A usa otros nombres o otra fórmula para `sem_sin`/`sem_cos` (hoy `2π·semana/52`), avisar.
+- `pct_urbano` del paquete viene `null`: la app usa la respuesta urbana/rural (0,9 / 0,3). La API hoy no hace ese reemplazo (**José David**).
+- Las respuestas de lugar van como `"si"/"no"/"no_se"`; para `/v1/sync` (contrato 4, booleanos) Luis convierte `"si"` → `true` y lo demás → `false`.
+
+### Registros para guardar (traductor) · Isabella (`src/logic/registros.ts`)
+
+`guardarRegistro` (Luis) recibe un objeto plano. Estas funciones puras convierten lo que devuelve la lógica en ese objeto, con **solo** lo que el contrato 4 permite enviar. Las pantallas las llaman justo antes de `guardarRegistro`.
+
+```ts
+registroDeLugar(respuestas: RespuestasLugar, resultado: ResultadoLugar, ubicacion: UbicacionRegistro): RegistroLugar
+registroDeSintomas(respuestas: RespuestasSintomas, resultado: ResultadoSintomas, ubicacion: UbicacionRegistro): RegistroSintomas
+registroDeReporte(datos: { tipo_reporte; descripcion }, ubicacion: UbicacionRegistro): RegistroReporte
+// UbicacionRegistro = { cod_divipola: string; celda_geo: string | null }
+```
+
+- Lugar: `"si"` → `true`; `"no"` y `"no_se"` → `false`. El código del municipio va fuera de `respuestas`.
+- Síntomas: los 6 signos de alarma y los 7 síntomas van en **un solo** diccionario `sintomas` (`si` / `no` / `no_se`). De la persona solo sale `rango_edad`: **nunca** edad exacta, sexo, embarazo, `signos_activados`, `ajuste_regla` ni `mensajes`.
+- Reporte: `descripcion` recortada; más de 280 caracteres lanza `RangeError` (la pantalla limita el campo; no se corta en silencio). Vacía → `null`. La pantalla debe pedir que no escriban nombres, teléfonos ni direcciones.
+- `celda_geo`: si no tiene exactamente 2 decimales se envía `null` (una ubicación más exacta no debe salir del teléfono). `cod_divipola` de 5 dígitos o `RangeError`.
+- **Resuelto (4-dic):** `/v1/sync` acepta `rango_edad: null` ("no sé" la edad) y `/v1/sintomas/evaluar` acepta `embarazo` como booleano o `si/no/no_se` (solo `si` sube a "consulta hoy").
+- **Pendiente con Luis:** renombrar sus tipos que chocan con los de la lógica (`RespuestasLugar` → `RespuestasLugarSync`), e importar `PaqueteMunicipio` y `RangoEdad` de `src/logic`. `paqueteMunicipio` ahora devuelve `{ paquete, origen, desactualizado }` y `ubicacionActual` puede traer `null`: las pantallas deben manejarlo.
 
 ### Módulo offline, ubicación, paquetes y sync · Luis (`frontend/app/src/offline/`)
 
@@ -452,40 +601,6 @@ export function centrosOrdenados(
 
 // Elimina todos los registros locales del usuario y la caché de datos personales/paquetes en IndexedDB.
 export function borrarMisDatos(): Promise<void>;
-```
-
-### Módulo de lógica clínica, reglas y modelos ONNX · Isabella (`frontend/app/src/logic/`, propuesta a confirmar)
-
-```ts
-export function evaluarSintomas(respuestas: RespuestasSintomas): Promise<{
-  nivel: 'urgencias' | 'consulta_hoy' | 'consulta_vigila';
-  recomienda_prueba: boolean;
-  signo_alarma: boolean;
-  probabilidad: number | null;
-  ajuste_regla: 'embarazo' | 'menor_1' | 'mayor_65' | null;
-  mensajes: string[];
-  version_modelo: string | null;
-  version_reglas: string;
-}>;
-
-export function evaluarLugar(
-  respuestas: RespuestasLugar,
-  paquete: PaqueteMunicipio | null
-): Promise<{
-  probabilidad: number | null;
-  nivel: 'bajo' | 'medio' | 'alto';
-  frecuencia: string;
-  factores: Array<{ variable: string; texto: string }>;
-  ajustes_reglas: string[];
-  precauciones: Precaucion[];
-  version_modelo: string | null;
-  version_reglas: string;
-}>;
-
-export function seleccionarPrecauciones(
-  nivel: 'bajo' | 'medio' | 'alto',
-  respuestas: RespuestasLugar
-): Precaucion[];
 ```
 
 ## 7. GeoJSON del mapa · José David

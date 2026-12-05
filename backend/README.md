@@ -21,6 +21,14 @@ Sin `.env` usa SQLite local (`alerta_dengue.db`). Los ONNX se leen de `ml/export
 
 ## Despliegue en Render (Web Service)
 
+**URL:** https://alerta-dengue-api.onrender.com (documentación en `/docs`; la raíz redirige ahí). Lo administra Luis.
+
+Revisión del 4-dic (noche): la base y el login funcionan, pero el servicio corría código viejo (modelos en `falso`, sin los endpoints del panel). Para que quede bien:
+- **Branch:** `develop` (y `main` al final), con Auto-Deploy activado. Después de cambiar la rama: *Manual Deploy > Deploy latest commit*.
+- **`CORS_ORIGINS`:** las URLs de la app y del panel en Render, separadas por coma, sin `/` al final.
+- **Comprobar:** `GET /v1/salud` debe decir `"modelos": {"riesgo": "1.0.0", "sintomas": "2.0.0"}`.
+- **Plan gratis:** se duerme tras 15 min sin uso y tarda unos 50 s en despertar. Abrir `/v1/salud` unos minutos antes de la demo.
+
 - **Root directory:** `backend`
 - **Build command:** `pip install -r requirements.txt`
 - **Start command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
@@ -64,9 +72,9 @@ Código en `app/features/panel/` (`mapa.py`, `router.py`, `comun.py`); pruebas e
 
 | Ruta | Quién | Qué da |
 | --- | --- | --- |
-| `GET /v1/mapa/riesgo` | Público | Probabilidad y nivel por municipio o departamento |
+| `GET /v1/mapa/riesgo` | Público | Probabilidad y nivel por municipio o departamento, con casos recientes e incidencia |
 | `GET /v1/panel/ranking` | Entidad | Municipios ordenados por prioridad, con el criterio |
-| `GET /v1/panel/zonas/{cod}/serie` | Entidad | Predicción y señales de la app por semana |
+| `GET /v1/panel/zonas/{cod}/serie` | Entidad | Casos, canal endémico, predicción y señales de la app por semana |
 | `GET /v1/panel/estadisticas` | Entidad | Conteos por semana epidemiológica |
 | `GET /v1/panel/reportes`, `PATCH /v1/panel/reportes/{id}` | Entidad | Lista de reportes y cambio de estado con motivo |
 | `GET /v1/panel/exportar.csv` | Entidad | Las estadísticas en CSV |
@@ -79,4 +87,28 @@ Decisiones:
 - **La agregación por semana se hace en Python**, para que dé lo mismo en SQLite y en PostgreSQL.
 - **`simulado`:** `true` si hay registros con id `demo-…` o predicciones del modelo falso.
 
-Qué falta: el nivel comuna del mapa (`501`), los casos históricos del SIVIGILA en la serie (no están en la base; van en `null`) y un script que cargue los datos de demostración con id `demo-…`.
+- **"Casos recientes" son las últimas 4 semanas publicadas en `caso_semana`**, no las de hoy: el SIVIGILA llega con retraso. La respuesta dice el corte en `casos_hasta`.
+
+Datos de demostración (`app/features/panel/demo.py`, prueba en `tests/test_demo.py`):
+
+```bash
+python -m app.features.panel.demo --usuario demo@alertadengue.co "<clave de 10+>"   # siembra; se puede repetir
+python -m app.features.panel.demo --borrar                                          # quita todo lo demo
+```
+
+- Crea reportes, cuestionarios y evaluaciones con id `demo-…` en Cali, Tuluá y Bucaramanga (8 semanas) y un usuario `entidad` de esas tres ciudades.
+- Si no hay ninguna predicción, crea predicciones con `version_modelo = "demo"` para que el mapa tenga tres niveles. Con cualquiera de las dos cosas, la API responde `"simulado": true`. Nunca toca registros ni predicciones reales.
+- En una base local vacía carga además los municipios (de `municipios_coords.json`) y los casos (de `data/raw/sivigila_2022_2024.csv`, sin incidencia ni canal endémico), para poder trabajar sin correr el pipeline.
+
+Backtest del Modelo A (`app/features/panel/backtest.py`, prueba en `tests/test_backtest.py`):
+
+```bash
+python -m app.features.panel.backtest            # carga ml/export/backtest_2023_2024.csv en prediccion_riesgo
+python -m app.features.panel.backtest --borrar
+```
+
+- Con esto la serie del municipio muestra lo que el modelo predijo en 2023–2024 junto a los casos reales (142 municipios, 14.200 filas).
+- Son predicciones del modelo real, no simuladas. Van con `version_modelo = "1.0.0-backtest"`, así se reemplazan sin tocar las predicciones semanales del recálculo.
+- **Falta correrlo contra la base de producción.** Mientras no haya recálculo de la semana actual, el mapa toma la última semana del backtest (48 de 2024).
+
+Qué falta: el nivel comuna del mapa (`501`).
