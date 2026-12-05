@@ -1,0 +1,25 @@
+alternativa,frente a,métrica,diferencia,IC 95 % inf,IC 95 % sup,% repeticiones a favor
+"Conectado 4.1 · ""medio"" (sensibilidad 85 % en validación)","Canal endémico, semana t (lo que se hace hoy)",F1,0.04860520696011794,0.038606132121791564,0.05957336140258771,100.0
+"Conectado 4.1 · ""medio"" (sensibilidad 85 % en validación)","Canal endémico, semana t (lo que se hace hoy)",sensibilidad,0.17912611306688753,0.15979475834233645,0.2006489016788056,100.0
+"Conectado 4.1 · ""medio"" (sensibilidad 85 % en validación)","Canal endémico, semana t (lo que se hace hoy)",precisión,-0.10204572438489057,-0.11881667199582145,-0.08596708907225228,0.0
+"Conectado 4.1 · ""medio"" (sensibilidad 85 % en validación)",Canal endémico con rezago t-2 (mismo dato que el modelo),F1,0.07001767952533533,0.05989712448954446,0.08128086158440606,100.0
+"Conectado 4.1 · ""medio"" (sensibilidad 85 % en validación)",Canal endémico con rezago t-2 (mismo dato que el modelo),sensibilidad,0.2013874508179747,0.18150415861456873,0.22185698594871842,100.0
+"Conectado 4.1 · ""medio"" (sensibilidad 85 % en validación)",Canal endémico con rezago t-2 (mismo dato que el modelo),precisión,-0.0828553219170427,-0.09852810008248776,-0.06793135935712448,0.0
+"Conectado 4.1 · ""alto"" (probabilidad calibrada ≥ 0,5)","Canal endémico, semana t (lo que se hace hoy)",F1,0.034523153377533755,0.02586998093934428,0.04403093756696364,100.0
+"Conectado 4.1 · ""alto"" (probabilidad calibrada ≥ 0,5)","Canal endémico, semana t (lo que se hace hoy)",sensibilidad,0.08055498032718988,0.06520741581187632,0.09611266760580425,100.0
+"Conectado 4.1 · ""alto"" (probabilidad calibrada ≥ 0,5)","Canal endémico, semana t (lo que se hace hoy)",precisión,-0.03092248279217158,-0.04088755998738645,-0.02144210125785804,0.0
+"Conectado 4.1 · ""alto"" (probabilidad calibrada ≥ 0,5)",Canal endémico con rezago t-2 (mismo dato que el modelo),F1,0.055935625942751144,0.04685641809011125,0.06506178731596893,100.0
+"Conectado 4.1 · ""alto"" (probabilidad calibrada ≥ 0,5)",Canal endémico con rezago t-2 (mismo dato que el modelo),sensibilidad,0.10281631807827707,0.08791052347959999,0.11825052421615347,100.0
+"Conectado 4.1 · ""alto"" (probabilidad calibrada ≥ 0,5)",Canal endémico con rezago t-2 (mismo dato que el modelo),precisión,-0.011732080324323713,-0.021335078214058268,-0.0026528849255966955,0.6
+Regla simple: casos de t-2 > límite futuro (sin ML),"Canal endémico, semana t (lo que se hace hoy)",F1,0.0002558749015066919,-0.005691165973819051,0.006542305492462743,53.900000000000006
+Regla simple: casos de t-2 > límite futuro (sin ML),"Canal endémico, semana t (lo que se hace hoy)",sensibilidad,0.01356388486229032,0.005791018289836619,0.021850890600899345,100.0
+Regla simple: casos de t-2 > límite futuro (sin ML),"Canal endémico, semana t (lo que se hace hoy)",precisión,-0.020449041612020435,-0.02700403981153752,-0.013991473754307109,0.0
+Regla simple: casos de t-2 > límite futuro (sin ML),Canal endémico con rezago t-2 (mismo dato que el modelo),F1,0.02166834746672408,0.01601070027065153,0.02759714936562958,100.0
+Regla simple: casos de t-2 > límite futuro (sin ML),Canal endémico con rezago t-2 (mismo dato que el modelo),sensibilidad,0.035825222613377505,0.028193524362826464,0.04409883762279944,100.0
+Regla simple: casos de t-2 > límite futuro (sin ML),Canal endémico con rezago t-2 (mismo dato que el modelo),precisión,-0.0012586391441725686,-0.006801696896746528,0.004041822948183751,31.3
+Regresión logística (44 variables del conectado),"Canal endémico, semana t (lo que se hace hoy)",F1,0.03821118692132752,0.025002093844313025,0.05113195364500331,100.0
+Regresión logística (44 variables del conectado),"Canal endémico, semana t (lo que se hace hoy)",sensibilidad,0.2257196106854421,0.2023894511408254,0.2494385443886012,100.0
+Regresión logística (44 variables del conectado),"Canal endémico, semana t (lo que se hace hoy)",precisión,-0.15446141963862292,-0.17343819997505242,-0.13404952106708412,0.0
+Regresión logística (44 variables del conectado),Canal endémico con rezago t-2 (mismo dato que el modelo),F1,0.05962365948654491,0.04676534272274263,0.07291484221743834,100.0
+Regresión logística (44 variables del conectado),Canal endémico con rezago t-2 (mismo dato que el modelo),sensibilidad,0.2479809484365293,0.22373231972394816,0.2718133708357455,100.0
+Regresión logística (44 variables del conectado),Canal endémico con rezago t-2 (mismo dato que el modelo),precisión,-0.13527101717077505,-0.15390814279388138,-0.11618742857623547,0.0

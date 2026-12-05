@@ -24,6 +24,9 @@ from nbclient import NotebookClient
 from nbclient.exceptions import CellExecutionError
 
 RAIZ = Path(__file__).resolve().parents[1]
+# --rapido: lo que se cambia en el cuaderno (texto exacto de la celda → reemplazo)
+RAPIDO = [('USAR_CALI, USAR_SINAN, USAR_TABPFN = True, True, True', 'USAR_CALI, USAR_SINAN, USAR_TABPFN = True, False, False'),
+          ('USAR_CHRONOS = True', 'USAR_CHRONOS = False')]
 SALIDA = RAIZ / 'data' / 'ml_local'
 
 
@@ -51,7 +54,12 @@ def main() -> None:
     ap.add_argument('--desde', type=int, default=0, help='primera celda (las anteriores no se corren)')
     ap.add_argument('--parar-en-error', action='store_true')
     ap.add_argument('--timeout', type=int, default=4 * 3600, help='segundos máximos por celda')
-    ap.add_argument('--extra', type=Path, help='archivo .py con celdas "# %%" que se agregan al final')
+    ap.add_argument('--extra', type=Path, action='append', default=[],
+                    help='archivo .py con celdas "# %%" que se agregan al final (se puede repetir; van en ese orden)')
+    ap.add_argument('--saltar', action='append', default=[],
+                    help='expresión regular: no se corren las celdas cuya primera línea la contenga (se puede repetir)')
+    ap.add_argument('--rapido', action='store_true',
+                    help='apaga SINAN Brasil, TabPFN y Chronos (descargas y modelos pesados que no cambian el conectado)')
     a = ap.parse_args()
 
     SALIDA.mkdir(parents=True, exist_ok=True)
@@ -60,9 +68,15 @@ def main() -> None:
         if c.cell_type == 'code':
             c.source = adaptar(c.source)
             c.outputs, c.execution_count = [], None
-    if a.extra:
-        bloques = a.extra.read_text(encoding='utf-8').split('\n# %%')[1:]
+    for extra in a.extra:
+        bloques = extra.read_text(encoding='utf-8').split('\n# %%')[1:]
         nb.cells += [nbformat.v4.new_code_cell('# %%' + b) for b in bloques]
+    if a.rapido:
+        for viejo, nuevo in RAPIDO:
+            hits = [c for c in nb.cells if c.cell_type == 'code' and viejo in c.source]
+            for c in hits:
+                c.source = c.source.replace(viejo, nuevo)
+            print(f'--rapido: {nuevo}' if hits else f'⚠ --rapido no encontró «{viejo}»: esa parte corre completa')
     destino = SALIDA / f'{a.cuaderno.stem}_ejecutado.ipynb'
     log = (SALIDA / 'avance.log').open('a', encoding='utf-8')
 
@@ -71,7 +85,14 @@ def main() -> None:
         print(linea, flush=True)
         log.write(linea + '\n'); log.flush()
 
-    codigo = [i for i, c in enumerate(nb.cells) if c.cell_type == 'code' and i >= a.desde]
+    def primera_linea(c) -> str:
+        return next((l for l in c.source.splitlines() if l.strip()), '')
+
+    saltadas = [i for i, c in enumerate(nb.cells)
+                if c.cell_type == 'code' and any(re.search(p, primera_linea(c)) for p in a.saltar)]
+    codigo = [i for i, c in enumerate(nb.cells) if c.cell_type == 'code' and i >= a.desde and i not in saltadas]
+    for i in saltadas:
+        print(f'se salta la celda {i}: {primera_linea(nb.cells[i])[:90]}')
     cliente = NotebookClient(nb, timeout=a.timeout, kernel_name='python3', resources={'metadata': {'path': str(RAIZ)}})
     t_total = time.time()
     escribir(f'INICIO {a.cuaderno.name}: {len(codigo)} celdas de código · cuaderno ejecutado en {destino}')
