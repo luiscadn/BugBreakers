@@ -282,6 +282,11 @@ Corrida en Mac de `feature/mejoras` (`bash ml/correr_mejoras_mac.sh`, modo `--ra
 
 La lista de datos que habría que conseguir para alimentarlo con señales recientes, y lo que probaría cada uno, está en `datos_faltantes.md`.
 
+### Prueba limpia en 2025 y validación externa en Caldas (5-dic)
+
+- **Modelo A conectado, prueba 2025:** reentrenado con 2012–2024 y evaluado una vez en 2025 (casos compartidos por Carol en el Drive del equipo). Sensibilidad 0,90, precisión 0,73, F1 0,81 frente a 0,75 del canal endémico, y 74 % de inicios de brote avisados con dos semanas. Falla en falsas alarmas: 7,4 semanas por municipio al año (meta: 6 o menos). Detalle, tablas y modelo en `export/prueba_2025/README.md`. No está en producción.
+- **Modelo B, Caldas:** `python ml/validacion_caldas_modelo_b.py <csv>` evalúa el modelo de la app, sin reentrenar, en 8.294 fichas de Caldas (2015–2024), una región que no entró al entrenamiento. ROC-AUC 0,68 [0,66; 0,69], sensibilidad 0,68, precisión 0,50 y F1 0,58; la regla de grupos de riesgo OPS da F1 0,58. El archivo no trae `clasfinal`: la etiqueta se armó con los signos de alarma marcados en la ficha, así que no es comparable una a una con Tuluá y Bucaramanga. Tabla en `export/validacion_caldas_modelo_b.csv`.
+
 ### Pendiente
 
 - Si se reentrena el Modelo A base: usar los 150 municipios y limitar el Random Forest para que pese menos de 5 MB.

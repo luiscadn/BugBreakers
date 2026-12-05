@@ -28,6 +28,16 @@ RAIZ = Path(__file__).resolve().parents[1]
 RAPIDO = [('USAR_CALI, USAR_SINAN, USAR_TABPFN = True, True, True', 'USAR_CALI, USAR_SINAN, USAR_TABPFN = True, False, False'),
           ('USAR_CHRONOS = True', 'USAR_CHRONOS = False')]
 SALIDA = RAIZ / 'data' / 'ml_local'
+# --casos-2025: el cuaderno no trae 2025 porque datos.gov.co (wns8-p38i) llega a 2024. Con el CSV de casos 2025
+# (cod_eve, ano, semana, cod_dpto_o, cod_mun_o, conteo) la serie llega a 2025 y el cuaderno lo toma como prueba limpia.
+ANIO_2025 = ('ANIO_INI, ANIO_FIN = 2007, 2024', 'ANIO_INI, ANIO_FIN = 2007, 2025')
+ANCLA_2025 = "print('SIVIGILA 2022-2024:', len(a1_raw), 'filas')"
+CODIGO_2025 = '''_c25 = pd.read_csv(r'{ruta}', dtype=str)
+_c25 = _c25[_c25.cod_eve.isin(['210', '220']) & (_c25.ano == '2025')]
+_c25['cod_mun_o'] = _c25.cod_dpto_o.str.zfill(2) + _c25.cod_mun_o.str.zfill(3)     # DIVIPOLA = departamento + municipio
+a1_raw = pd.concat([a1_raw[a1_raw.ano.astype(str) != '2025'], _c25[['cod_eve', 'ano', 'semana', 'cod_mun_o', 'conteo']]], ignore_index=True)
+print('Casos 2025 agregados:', len(_c25), 'filas ·', pd.to_numeric(_c25.conteo).sum(), 'casos')
+'''
 
 
 def adaptar(fuente: str) -> str:
@@ -60,6 +70,8 @@ def main() -> None:
                     help='expresión regular: no se corren las celdas cuya primera línea la contenga (se puede repetir)')
     ap.add_argument('--rapido', action='store_true',
                     help='apaga SINAN Brasil, TabPFN y Chronos (descargas y modelos pesados que no cambian el conectado)')
+    ap.add_argument('--casos-2025', type=Path,
+                    help='CSV con los casos de 2025 por municipio y semana: la serie llega a 2025 y ese año es la prueba')
     a = ap.parse_args()
 
     SALIDA.mkdir(parents=True, exist_ok=True)
@@ -77,6 +89,18 @@ def main() -> None:
             for c in hits:
                 c.source = c.source.replace(viejo, nuevo)
             print(f'--rapido: {nuevo}' if hits else f'⚠ --rapido no encontró «{viejo}»: esa parte corre completa')
+    if a.casos_2025:
+        ruta = a.casos_2025.resolve()
+        if not ruta.exists():
+            sys.exit(f'No existe {ruta}')
+        cambios = [ANIO_2025, (ANCLA_2025, CODIGO_2025.format(ruta=ruta) + ANCLA_2025)]
+        for viejo, nuevo in cambios:
+            hits = [c for c in nb.cells if c.cell_type == 'code' and viejo in c.source]
+            if not hits:
+                sys.exit(f'--casos-2025 no encontró «{viejo}» en el cuaderno')
+            for c in hits:
+                c.source = c.source.replace(viejo, nuevo)
+        print(f'--casos-2025: serie hasta 2025 con {ruta.name}')
     destino = SALIDA / f'{a.cuaderno.stem}_ejecutado.ipynb'
     log = (SALIDA / 'avance.log').open('a', encoding='utf-8')
 

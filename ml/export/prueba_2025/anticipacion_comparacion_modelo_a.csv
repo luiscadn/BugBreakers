@@ -1,0 +1,21 @@
+conjunto,alternativa,% semanas en alerta,% brotes avisados ≥2 sem.,sem. falsa alarma por mpio-año
+prueba 2025+,Alertar siempre,100.0,97.51908396946564,29.459591836734695
+prueba 2025+,"Canal endémico, semana t (lo que se hace hoy)",33.74149659863945,0.0,2.5893877551020408
+prueba 2025+,Canal endémico con rezago t-2 (mismo dato que el modelo),35.4421768707483,26.717557251908396,3.2897959183673473
+prueba 2025+,Persistencia estacional,73.48299319727892,68.51145038167938,22.759727891156462
+prueba 2025+,Regla simple: casos de t-2 > límite futuro (sin ML),38.89795918367347,37.97709923664122,3.8062585034013607
+prueba 2025+,Regla simple: promedio de 4 semanas > límite futuro (sin ML),40.21768707482993,52.67175572519084,3.933605442176871
+prueba 2025+,Regresión logística (44 variables del conectado),51.68707482993198,71.18320610687023,6.975782312925171
+prueba 2025+,Base v4 + límite futuro (sin casos recientes),78.12244897959184,78.43511450381679,21.620680272108846
+prueba 2025+,"Conectado 4.1 · ""medio"" (sensibilidad 85 % en validación)",53.25170068027211,74.23664122137404,7.40734693877551
+prueba 2025+,"Conectado 4.1 · ""alto"" (probabilidad calibrada ≥ 0,5)",52.054421768707485,72.70992366412213,7.02530612244898
+"validación [2018, 2019, 2022, 2023, 2024]",Alertar siempre,100.0,99.92818671454219,26.510666666666665
+"validación [2018, 2019, 2022, 2023, 2024]","Canal endémico, semana t (lo que se hace hoy)",36.65897435897436,0.0,1.596
+"validación [2018, 2019, 2022, 2023, 2024]",Canal endémico con rezago t-2 (mismo dato que el modelo),36.1,25.170556552962296,1.9773333333333334
+"validación [2018, 2019, 2022, 2023, 2024]",Persistencia estacional,28.366666666666667,33.357271095152605,5.6226666666666665
+"validación [2018, 2019, 2022, 2023, 2024]",Regla simple: casos de t-2 > límite futuro (sin ML),38.52564102564103,31.99281867145422,2.1826666666666665
+"validación [2018, 2019, 2022, 2023, 2024]",Regla simple: promedio de 4 semanas > límite futuro (sin ML),37.93846153846154,39.67684021543986,1.996
+"validación [2018, 2019, 2022, 2023, 2024]",Regresión logística (44 variables del conectado),51.03076923076924,66.78635547576302,4.8693333333333335
+"validación [2018, 2019, 2022, 2023, 2024]",Base v4 + límite futuro (sin casos recientes),54.78205128205128,67.10951526032316,9.278666666666666
+"validación [2018, 2019, 2022, 2023, 2024]","Conectado 4.1 · ""medio"" (sensibilidad 85 % en validación)",50.0051282051282,65.278276481149,4.336
+"validación [2018, 2019, 2022, 2023, 2024]","Conectado 4.1 · ""alto"" (probabilidad calibrada ≥ 0,5)",48.93333333333334,63.37522441651705,4.046666666666667

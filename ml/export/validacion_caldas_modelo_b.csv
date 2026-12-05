@@ -1,0 +1,9 @@
+etiqueta,quien,n,positivos,sensibilidad,precision,F1,ROC-AUC,PR-AUC,Brier,ROC-AUC IC95 inf,ROC-AUC IC95 sup
+y_ficha,Modelo B 2.0.0,8294,0.424,0.683,0.504,0.58,0.676,0.703,0.218,0.664,0.688
+y_ficha,Regla grupos de riesgo OPS,8294,0.424,0.712,0.485,0.577,,,,,
+y_ficha,Modelo B 2.0.0 · 2015-2023,3466,0.503,0.685,0.594,0.636,0.689,0.757,0.216,,
+y_ficha,Modelo B 2.0.0 · 2024,4828,0.368,0.681,0.438,0.533,0.669,0.666,0.219,,
+y_sin_diarrea,Modelo B 2.0.0,8294,0.403,0.666,0.466,0.549,0.64,0.596,0.239,0.627,0.652
+y_sin_diarrea,Regla grupos de riesgo OPS,8294,0.403,0.715,0.462,0.561,,,,,
+y_sin_diarrea,Modelo B 2.0.0 · 2015-2023,3466,0.481,0.67,0.556,0.608,0.651,0.658,0.238,,
+y_sin_diarrea,Modelo B 2.0.0 · 2024,4828,0.347,0.662,0.401,0.5,0.633,0.552,0.24,,
