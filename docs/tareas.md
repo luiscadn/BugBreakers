@@ -349,7 +349,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 | 4:45–5:30 | Dónde puede fallar la solución y qué hacemos | Todos |
 | 5:30–6:00 | Cierre: a quién ayuda y cómo crece | María Juliana |
 
-- [ ] Video de respaldo de la demo, por si falla el wifi. (en curso: está el recorrido de la app en `docs/presentacion/recorrido_app_arca.mp4`; falta la parte del panel)
+- [x] Video de respaldo de la demo, por si falla el wifi. (hecho en tres videos en `docs/presentacion/`: app, ciclo completo app-panel y panel; los dos últimos grabados en local, ver `docs/presentacion.md`)
 - [ ] Ensayo cronometrado con alguien externo.
 - [ ] Repartir las preguntas probables del jurado (tabla del documento de solución) entre los responsables de cada parte. (en curso: guion y preguntas con cifras en `docs/presentacion.md`; falta asignar nombres y ensayar)
 - [x] Cierre del ciclo app ↔ panel: estado de mis reportes en "Mis datos" (`POST /v1/reportes/estado`), paquete sin predicción vacía, Zancu sin tapar "Empezar" y casilla de consentimiento. → `docs/contratos.md` (4.1), `backend/README.md`, `frontend/app/README.md`

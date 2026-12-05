@@ -6,13 +6,22 @@ Escrito el 5-dic-2026. Las cifras salen de `ml/export/v4_local/` (comparación j
 
 | Archivo | Qué es |
 | --- | --- |
-| `alerta_dengue_presentacion.pptx` | 9 diapositivas sobre la plantilla del equipo, con el guion en las notas del orador y el video de la app en la diapositiva 3 (arranca solo, se repite, sin sonido). Tipografía DM Sans: si el computador no la tiene, usar el PDF |
+| `alerta_dengue_presentacion.pptx` | 10 diapositivas sobre la plantilla del equipo, con el guion en las notas del orador. La demo va en tres diapositivas con video: la app (3), el reporte que viaja de la app al panel y vuelve (4) y el panel (5). Los videos arrancan solos, se repiten y van sin sonido. Tipografía DM Sans: si el computador no la tiene, usar el PDF |
 | `alerta_dengue_presentacion.pdf` | Respaldo sin video |
 | `guion.md` | El guion de las notas, diapositiva por diapositiva, con tiempos y tres voces. **Es el guion vigente**; el de abajo es la versión anterior y se conserva por la tabla de cifras, los límites y las preguntas |
-| `recorrido_app_arca.mp4` | Recorrido de la app desplegada a tamaño de teléfono (1 min 7 s): inicio, mapa, Zancu, síntomas hasta urgencias, reporte sin internet y Mis datos. El reporte no se envió. No incluye el panel |
+| `recorrido_app_arca.mp4` | La app desplegada a tamaño de teléfono (1 min 7 s): inicio, mapa, Zancu, síntomas hasta urgencias, reporte sin internet y Mis datos. El reporte no se envió |
+| `ciclo_completo_app_panel.mp4` | El ciclo completo (1 min 6 s): el celular reporta un criadero, el panel lo recibe, lo verifica y lo marca como atendido, y el celular lo ve "Atendido" en Mis datos. **Grabado en local** con la API, el panel y la app de `develop` y datos de demostración; no tocó producción |
+| `recorrido_panel.mp4` | Recorrido del panel (42 s): resumen y mapa, predicción, serie del municipio, estadísticas y exportar. **Grabado en local**: la base local no trae incidencia ni canal endémico, así que el mapa sale gris y la serie sin canal. El panel desplegado se ve mejor; conviene regrabarlo con el usuario demo real |
 | `qr_app.png`, `qr_panel.png` | Códigos para la demo en vivo |
 
-Falta: probar la reproducción automática en modo presentación, poner nombres a VOZ 1, 2 y 3, y grabar el respaldo del panel (marcar "atendido" y verlo en Mis datos).
+Falta: probar la reproducción automática en modo presentación y poner nombres a VOZ 1, 2 y 3.
+
+Hallazgos al grabar el ciclo (5-dic):
+
+- El ciclo completo funciona de punta a punta en local: reporte desde la app → panel → "Atendido" en Mis datos.
+- Desde "recibido" el panel solo deja verificar o descartar; "Marcar atendido" aparece después de verificar. En la demo son dos cambios de estado, cada uno con motivo.
+- **El panel muestra la hora del reporte en UTC:** un reporte hecho a las 2:34 a. m. sale como 7:34 a. m. No se corrigió.
+- En la app, el botón del reporte dice "Enviar reporte" con internet y "Guardar reporte" sin internet.
 
 ## Un solo nombre y una sola historia
 
