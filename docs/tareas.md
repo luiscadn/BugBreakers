@@ -153,13 +153,13 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
   3. Regresión logística balanceada.
   4. Random Forest (`max_depth` ≤ 12, ≤ 200 árboles, ONNX < 5 MB).
   5. SVM RBF calibrada.
-- [ ] Métricas: (en curso: faltan falsas alarmas por municipio y año, y con/sin 2020)
+- [x] Métricas: → `ml/README.md`, `ml/anticipacion.py`
   - Recall, precisión, F1, PR-AUC, Brier y curva de calibración.
   - **Semanas de anticipación frente al canal endémico** y falsas alarmas por municipio y año.
   - Desglose por tamaño de municipio.
-  - Con y sin 2020. (pendiente: no se hizo)
-- [ ] Experimentos para C3:
-  - Quitar el clima y medir cuánto aporta. (pendiente: no se hizo)
+  - Con y sin 2020.
+- [x] Experimentos para C3: → `ml/README.md` "Experimentos", `ml/export/experimentos_a.csv`
+  - Quitar el clima y medir cuánto aporta.
   - Versión con casos recientes, para mostrar cuánto aportaría si una secretaría conectara su flujo semanal.
   - IRCA como variable extra.
 - [x] **Exportar** a `ml/export/`: → `ml/export/`, `ml/README.md`, contrato 1
@@ -169,15 +169,15 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 ### 4. Cifras para la presentación
 
 - [x] Tabla de métricas por alternativa, para A y B. → `ml/README.md`, `ml/export/metricas_modelos.csv`
-- [ ] Gráfica de semanas de anticipación frente al canal endémico, con un ejemplo de municipio real. (en curso: hay histograma en la figura A9; falta el ejemplo de un municipio)
+- [ ] Gráfica de semanas de anticipación frente al canal endémico, con un ejemplo de municipio real. (en curso: hay histograma en la figura A9 y tabla en `ml/README.md`; falta el ejemplo de un municipio)
 - [x] Curva de calibración del Modelo A. → `ml/figuras/A9_anticipacion_calibracion_importancia.png`
 - [ ] Tabla de "dónde falla cada alternativa": municipios pequeños, brotes no climáticos, síntomas parecidos a otras virosis. (en curso: texto y tabla por tamaño en `ml/README.md`; no se midieron brotes no climáticos ni otras virosis)
-- [ ] La frase de C1 con números reales: "detecta X % de los brotes con Y semanas de anticipación frente al canal endémico, con Z falsas alarmas por municipio al año".
+- [x] La frase de C1 con números reales: "detecta X % de los brotes con Y semanas de anticipación frente al canal endémico, con Z falsas alarmas por municipio al año". → `ml/README.md` "Anticipación y falsas alarmas" (con el modelo conectado)
 - [ ] Guardar las figuras en `ml/figuras/` y pasarlas a María Juliana.
 
 ### 5. Cierre: prueba final y presentación
 
-- [ ] Correr los notebooks de principio a fin (semilla fija, `pip freeze` guardado).
+- [x] Correr los notebooks de principio a fin (semilla fija, `pip freeze` guardado). → `ml/notebooks/experimentos_modelo_a.ipynb`, `pip_freeze_colab.txt`; diferencias en `ml/README.md` "Reproducibilidad"
 - [ ] Preparar las respuestas para el jurado sobre los modelos (C3): por qué ganó el que ganó y dónde falla.
 
 **Listo cuando:**
