@@ -360,3 +360,72 @@ Lo que no se pueda calcular va en `NaN` y el ONNX lo imputa. Pruebas en `lugar.t
 - **Textos obligatorios desde la lógica:** los avisos (no diagnóstico, no ibuprofeno, 123, no oficial, consentimiento) salen de `mensajes()`, no se copian en las pantallas.
 - **Centros desde el paquete del municipio:** la lista funciona sin internet; el mapa Leaflet se carga bajo demanda (`lazy`) y solo con internet. Solo se muestra nombre, dirección y teléfono de la sede, nunca datos de personas naturales.
 - **Mapa del departamento:** el nivel del municipio se dice siempre con texto y forma, no solo con color; el resto de municipios se pintan en gris hasta que haya endpoint del mapa.
+
+### Rediseño "Dengue en Claro", fase D1 (fundamentos)
+
+Especificación en [`DESIGN.md`](DESIGN.md). Qué quedó:
+
+- **Fuentes locales** con `@fontsource` (Manrope 600/700/800 y Atkinson Hyperlegible 400/700, solo `latin`), importadas en `main.tsx`. Los `.woff2` entran al precache (`woff2` en `globPatterns` de `src/offline/pwaConfig.ts`, única línea tocada de offline).
+- **Tokens** en `tailwind.config.js` (primitivos de marca, semánticos `riesgo-bajo|moderado|alto`, `urgencia`, `sin-datos`; escala `display…aux`; radios `control|contenedor|pill`; `tactil` = 48 px). Se eliminó el color `marca`. Los componentes están en `src/index.css`: `.btn-primario|secundario|urgente|fantasma`, `.contenedor-info`, `.fila-accion`, `.campo`, `.pildora`, `.opcion`. `.btn-peligro`, `.btn-suave` y `.tarjeta` quedan como alias temporales hasta las fases siguientes.
+- **Componentes nuevos:** `Iconos.tsx` (set lineal, trazo 1.75), `Logo.tsx` (isotipo + wordmark), `RiskRings.tsx` (anillos de riesgo con revelado único opcional), `Urgencia.tsx` (bloque y sello de urgencia, sin anillos), `riesgo.ts` y `estadoEnvio.ts` (lógica pura con prueba en `src/tests/app/riesgo.test.ts`). `Semaforo.tsx` ahora usa los anillos.
+- **Layout:** barra superior con logo, municipio y píldora de envío (Al día, N por enviar, Enviando…, Sin internet, No se pudo enviar) que lleva a `/mis-datos`; navegación inferior de 5 destinos de 64 px. `AppState` expone `enviando` y `errorEnvio`, derivados del evento `online` y del resultado de `iniciarAutoSync`, sin tocar offline.
+- **Marca:** el nivel `medio` se muestra como "Riesgo moderado". Manifest, `index.html`, favicon e iconos nuevos (isotipo sobre marfil, con margen seguro para maskable).
+- **Pendiente:** el estado "Enviando…" solo se activa al volver el internet; un envío manual desde Mis datos no lo marca. Las pantallas siguen con clases viejas (`slate`, `rounded-xl`) hasta las fases D2 en adelante.
+
+### Rediseño "Dengue en Claro", fase D2 (recorrido principal)
+
+- **Inicio:** sin municipio, eslogan en display, buscador con icono (resultados de 56 px) y "Usar mi ubicación" con estados explicados (buscando, permiso bloqueado, sin GPS, error). Con municipio: nombre en display, "Cambiar", anillos del `prediccion_vigente` del paquete (punteados con "Aún sin estimación para esta semana" si no hay), "Evaluar mi entorno" y filas de acción; el mapa dice "Necesita internet" sin conexión. "Mis datos guardados" queda como enlace al pie.
+- **Flujo de preguntas (`Flujo.tsx`):** una por pantalla, progreso segmentado turquesa, `.opcion` en la mitad inferior que avanza 160 ms después de tocar (8 px + opacidad; sin espera con reduce motion), foco al título de cada pregunta (`h1`), stepper de 56 px para días y campo + "No sé" para la edad. `textoAvance()` arregla el contador: la última pregunta visible dice "Casi terminamos" si falta una condicional (embarazo), así el total no salta de "16 de 16" a "17 de 17". Los signos de alarma llevan la marca "Signo de alarma" (`marca: 'alarma'`). Prueba en `src/tests/app/flujo.test.ts`.
+- **Resultados:** `ResultadoLugar` con anillos grandes y revelado único, nivel en `h1`, frecuencia como frase grande, "Por qué", "Ajustes por reglas (no es inteligencia artificial)", "Qué hacer ahora" (la primera destacada) y estado sin datos con acción. `ResultadoSintomas` usa `BloqueUrgencia` con "Llamar al 123" y, en consulta hoy / consulta y vigila, tono informativo. `Consentimiento` con casilla de 28 px (`.casilla`) sin marcar y `variante="secundario"` en los resultados.
+- **Avisos:** `Aviso` y `AvisosResultado` usan tokens; `TEXTOS` no cambió.
+- **Pendiente:** Centros, Reportar, Mapa y Mis datos, y los alias `.btn-peligro|.btn-suave|.tarjeta`, para las fases siguientes. Sin revisión visual en dispositivo real.
+
+### Rediseño "Dengue en Claro", fase D3 (pantallas de apoyo y estados)
+
+- **Centros:** título con el municipio, filtro "Solo con urgencias" como interruptor (`role="switch"`, `.interruptor`), mapa Leaflet con teselas desaturadas (`.mapa-claro`) y marcadores SVG propios (pin petróleo con punto turquesa; con cruz si tiene urgencias). La lista son filas (`.fila-lista`) con nombre, distancia, tipo, y "Llamar" y "Cómo llegar" como `.btn-compacto` de 48 px. Sin internet: aviso de que el mapa necesita conexión y la lista sigue. Sin ubicación: explica por qué va en orden alfabético.
+- **Mapa del departamento:** paleta cartográfica de DESIGN.md (bajo, moderado, alto y "sin datos" con patrón diagonal SVG inyectado en el renderer de Leaflet), límites blancos de 1,2 px y borde petróleo de 3 px en tu municipio. Leyenda permanente con símbolo y palabra, fuente, horizonte (próximas 2 a 4 semanas), fecha del dato, aviso de no oficial y tabla accesible en `<details>`. Sin datos del mapa: estado vacío con "Reintentar". Solo el municipio elegido tiene nivel (el paquete no trae el resto); los demás salen como "Sin datos en esta vista".
+- **Reportar:** tres `.opcion` grandes con icono, descripción con contador `n/280`, aviso de no escribir datos personales, consentimiento sin marcar y botón "Guardar reporte" (pasa a "Enviar reporte" con consentimiento e internet; `Consentimiento` recibe `etiquetaConEnvio`). Se cambió "Casos de dengue en mi zona" por "Personas enfermas en mi zona" para no afirmar que alguien tiene dengue; el valor `casos_en_zona` no cambió.
+- **Mis datos:** estado de envío arriba con la píldora compartida (`PildoraEstado`, también usada en `Layout`) y una frase por estado; "Enviar ahora" deshabilitado con motivo cuando no hay pendientes o internet; registros como filas con estado en símbolo + palabra (Solo en tu teléfono, Por enviar, Enviado, No se pudo enviar); vigencia del paquete en días; "Borrar mis datos" pide confirmación en `HojaInferior` (focus trap, Escape y toque fuera cierran, devuelve el foco).
+- **Estados vacíos:** `EstadoVacio` (qué pasó, qué hacer, una acción) en `RequiereMunicipio`, la 404, Centros, Mapa y Mis datos.
+- **Barrido:** no quedan clases `slate-`, `red-`, `amber-`, `green-`, `marca-`, `tarjeta`, `btn-peligro` ni `btn-suave` en `src/`; se eliminaron los alias de `index.css`. Nuevas: `.btn-compacto`, `.btn-destructivo`, `.fila-lista`, `.interruptor`, `.hoja`, `.mapa-claro`, `.muestra-nivel`.
+- **Pendiente:** sin revisión visual en dispositivo real. El mapa solo puede pintar otros municipios cuando se consuma `GET /v1/mapa/riesgo` (requiere decisión sobre llamarlo desde `services.ts`). *(Resuelto en D4.)*
+
+### Rediseño "Dengue en Claro", fase D4 (pulido final)
+
+- **Mapa del departamento:** `src/api/riesgoDepartamento.ts` llama a `GET /v1/mapa/riesgo?nivel=municipio&depto=NN` con `construirUrlApi` (ahora re-exportada por `services.ts`). El normalizador (`src/api/normalizarRiesgo.ts`, probado en `src/tests/app/riesgoDepartamento.test.ts`) descarta filas inválidas y pasa los códigos a 5 dígitos. Se pintan todos los municipios que vengan; los demás quedan "sin datos" con patrón. La leyenda muestra la fecha del dato y "Datos de demostración" si `simulado` es true. La lista accesible va de mayor a menor probabilidad con símbolo, palabra y "x de cada 10". Si la llamada falla, se ve solo tu municipio (paquete offline) con aviso.
+- **Intro de síntomas:** "Empezar" vive en una barra fija sobre la navegación (marfil, borde superior fino, safe-area); el aviso de no diagnóstico es texto simple y "llamar al 123" sigue en el contenido.
+- **Stepper numérico:** sin flechas nativas (CSS), iconos `menos` y `mas` de `Iconos.tsx`, `inputMode="numeric"`.
+- **Layout:** en Inicio con municipio elegido no se repite el municipio en la barra superior.
+- **Centros:** marcadores de 28 px; el más cercano es turquesa y de 40 px, y su fila va primera con "El más cercano". El mapa ajusta el zoom al conjunto (`fitBounds`, margen 40 px).
+- **Píldora de estado:** `enviarAhora` (en `services.ts`) emite `envio-iniciado` y, al terminar, `registros-cambiaron` con `detail.errorRed`; `AppState` enciende y apaga `enviando` y `errorEnvio` con ambos.
+- **Contraste verificado:** ver la tabla de abajo. Se oscurecieron dos tokens para cumplir sobre el fondo agua: `petroleo-suave` #517172 → #4A6A6B y texto turquesa nuevo `turquesa-texto` #226F6C (el turquesa #287C79 queda para bordes y rellenos, donde basta 3:1).
+### Contraste verificado
+
+Calculado con `node scripts/contraste.mjs` (fórmula WCAG 2.x). Todas cumplen AA (≥ 4.5:1).
+
+| Pareja | Contraste |
+|---|---|
+| Petróleo sobre marfil  (#103E43 / #F8F5EB) | 10.74:1 |
+| Petróleo sobre blanco  (#103E43 / #FFFFFF) | 11.72:1 |
+| Petróleo sobre agua  (#103E43 / #D3E8E4) | 9.17:1 |
+| Petróleo sobre brote (botón)  (#103E43 / #BDE78D) | 8.36:1 |
+| Petróleo 72 % sobre marfil (calculado)  (#517172 / #F8F5EB) | 4.87:1 |
+| Petróleo suave #517172 sobre marfil  (#4A6A6B / #F8F5EB) | 5.40:1 |
+| Petróleo suave #517172 sobre blanco  (#4A6A6B / #FFFFFF) | 5.89:1 |
+| Petróleo suave #517172 sobre agua  (#4A6A6B / #D3E8E4) | 4.61:1 |
+| Turquesa (bordes) sobre marfil  (#287C79 / #F8F5EB) | 4.53:1 |
+| Turquesa (bordes) sobre blanco  (#287C79 / #FFFFFF) | 4.94:1 |
+| Turquesa texto sobre agua  (#226F6C / #D3E8E4) | 4.62:1 |
+| Turquesa texto sobre marfil  (#226F6C / #F8F5EB) | 5.41:1 |
+| Riesgo bajo sobre su fondo  (#245B40 / #E0F0E4) | 6.71:1 |
+| Riesgo moderado sobre su fondo  (#765008 / #FFF0C2) | 6.33:1 |
+| Riesgo alto sobre su fondo  (#9B381E / #FCE4D8) | 5.78:1 |
+| Urgencia sobre su fondo  (#A61B29 / #FDE8EB) | 6.38:1 |
+| Sin datos sobre su fondo  (#435457 / #E8EDED) | 6.72:1 |
+| Riesgo bajo sobre marfil  (#245B40 / #F8F5EB) | 7.28:1 |
+| Riesgo moderado sobre marfil  (#765008 / #F8F5EB) | 6.59:1 |
+| Riesgo alto sobre marfil  (#9B381E / #F8F5EB) | 6.46:1 |
+| Urgencia sobre marfil  (#A61B29 / #F8F5EB) | 6.85:1 |
+| Botón urgente: blanco sobre urgencia  (#FFFFFF / #A61B29) | 7.47:1 |
+| Botón urgente (pulsado): blanco sobre urgencia oscuro  (#FFFFFF / #8F1723) | 9.07:1 |
+- **Revisión con `web-design-guidelines`:** sin hallazgos que corregir en lo tocado salvo `scroll-padding` inferior, subido a 160 px porque la barra fija de Intro y la navegación podían tapar el foco.

@@ -2,19 +2,120 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Fuentes locales (importadas en main.tsx). Estilos base y componentes de "Dengue en Claro". */
+
 @layer base {
-  html { -webkit-text-size-adjust: 100%; }
-  body { @apply bg-slate-50 text-slate-900 antialiased; font-size: 17px; line-height: 1.5; }
-  :focus-visible { @apply outline outline-[3px] outline-offset-2 outline-marca-600; }
+  /* scroll-padding: la barra superior y la inferior (fijas) no deben tapar lo que recibe el foco. */
+  html { -webkit-text-size-adjust: 100%; background-color: theme('colors.marfil'); scroll-padding: 104px 0 160px; -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-marfil font-sans text-body text-petroleo antialiased; }
+  a, button, input, select, textarea, label, summary { touch-action: manipulation; }
+  h1, h2, h3 { @apply font-display text-petroleo; text-wrap: balance; }
+  h1 { @apply text-h1; }
+  h2 { @apply text-h2; }
+  h3 { @apply text-h3; }
+  :focus-visible { @apply outline outline-[3px] outline-offset-2 outline-turquesa; }
+  ::selection { background: theme('colors.brote.DEFAULT'); color: theme('colors.petroleo.DEFAULT'); }
 }
 
 @layer components {
-  .btn { @apply inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-center text-base font-semibold transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primario { @apply bg-marca-600 text-white hover:bg-marca-700; }
-  .btn-secundario { @apply border-2 border-marca-600 bg-white text-marca-700 hover:bg-marca-50; }
-  .btn-peligro { @apply bg-red-700 text-white hover:bg-red-800; }
-  .btn-suave { @apply bg-slate-200 text-slate-900 hover:bg-slate-300; }
-  .tarjeta { @apply rounded-2xl border border-slate-200 bg-white p-4 shadow-sm; }
+  /* Botones: radio 8, alto mínimo 52, un solo primario por pantalla. */
+  .btn { @apply inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-control px-5 py-3 text-center font-sans text-body font-bold transition-colors duration-claro ease-claro disabled:cursor-not-allowed disabled:opacity-40; }
+  .btn-primario { @apply bg-brote text-petroleo hover:bg-brote-oscuro active:bg-brote-oscuro; }
+  .btn-secundario { @apply border-2 border-petroleo bg-blanco text-petroleo hover:bg-agua; }
+  .btn-urgente { @apply bg-urgencia text-blanco hover:bg-urgencia-oscuro active:bg-urgencia-oscuro; }
+  .btn-fantasma { @apply min-h-tactil w-auto bg-transparent px-3 text-turquesa-texto underline-offset-4 hover:underline; }
+
+  /* Contenedor informativo: avisos obligatorios, "cómo funciona", estados vacíos. */
+  .contenedor-info { @apply rounded-contenedor bg-agua p-5 text-petroleo; }
+
+  /* Fila de acción: icono + título + ayuda + chevron; separadas por línea fina, sin cajas. */
+  .fila-accion { @apply flex min-h-[64px] w-full items-center gap-4 border-b border-petroleo/10 py-3 text-left text-petroleo no-underline transition-colors duration-claro ease-claro hover:bg-agua/40; }
+  .fila-accion:last-child { border-bottom-width: 0; }
+
+  /* Campos de formulario: blanco, borde turquesa 2 px, radio 8. */
+  .campo { @apply block min-h-tactil w-full rounded-control border-2 border-turquesa bg-blanco px-4 py-3 font-sans text-body text-petroleo placeholder:text-petroleo-suave; }
+  .campo[aria-invalid='true'] { @apply border-urgencia; }
+  /* Sin las flechas nativas del input numérico: el paso se hace con los botones de menos y más. */
+  .campo[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+  .campo[type='number']::-webkit-inner-spin-button, .campo[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+  /* Píldoras de estado (radio 999). */
+  .pildora { @apply inline-flex min-h-[32px] items-center gap-2 rounded-pill px-3 text-aux font-bold text-petroleo; }
+  .pildora-agua { @apply bg-agua; }
+  .pildora-borde { @apply border-2 border-petroleo bg-marfil; }
+  .pildora-gris { @apply bg-sin-datos-fondo text-sin-datos; }
+  .pildora-error { @apply bg-urgencia-fondo text-urgencia; }
+  .punto { @apply inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-turquesa; }
+  .punto-pulso { animation: punto-pulso 1.2s ease-in-out infinite; }
+
+  /* Opción de cuestionario: fila blanca de 64 px; seleccionada = borde turquesa, fondo agua, círculo lleno.
+     Sirve para <button aria-pressed|aria-checked>, data-seleccionada o <label><input type=radio|checkbox>. */
+  .opcion { @apply relative flex min-h-[64px] w-full cursor-pointer items-center gap-4 rounded-control border-2 border-petroleo/[.14] bg-blanco px-4 py-3 text-left font-sans text-body text-petroleo transition-colors duration-claro ease-claro; }
+  .opcion::before { content: ''; flex: none; width: 24px; height: 24px; border-radius: 999px; border: 2px solid theme('colors.petroleo.suave'); background: theme('colors.blanco'); transition: background-color 160ms, border-color 160ms, box-shadow 160ms; }
+  .opcion:hover { border-color: theme('colors.turquesa'); }
+  .opcion[aria-checked='true'], .opcion[aria-pressed='true'], .opcion[data-seleccionada='true'], .opcion:has(input:checked) { @apply border-turquesa bg-agua; }
+  .opcion[aria-checked='true']::before, .opcion[aria-pressed='true']::before, .opcion[data-seleccionada='true']::before, .opcion:has(input:checked)::before { border-color: theme('colors.turquesa'); background: theme('colors.turquesa'); box-shadow: inset 0 0 0 4px theme('colors.agua'); }
+  .opcion > input[type='radio'], .opcion > input[type='checkbox'] { @apply sr-only; }
+  .opcion:has(input:focus-visible) { @apply outline outline-[3px] outline-offset-2 outline-turquesa; }
+
+  /* Casilla de consentimiento grande (28 px), sin marcar por defecto. */
+  .casilla { @apply h-7 w-7 shrink-0 cursor-pointer appearance-none rounded-[6px] border-2 border-turquesa bg-blanco; }
+  .casilla:checked { background: theme('colors.turquesa') url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") center / 20px no-repeat; }
+
+  /* Botón compacto de fila (Llamar, Cómo llegar): secundario de 48 px. */
+  .btn-compacto { @apply inline-flex min-h-tactil items-center justify-center gap-2 rounded-control border-2 border-petroleo bg-blanco px-4 text-label text-petroleo no-underline transition-colors duration-claro ease-claro hover:bg-agua; }
+  .btn-compacto[aria-disabled='true'] { @apply cursor-not-allowed border-petroleo/[.14] text-petroleo-suave hover:bg-blanco; }
+  /* Acción destructiva: borde y texto de urgencia sobre blanco (la confirmación usa .btn-urgente). */
+  .btn-destructivo { @apply border-2 border-urgencia bg-blanco text-urgencia hover:bg-urgencia-fondo; }
+
+  /* Filas de lista (centros, registros): línea fina, sin cajas. */
+  .fila-lista { @apply border-b border-petroleo/10 py-4; }
+  .fila-lista:last-child { border-bottom-width: 0; }
+
+  /* Interruptor accesible: <button role="switch" aria-checked>. */
+  .interruptor { @apply flex min-h-tactil w-full items-center justify-between gap-4 text-left font-sans text-label text-petroleo; }
+  .interruptor-pista { @apply relative inline-block h-7 w-12 shrink-0 rounded-full border-2 border-petroleo-suave bg-blanco transition-colors duration-claro ease-claro; }
+  .interruptor-pista::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 999px; background: theme('colors.petroleo.suave'); transition: transform 160ms cubic-bezier(.2,.8,.2,1), background-color 160ms; }
+  .interruptor[aria-checked='true'] .interruptor-pista { @apply border-turquesa bg-turquesa; }
+  .interruptor[aria-checked='true'] .interruptor-pista::after { transform: translateX(20px); background: #fff; }
+
+  /* Hoja inferior (confirmaciones destructivas). */
+  .hoja-fondo { @apply fixed inset-0 z-40 bg-petroleo/50; }
+  .hoja { @apply fixed bottom-0 left-1/2 z-50 w-full max-w-[480px] rounded-t-contenedor bg-blanco px-5 pb-[calc(24px+env(safe-area-inset-bottom))] pt-6 shadow-flota; overscroll-behavior: contain; transform: translateX(-50%); animation: hoja-sube 160ms cubic-bezier(.2,.8,.2,1) both; }
+
+  /* Mapas: teselas desaturadas (DESIGN.md, "Cartographic"). */
+  .mapa-claro { @apply overflow-hidden rounded-contenedor bg-agua; }
+  .mapa-claro .leaflet-tile-pane { filter: grayscale(1) contrast(.9) brightness(1.05); }
+  .mapa-claro .leaflet-container { background: theme('colors.agua'); }
+  .marcador-centro { background: none; border: 0; }
+
+  /* Leyenda y tabla del mapa. */
+  .muestra-nivel { @apply inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border border-petroleo/30 text-aux font-bold leading-none; }
+}
+
+/* Revelado único de los anillos de riesgo: de dentro hacia fuera, 160 ms por anillo. */
+@keyframes anillo-revela {
+  from { opacity: 0; transform: scale(0.82); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes pregunta-entra {
+  from { opacity: 0; transform: translateX(var(--dx, 8px)); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes hoja-sube {
+  from { opacity: 0; transform: translate(-50%, 16px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@keyframes punto-pulso {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.pregunta-entra { animation: pregunta-entra 160ms cubic-bezier(.2, .8, .2, 1) both; }
+.anillo-revela { transform-box: fill-box; transform-origin: center; animation: anillo-revela 160ms cubic-bezier(.2, .8, .2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .punto-pulso { animation: none; }
 }
 
 .leaflet-container { font-family: inherit; }

@@ -12,7 +12,7 @@ const SNS = [{ valor: 'si', etiqueta: 'Sí' }, { valor: 'no', etiqueta: 'No' }, 
 function armarPreguntas(): Pregunta[] {
   return [
     ...preguntasSignosAlarma().map((a): Pregunta => ({
-      tipo: 'opciones', id: PREFIJO_ALARMA + a.id, titulo: a.pregunta, ayuda: a.ayuda || 'Signo de alarma', opciones: SNS,
+      tipo: 'opciones', id: PREFIJO_ALARMA + a.id, titulo: a.pregunta, ayuda: a.ayuda || undefined, opciones: SNS, marca: 'alarma',
       corta: (v) => v !== 'no',
     })),
     ...preguntasSintomas().map((s): Pregunta => ({
@@ -40,10 +40,11 @@ export default function CuestionarioSintomas() {
 
   if (error) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4 pt-4">
+        <h1>No pudimos revisar tus respuestas</h1>
         <Aviso tipo="error">{error}</Aviso>
         <Link to="/sintomas" className="btn btn-primario">Volver a empezar</Link>
-        <p className="text-center text-sm text-slate-600">Si te sientes muy mal, llama al <a href="tel:123" className="font-bold underline">123</a>.</p>
+        <a href="tel:123" className="btn btn-urgente">Me siento muy mal: llamar al 123</a>
       </div>
     )
   }

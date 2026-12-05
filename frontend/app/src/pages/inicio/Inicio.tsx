@@ -1,131 +1,186 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { cargarMunicipios, sinTildes, titulo } from '../../api/municipios'
-import { Aviso } from '../../components/Avisos'
+import { TEXTOS } from '../../components/Avisos'
+import { fechaLarga } from '../../components/formato'
 import { Icono, type NombreIcono } from '../../components/Iconos'
+import RiskRings from '../../components/RiskRings'
+import { infoNivel } from '../../components/riesgo'
+import { useEnLinea } from '../../components/useEnLinea'
+import type { PrediccionVigente } from '../../services'
 import { useApp } from '../../state/AppState'
 import type { Municipio } from '../../types'
 
-const ACCIONES: { a: string; t: string; d: string; i: NombreIcono }[] = [
-  { a: '/lugar', t: 'Riesgo en mi zona', d: 'Responde unas preguntas sobre tu entorno', i: 'zona' },
+type EstadoGps = { tipo: 'libre' } | { tipo: 'buscando' } | { tipo: 'sin_permiso' } | { tipo: 'sin_gps' } | { tipo: 'error'; texto: string }
+
+const ACCIONES: { a: string; t: string; d: string; i: NombreIcono; internet?: boolean }[] = [
   { a: '/sintomas', t: 'Tengo síntomas', d: 'Te decimos si conviene consultar o hacerte la prueba', i: 'sintomas' },
   { a: '/centros', t: 'Centros de salud', d: 'Los más cercanos, con teléfono', i: 'centros' },
   { a: '/reportar', t: 'Reportar en mi zona', d: 'Casos, criaderos o fumigación pendiente', i: 'reportar' },
-  { a: '/mapa', t: 'Mapa del departamento', d: 'Requiere internet', i: 'mapa' },
-  { a: '/mis-datos', t: 'Mis datos', d: 'Lo guardado en tu teléfono', i: 'datos' },
+  { a: '/mapa', t: 'Mapa del departamento', d: 'Cómo está cada municipio', i: 'mapa', internet: true },
 ]
 
+/** Ordena: nombre exacto, palabra completa, empieza igual, contiene y, al final, coincide el departamento. */
+function buscar(lista: Municipio[], q: string): Municipio[] {
+  const t = sinTildes(q)
+  if (t.length < 2) return []
+  const puntaje = (m: Municipio) => {
+    const n = sinTildes(m.nombre)
+    const palabras = n.split(/[\s,.-]+/)
+    if (n === t) return 0
+    if (palabras.includes(t)) return 0.5 // "cali" → "Santiago de Cali"
+    if (n.startsWith(t)) return 1
+    if (palabras.some((w) => w.startsWith(t))) return 1.5
+    if (n.includes(t)) return 2
+    return sinTildes(m.depto).includes(t) ? 3 : 9
+  }
+  return lista.map((m) => ({ m, p: puntaje(m) })).filter((x) => x.p < 9)
+    .sort((a, b) => a.p - b.p || a.m.nombre.length - b.m.nombre.length).slice(0, 8).map((x) => x.m)
+}
+
+const TEXTO_GPS: Record<'sin_permiso' | 'sin_gps', string> = {
+  sin_permiso: 'Bloqueaste el permiso de ubicación. Actívalo en los ajustes del navegador o busca tu municipio por nombre.',
+  sin_gps: 'Este teléfono o navegador no tiene ubicación disponible. Busca tu municipio por nombre.',
+}
+
 export default function Inicio() {
-  const { municipio, elegirMunicipio, usarMiUbicacion, olvidarMunicipio } = useApp()
+  const { municipio, paquete, cargandoPaquete, errorPaquete, elegirMunicipio, usarMiUbicacion, olvidarMunicipio } = useApp()
+  const enLinea = useEnLinea()
   const [lista, setLista] = useState<Municipio[]>([])
   const [q, setQ] = useState('')
-  const [buscando, setBuscando] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [gps, setGps] = useState<EstadoGps>({ tipo: 'libre' })
+  const [errorLista, setErrorLista] = useState<string | null>(null)
   const [cambiando, setCambiando] = useState(false)
 
-  useEffect(() => { cargarMunicipios().then(setLista).catch(() => setError('No pudimos cargar la lista de municipios.')) }, [])
+  useEffect(() => { cargarMunicipios().then(setLista).catch(() => setErrorLista('No pudimos cargar la lista de municipios. Abre la app una vez con internet.')) }, [])
+  const resultados = useMemo(() => buscar(lista, q), [q, lista])
 
-  const resultados = useMemo(() => {
-    const t = sinTildes(q)
-    if (t.length < 2) return []
-    // Primero el nombre exacto, luego los que empiezan igual, luego los que lo contienen, al final el departamento.
-    const puntaje = (m: Municipio) => {
-      const n = sinTildes(m.nombre)
-      const palabras = n.split(/[\s,.-]+/)
-      if (n === t) return 0
-      if (palabras.includes(t)) return 0.5 // "cali" → "Santiago de Cali"
-      if (n.startsWith(t)) return 1
-      if (palabras.some((w) => w.startsWith(t))) return 1.5
-      if (n.includes(t)) return 2
-      return sinTildes(m.depto).includes(t) ? 3 : 9
+  const usarGps = async () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) { setGps({ tipo: 'sin_gps' }); return }
+    setGps({ tipo: 'buscando' })
+    try { await usarMiUbicacion(); setCambiando(false); setGps({ tipo: 'libre' }) }
+    catch (e) {
+      const permiso = await navigator.permissions?.query({ name: 'geolocation' }).then((p) => p.state).catch(() => null)
+      setGps(permiso === 'denied' ? { tipo: 'sin_permiso' }
+        : { tipo: 'error', texto: e instanceof Error ? e.message : 'No pudimos usar tu ubicación. Busca tu municipio por nombre.' })
     }
-    return lista.map((m) => ({ m, p: puntaje(m) })).filter((x) => x.p < 9)
-      .sort((a, b) => a.p - b.p || a.m.nombre.length - b.m.nombre.length).slice(0, 8).map((x) => x.m)
-  }, [q, lista])
-
-  const gps = async () => {
-    setBuscando(true); setError(null)
-    try { await usarMiUbicacion(); setCambiando(false) }
-    catch (e) { setError(e instanceof Error ? e.message : 'No pudimos usar tu ubicación.') }
-    finally { setBuscando(false) }
   }
 
-  const elegir = municipio && !cambiando
+  const buscando = !municipio || cambiando
   return (
-    <div className="space-y-5">
-      <section className="space-y-1">
-        <h1 className="text-3xl font-extrabold leading-tight text-marca-800">Cuídate del dengue</h1>
-        <p className="text-slate-700">Mira el riesgo en tu zona, aprende qué hacer y sabe cuándo consultar. Funciona sin internet.</p>
-      </section>
+    <div className="space-y-8">
+      {buscando ? (
+        <>
+          <section aria-labelledby="hero" className="space-y-3 pt-4">
+            <h1 id="hero" className="text-display">{cambiando ? 'Cambia tu municipio' : 'Entiende el riesgo. Actúa a tiempo.'}</h1>
+            {!cambiando && <p>Mira el riesgo de dengue donde vives y sabe qué hacer. Funciona sin internet.</p>}
+          </section>
 
-      {elegir ? (
-        <section className="tarjeta flex items-center justify-between gap-3" aria-label="Tu municipio">
-          <div className="min-w-0">
-            <p className="text-sm text-slate-600">Tu municipio</p>
-            <p className="truncate text-xl font-bold">{titulo(municipio.nombre)}</p>
-            <p className="truncate text-sm text-slate-600">{titulo(municipio.depto)}</p>
-          </div>
-          <button type="button" className="min-h-tactil rounded-lg px-3 font-semibold text-marca-700 underline" onClick={() => setCambiando(true)}>Cambiar</button>
-        </section>
-      ) : (
-        <section className="tarjeta space-y-3" aria-label="Elige tu municipio">
-          <h2 className="text-xl font-bold">¿En qué municipio estás?</h2>
-          <button type="button" className="btn btn-primario" onClick={gps} disabled={buscando}>
-            {buscando ? 'Buscando…' : 'Usar mi ubicación'}
-          </button>
-          <p className="text-center text-sm text-slate-600">o búscalo por nombre</p>
-          <label className="block">
-            <span className="sr-only">Buscar municipio</span>
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej. Cali, Tuluá, Bucaramanga"
-              autoComplete="off" className="min-h-tactil w-full rounded-xl border-2 border-slate-300 px-4 py-3 text-lg" />
-          </label>
-          {q.trim().length >= 2 && resultados.length === 0 && lista.length > 0 && (
-            <p className="text-sm text-slate-600">No encontramos ese municipio. Revisa cómo lo escribiste.</p>
-          )}
-          <p className="sr-only" role="status">{resultados.length > 0 ? `${resultados.length} municipios encontrados` : ''}</p>
-          {resultados.length > 0 && (
-            <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200">
-              {resultados.map((m) => (
-                <li key={m.cod}>
-                  <button type="button" className="flex min-h-[52px] w-full flex-col items-start justify-center px-4 py-2 text-left hover:bg-marca-50"
-                    onClick={() => { elegirMunicipio(m); setQ(''); setCambiando(false) }}>
-                    <span className="font-semibold">{titulo(m.nombre)}</span>
-                    <span className="text-sm text-slate-600">{titulo(m.depto)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {error && <Aviso tipo="error">{error}</Aviso>}
-          {municipio && (
-            <div className="flex gap-2">
-              <button type="button" className="btn btn-suave" onClick={() => setCambiando(false)}>Cancelar</button>
-              <button type="button" className="btn btn-suave" onClick={() => { olvidarMunicipio(); setCambiando(false) }}>Quitar</button>
+          <section aria-label="Elige tu municipio" className="space-y-4">
+            <div>
+              <label htmlFor="buscar-municipio" className="mb-1 block text-label">Busca tu municipio</label>
+              <div className="relative">
+                <Icono nombre="buscar" className="pointer-events-none absolute left-4 top-1/2 h-6 w-6 -translate-y-1/2 text-petroleo" />
+                <input id="buscar-municipio" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej. Cali, Tuluá, Bucaramanga…" name="municipio" spellCheck={false}
+                  autoComplete="off" enterKeyHint="search" className="campo pl-12" aria-describedby="estado-busqueda" />
+              </div>
+              <p id="estado-busqueda" role="status" className="mt-1 text-aux text-petroleo-suave">
+                {q.trim().length >= 2 && resultados.length === 0 && lista.length > 0 ? 'No encontramos ese municipio. Revisa cómo lo escribiste.'
+                  : resultados.length > 0 ? `${resultados.length} ${resultados.length === 1 ? 'municipio encontrado' : 'municipios encontrados'}` : 'Escribe al menos 2 letras.'}
+              </p>
             </div>
-          )}
-        </section>
+            {resultados.length > 0 && (
+              <ul className="border-t border-petroleo/10">
+                {resultados.map((m) => (
+                  <li key={m.cod} className="border-b border-petroleo/10">
+                    <button type="button" className="flex min-h-[56px] w-full flex-col items-start justify-center px-1 py-2 text-left transition-colors duration-claro ease-claro hover:bg-agua/40"
+                      onClick={() => { elegirMunicipio(m); setQ(''); setCambiando(false) }}>
+                      <span className="text-label">{titulo(m.nombre)}</span>
+                      <span className="text-aux text-petroleo-suave">{titulo(m.depto)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {errorLista && <p role="alert" className="flex gap-2 text-aux font-bold text-urgencia"><Icono nombre="alerta" className="h-4 w-4 shrink-0" />{errorLista}</p>}
+
+            <div className="space-y-2 pt-2">
+              <button type="button" className="btn btn-secundario" onClick={usarGps} disabled={gps.tipo === 'buscando'}>
+                <Icono nombre="ubicacion" />{gps.tipo === 'buscando' ? 'Buscando tu ubicación…' : 'Usar mi ubicación'}
+              </button>
+              <p role="status" className="text-aux text-petroleo-suave">
+                {gps.tipo === 'buscando' ? 'Puede tardar unos segundos. Tu ubicación exacta no sale del teléfono.'
+                  : gps.tipo === 'sin_permiso' || gps.tipo === 'sin_gps' ? TEXTO_GPS[gps.tipo]
+                  : gps.tipo === 'error' ? gps.texto
+                  : 'Solo usamos tu ubicación para encontrar tu municipio.'}
+              </p>
+            </div>
+            {municipio && (
+              <div className="flex gap-2">
+                <button type="button" className="btn-fantasma" onClick={() => setCambiando(false)}>Cancelar</button>
+                <button type="button" className="btn-fantasma" onClick={() => { olvidarMunicipio(); setCambiando(false) }}>Quitar mi municipio</button>
+              </div>
+            )}
+          </section>
+        </>
+      ) : (
+        <>
+          <section aria-label="Tu municipio" className="space-y-1 pt-2">
+            <h1 className="text-display">{titulo(municipio.nombre)}</h1>
+            <p className="flex items-center gap-1 text-petroleo-suave">
+              {titulo(municipio.depto)}
+              <button type="button" className="btn-fantasma ml-1" onClick={() => setCambiando(true)}>Cambiar</button>
+            </p>
+          </section>
+
+          <Vigente prediccion={paquete?.prediccion_vigente ?? null} cargando={cargandoPaquete} error={errorPaquete} />
+
+          <Link to="/lugar" className="btn btn-primario">Evaluar mi entorno</Link>
+
+          <nav aria-label="Qué quieres hacer">
+            {ACCIONES.map((a) => (
+              <Link key={a.a} to={a.a} className="fila-accion">
+                <Icono nombre={a.i} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-label">{a.t}</span>
+                  <span className="block text-aux text-petroleo-suave">{a.internet && !enLinea ? 'Necesita internet' : a.d}</span>
+                </span>
+                <Icono nombre="chevron" className="h-5 w-5 shrink-0 text-petroleo-suave" />
+              </Link>
+            ))}
+          </nav>
+        </>
       )}
 
-      {!municipio && <p className="text-sm text-slate-700" role="status">Elige tu municipio para activar las opciones de abajo. “Mis datos” siempre está disponible.</p>}
-
-      <nav aria-label="Qué quieres hacer" className="grid gap-3">
-        {ACCIONES.map((a) => {
-          const sinMuni = !municipio && a.a !== '/mis-datos'
-          return (
-            <Link key={a.a} to={a.a} aria-disabled={sinMuni}
-              className={`tarjeta flex items-center gap-4 ${sinMuni ? 'pointer-events-none opacity-50' : 'hover:border-marca-600'}`}
-              onClick={(e) => sinMuni && e.preventDefault()} tabIndex={sinMuni ? -1 : 0}>
-              <span className="rounded-full bg-marca-100 p-3 text-marca-700"><Icono nombre={a.i} /></span>
-              <span>
-                <span className="block text-lg font-bold">{a.t}</span>
-                <span className="block text-sm text-slate-600">{a.d}</span>
-              </span>
-            </Link>
-          )
-        })}
-      </nav>
-
-      <Aviso>No pedimos nombre, documento ni dirección. Alerta Dengue no diagnostica ni reemplaza la consulta médica. Si te sientes mal, ve a un centro de salud o llama al 123.</Aviso>
+      <footer className="space-y-3">
+        <Link to="/mis-datos" className="btn-fantasma -ml-3 inline-flex items-center gap-2"><Icono nombre="datos" className="h-5 w-5" /> Mis datos guardados</Link>
+        <p className="text-aux text-petroleo-suave">
+          No pedimos nombre, documento ni dirección. Dengue en Claro no diagnostica ni reemplaza la consulta médica. {TEXTOS.urgencias}
+        </p>
+      </footer>
     </div>
+  )
+}
+
+/** Anillos del riesgo vigente del municipio (paquete offline) o punteados si aún no hay estimación. */
+function Vigente({ prediccion, cargando, error }: { prediccion: PrediccionVigente | null; cargando: boolean; error: string | null }) {
+  const info = infoNivel(prediccion ? prediccion.nivel : 'sin_datos')
+  return (
+    <section aria-live="polite" aria-label="Riesgo vigente" className="flex items-center gap-5">
+      <RiskRings nivel={prediccion ? prediccion.nivel : 'sin_datos'} tamano="md" />
+      <div className="min-w-0">
+        {prediccion ? (
+          <>
+            <p className={`font-display text-h2 ${info.claseTexto}`}><span aria-hidden="true" className="mr-2">{info.simbolo}</span>{info.etiqueta} esta semana</p>
+            <p className="text-aux text-petroleo-suave">Dato del {fechaLarga(prediccion.emitida_en)}</p>
+          </>
+        ) : (
+          <>
+            <p className="font-display text-h3 text-sin-datos">{cargando ? 'Buscando datos de tu municipio…' : 'Aún sin estimación para esta semana'}</p>
+            {!cargando && <p className="text-aux text-petroleo-suave">{error ?? 'Cuando haya datos, aquí verás el riesgo de tu municipio.'}</p>}
+          </>
+        )}
+      </div>
+    </section>
   )
 }
