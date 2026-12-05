@@ -189,6 +189,8 @@ Reglas comunes:
 
 Público. Todo lo que pinta el mapa nacional del panel en una sola respuesta, un registro por municipio (1.122). El panel lo une por `cod` con `municipios.geojson` y suma por `cod_dpto` para los departamentos. Responde con `Cache-Control: public, max-age=600`. Acepta `anio` y `semana` como 3.1.
 
+**Modelo que se muestra (5-dic):** sin `anio` ni `semana`, si `ml/export` tiene el conectado y su backtest está cargado, sale la última emisión del conectado (semana 48 de 2024, 150 municipios; los demás `sin_datos`). `modelo` trae entonces `"nombre": "Modelo A conectado"`, `"conectado": true`, `"municipios_con_prediccion": 150`, `version_modelo` sin el sufijo `-backtest` y los `umbrales` y `metricas_test` del conectado. Si no, sale como antes (`"conectado": false`). Lo mismo aplica a 3.1 y 3.2.
+
 **Lo observado y lo estimado nunca van en el mismo campo.** Cada municipio trae cuatro bloques: `observado` (casos notificados), `modelo` (predicción), `contexto` (territorio) y `comunidad` (señales de la app). La metadata también va separada: `observado` dice hasta qué semana llegan los casos; `modelo`, la semana predicha, la versión, los umbrales y las métricas de prueba.
 
 ```json

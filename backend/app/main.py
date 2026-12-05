@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,6 +18,7 @@ from .features.clima.router import router as clima
 from .features.evaluacion.router import router as evaluacion
 from .features.modelos.router import router as modelos
 from .features.municipios.router import router as municipios
+from .features.panel.backtest import sincronizar as sincronizar_backtest
 from .features.panel.mapa import router as mapa
 from .features.panel.router import router as panel
 from .features.salud.router import router as salud
@@ -25,6 +28,12 @@ from .seguridad import limiter
 settings = get_settings()
 # shortcut: create_all en el arranque en vez de migraciones (Alembic); cambiar si las tablas cambian con datos reales.
 crear_tablas()
+try:  # cambio de modelo con solo desplegar: carga el backtest del conectado si es de otra versión
+    _carga = sincronizar_backtest()
+    if _carga:
+        logging.getLogger("uvicorn.error").info("backtest del conectado cargado: %s", _carga)
+except Exception as e:  # sin base o sin archivos, la API arranca igual y el mapa usa el modelo base
+    logging.getLogger("uvicorn.error").warning("no se pudo sincronizar el backtest: %s", e)
 
 app = FastAPI(
     title="Alerta Dengue API",

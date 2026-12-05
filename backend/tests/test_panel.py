@@ -219,3 +219,32 @@ def test_backtest_no_entra_al_mapa(client):
             db.query(m.PrediccionRiesgo).filter(m.PrediccionRiesgo.version_modelo.like("%-backtest")).delete(
                 synchronize_session=False)
             db.commit()
+
+
+def test_mapa_prefiere_la_ultima_emision_del_conectado(client, admin, monkeypatch):
+    """Con el conectado en ml/export y su backtest cargado, el mapa y el ranking muestran su última semana,
+    aunque haya predicciones del modelo base más recientes. Sin backtest, vuelve al base."""
+    from app.features.panel import mapa
+    monkeypatch.setattr(mapa, "version_conectado", lambda: "4.1.0")
+    with SessionLocal() as db:
+        for s, p in ((47, 0.2), (48, 0.81)):
+            db.add(m.PrediccionRiesgo(cod_divipola="76834", anio=2024, semana_epi=s, probabilidad=p, nivel="alto",
+                                      version_modelo="4.1.0-backtest"))
+        db.add(m.PrediccionRiesgo(cod_divipola="76834", anio=2026, semana_epi=49, probabilidad=0.5, nivel="medio",
+                                  version_modelo="1.0.0"))
+        db.commit()
+    try:
+        d = client.get("/v1/mapa/nacional").json()["modelo"]
+        assert (d["anio"], d["semana"], d["version_modelo"], d["conectado"]) == (2024, 48, "4.1.0", True)
+        assert d["municipios_con_prediccion"] == 1 and d["nombre"] == "Modelo A conectado"
+        r = client.get("/v1/mapa/riesgo?nivel=municipio").json()
+        assert next(v for v in r["valores"] if v["cod"] == "76834")["probabilidad"] == 0.81
+        assert client.get("/v1/panel/ranking", headers=admin).json()["semana"] == 48
+        # Una semana pedida a mano sigue saliendo de las predicciones semanales.
+        assert client.get("/v1/mapa/nacional?anio=2026&semana=49").json()["modelo"]["conectado"] is False
+    finally:
+        with SessionLocal() as db:
+            db.query(m.PrediccionRiesgo).filter(m.PrediccionRiesgo.version_modelo.in_(["4.1.0-backtest"])).delete(
+                synchronize_session=False)
+            db.query(m.PrediccionRiesgo).filter_by(anio=2026).delete(synchronize_session=False)
+            db.commit()
