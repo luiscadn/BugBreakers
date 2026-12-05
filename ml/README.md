@@ -4,6 +4,10 @@
 | --- | --- |
 | `notebooks/modelos_dengue_colab.ipynb` | Ingesta por API, EDA, limpieza, entrenamiento y exportación (corrida de los modelos entregados) |
 | `notebooks/experimentos_modelo_a.ipynb` | Segunda corrida completa, con los experimentos del Modelo A |
+| `notebooks/modelos_dengue_colab_v4.ipynb` | Plan de mejora v4 (Carol), sin salidas; ver "Versión 4" |
+| `correr_notebook_local.py` | Corre un cuaderno de Colab en un PC, celda por celda, con avance en `data/ml_local/avance.log` |
+| `experimentos_v4_mejoras.py` | Experimentos X1–X4 que se agregan al final del cuaderno v4 |
+| `export/v4_local/` | Métricas de la corrida local v4 y de los experimentos |
 | `notebooks/pip_freeze_colab.txt` | Versiones instaladas en Colab en la segunda corrida |
 | `anticipacion.py` | Anticipación y falsas alarmas del modelo base entregado, desde el backtest |
 | `export/` | ONNX, JSON de metadatos y casos de prueba |
@@ -190,6 +194,67 @@ Gradient Boosting, corrida de experimentos (150 municipios). Fuente: `export/exp
 - Los modelos entregados se entrenaron con 142 municipios: en esa sesión de Colab faltaba la elevación de 8 (caché de altitud anterior a la selección final) y sus filas se descartaron.
 - En una corrida limpia entran los 150 (100.635 filas en vez de 95.243), gana Random Forest en validación (F1 de prueba 0,787; ONNX de 10,4 MB, por encima del límite de 5 MB) y el conectado queda en F1 0,860 y ROC-AUC 0,892.
 - **Se mantienen los modelos entregados:** la calidad es equivalente (F1 0,784 frente a 0,787) y la API y la app ya están integradas con ellos. El Modelo B salió idéntico.
+
+## Versión 4: corrida local y experimentos (4-dic-2026)
+
+El cuaderno `notebooks/modelos_dengue_colab_v4.ipynb` es el de la v1 más el plan de mejora v4: variables nuevas, Optuna con validación temporal, umbrales por falsos positivos, Chronos-Bolt, Cali, SINAN y TabPFN. Se corrió completo en un PC (i7-13620H, 16 hilos, sin GPU) con `correr_notebook_local.py`. Los experimentos extra de `experimentos_v4_mejoras.py` se agregan como celdas al final.
+
+```bash
+python -m venv ml/.venv            # Windows: torch de CPU (la versión CUDA la bloquea el control de aplicaciones)
+ml/.venv/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+ml/.venv/Scripts/python -m pip install scikit-learn==1.6.1 pandas==2.2.3 numpy==2.4.6 scipy==1.16.3 skl2onnx==1.20.0 \
+    onnx==1.23.2 onnxruntime==1.32.0 epiweeks==2.4.0 seaborn==0.13.2 matplotlib==3.10.0 pyarrow==23.0.1 requests==2.32.4 \
+    optuna nbformat nbclient ipykernel ipython chronos-forecasting tabpfn
+ml/.venv/Scripts/python ml/correr_notebook_local.py ml/notebooks/modelos_dengue_colab_v4.ipynb --extra ml/experimentos_v4_mejoras.py
+Get-Content data/ml_local/avance.log -Wait -Tail 20    # avance por celda
+```
+
+- **Tiempo:** 17,9 min el cuaderno completo y 24,8 min con los experimentos. La parte v1 tarda 4,5 min. Optuna se lleva unos 6 min por modelo y Chronos en CPU 3,5 min.
+- **Salidas:** en `data/ml_local/`, que no se versiona: el cuaderno ejecutado y los ONNX v4. Las tablas de métricas están en `export/v4_local/`.
+- **Corrección en el cuaderno:** la celda V4·B1 (Cali) fallaba con numpy 2 porque `np.where` mezclaba texto con `np.nan`. Ahora usa `None`. Con eso entran 13.113 fichas de Cali, de 2022 y 2023.
+- **No corrió:**
+  - SINAN Brasil: `pysus` carga una DLL que bloquea el control de aplicaciones de Windows.
+  - TabPFN: pide aceptar la licencia y un token de Prior Labs.
+  - En los dos casos el cuaderno sigue sin ellos.
+
+### Resultados en prueba 2023–2024
+
+La prueba 2023–2024 ya se había mirado antes y los cinco criterios de umbral de X2 se compararon sobre ella. Por eso son cifras para elegir entre alternativas, no una prueba limpia: la prueba limpia necesita 2025.
+
+| Modelo A | ROC-AUC | PR-AUC | Brier | Sensibilidad | Precisión | F1 | Falsos positivos | ¿Mínimos? |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Base v1 (en la app) | 0,56 | 0,68 | 0,30 | 0,96 | 0,66 | 0,78 | 88 % | No |
+| Base v4 | 0,672 | 0,775 | 0,281 | 0,543 | 0,750 | 0,630 | 32,7 % | No |
+| Base v4 + límite futuro | 0,703 | 0,798 | 0,246 | 0,684 | 0,747 | 0,714 | 41,8 % | No |
+| Conectado v1 | 0,89 | 0,94 | 0,13 | 0,92 | 0,80 | 0,86 | 43 % | No (FP) |
+| Conectado v4 + Chronos (umbral v4) | 0,905 | 0,947 | 0,125 | 0,958 | 0,775 | 0,857 | 50,2 % | No |
+| **Conectado v4 + límite futuro, umbral por sensibilidad del 85 %** | **0,910** | **0,951** | **0,121** | **0,913** | **0,831** | **0,870** | **33,5 %** | **Sí** |
+| Conectado v4 + límite futuro, probabilidad calibrada ≥ 0,5 | 0,910 | 0,951 | 0,127 (calibrado) | 0,803 | 0,906 | 0,851 | 15,1 % | Sí |
+
+- **Límite futuro** (experimento X1) es el límite del canal endémico en las semanas que se predicen (t+2 a t+4) y su relación con los casos recientes. Sale de los 5 años anteriores, así que se conoce de antemano y no filtra información de la prueba. Explica el cambio de distribución: en 2023–2024 el canal quedó bajo por los años 2020–2021, y el 64 % de las semanas de prueba son brote, frente al 37 % en validación.
+- **Umbral** (X2):
+  - El de la v4 (35 % de falsos positivos sobre la validación) da 50 % de falsos positivos en la prueba: las semanas sin brote de 2023–2024 tienen puntajes más altos que las de años anteriores.
+  - Fijar el umbral por sensibilidad del 85 % en la validación aguanta mejor el cambio. Lo mismo pasa con usar la probabilidad calibrada con la isotónica fuera de muestra.
+  - El umbral fijado solo con 2022 empeora todo.
+- **Mejor opción:** el conectado con límite futuro llega a las metas mínimas sin Chronos. Así la API no tendría que correr un modelo de 200 MB. Contra las metas ideales cumple ROC-AUC, PR-AUC, Brier, sensibilidad y F1. No cumple precisión (0,831 frente a 0,85) ni falsos positivos (33,5 % frente a 15 %). Con la probabilidad calibrada los falsos positivos bajan al 15 %, pero la sensibilidad cae a 0,80.
+- **El modelo base sigue sin servir como predicción:** sin casos recientes, ninguna variante pasa de ROC-AUC 0,70. Mejora a la v1, pero no llega a los mínimos.
+
+| Modelo B (prueba en Tuluá) | Sensibilidad | Precisión | F1 | ROC-AUC | Brier | ¿Mínimos? |
+| --- | --- | --- | --- | --- | --- | --- |
+| Regla grupos de riesgo OPS | 0,754 | 0,505 | 0,605 | – | – | No |
+| v1 en la app (red) | 0,905 | 0,481 | 0,628 | 0,685 | 0,221 | No |
+| GB Colombia v4 (Bucaramanga, Tuluá y Cali) | 0,823 | 0,523 | 0,639 | 0,716 | 0,211 | No |
+| Promedio GB v4 + v1, sensibilidad 85 % en validación | 0,857 | 0,514 | 0,643 | 0,716 | 0,205 | No (F1, ROC-AUC, Brier) |
+
+- La v4 con Cali mejora la discriminación: ROC-AUC 0,716 en Tuluá y 0,727 en Bucaramanga, frente a 0,685 y 0,641 de la v1. Aun así, ninguna variante llega a ROC-AUC 0,75 ni a Brier < 0,20. Con las variables que trae la ficha, este parece el techo.
+- Para subirlo hacen falta variables clínicas que se puedan preguntar antes de la consulta: comorbilidades, náuseas, petequias. Las trae SINAN Brasil, pero hay que correrlo en Colab o en Linux, por el bloqueo de `pysus` en Windows.
+
+### Qué falta para usar la v4
+
+1. **Que Carol revise X1 y X2** y decida si el conectado con límite futuro reemplaza al conectado v1. Hay que exportarlo a ONNX: el cuaderno todavía exporta el conectado v4 sin límite futuro.
+2. **Paquete del municipio:** debe llevar el límite del canal de las 53 semanas del año. La API o la app calculan con él `log_lim_fut_*` y las brechas.
+3. **Casos recientes:** el conectado sigue necesitando casos semanales, y no hay datos públicos después de 2024. En la API y en la app sigue el modelo base.
+4. **Prueba limpia:** reentrenar con `ANIO_FIN = 2025` cuando el INS publique 2025, y evaluar ahí una sola vez.
 
 ### Pendiente
 
