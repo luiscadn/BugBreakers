@@ -151,9 +151,9 @@ export default function MapaDepartamento() {
 
         {datos && limites && (
           <>
-            <div className="mapa-claro h-80" role="region" aria-label={`Mapa de ${nombreDpto}. Debajo hay una tabla con la misma información`}>
+            <div className="mapa-claro base-clara h-80" role="region" aria-label={`Mapa de ${nombreDpto}. Debajo hay una tabla con la misma información`}>
               <MapContainer bounds={limites} className="h-full w-full" scrollWheelZoom={false}>
-                {enLinea && <TileLayer attribution="© OpenStreetMap" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" opacity={0.55} />}
+                {enLinea && <TileLayer attribution='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" opacity={0.55} />}
                 <GeoJSON key={`${municipio?.cod}-${nivel}-${riesgo ? 'api' : 'local'}`} data={datos} style={estilo}
                   onEachFeature={(f, capa) => {
                     const p = f.properties as Props

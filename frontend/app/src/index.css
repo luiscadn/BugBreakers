@@ -93,7 +93,10 @@
   .medalla { @apply flex shrink-0 items-center justify-center rounded-full bg-marfil shadow-[0_0_0_6px_rgba(248,245,235,0.12)]; }
 
   /* Mapas: teselas desaturadas (DESIGN.md, "Cartographic"). */
-  .mapa-claro { @apply overflow-hidden rounded-contenedor bg-agua; }
+  /* isolation: las capas internas de Leaflet (z-index 400–1000) no se montan sobre la cabecera, la barra ni Zancu. */
+  .mapa-claro { @apply relative z-0 overflow-hidden rounded-contenedor bg-agua; isolation: isolate; }
+  /* Sin filtro de grises (pesado en celulares): el mapa se aclara con la transparencia de la capa sobre el fondo agua. */
+  .mapa-claro.base-clara .leaflet-tile-pane { filter: none; }
   .mapa-claro .leaflet-tile-pane { filter: grayscale(1) contrast(.9) brightness(1.05); }
   .mapa-claro .leaflet-container { background: theme('colors.agua'); }
   .marcador-centro { background: none; border: 0; }
