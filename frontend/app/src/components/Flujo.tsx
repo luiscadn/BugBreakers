@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icono, type NombreIcono } from './Iconos'
+import { Ilustracion, type NombreIlustracion } from './Ilustraciones'
+import BotonEscuchar, { armarLectura } from './Voz'
 
 export type Valores = Record<string, string | number | null>
 
@@ -7,12 +9,14 @@ interface Base {
   id: string; titulo: string; ayuda?: string; mostrarSi?: (r: Valores) => boolean
   /** Ícono grande del tema de la pregunta y nombre de la sección ("Tu casa y tu entorno", "El clima"…). */
   icono?: NombreIcono; seccion?: string
+  /** Pictograma grande del tema (síntomas, signos de alarma): se entiende sin leer. */
+  ilustracion?: NombreIlustracion
 }
 /** Ícono por defecto de las respuestas sí / no / no sé. */
 const ICONO_SNS: Record<string, NombreIcono> = { si: 'si', no: 'no', no_se: 'duda' }
 export interface PreguntaOpciones extends Base {
   tipo: 'opciones'
-  opciones: { valor: string; etiqueta: string; detalle?: string; icono?: NombreIcono; escala?: number }[]
+  opciones: { valor: string; etiqueta: string; detalle?: string; icono?: NombreIcono; escala?: number; ilustracion?: NombreIlustracion }[]
   /** `cuadricula`: tarjetas grandes en 2 columnas (urbana / rural, escalas de lluvia y calor). */
   disposicion?: 'lista' | 'cuadricula'
   /** Si devuelve true, el flujo termina de inmediato con lo respondido hasta aquí. */
@@ -24,7 +28,15 @@ export interface PreguntaNumero extends Base {
   tipo: 'numero'; min: number; max: number; unidad: string; permitirNoSe?: boolean; inicial?: number
 }
 export interface PreguntaEdad extends Base { tipo: 'edad' }
-export type Pregunta = PreguntaOpciones | PreguntaNumero | PreguntaEdad
+/**
+ * Selección visual de varios objetos (reconocer antes que leer). Cada objeto es una variable sí / no:
+ * lo tocado = 'si', lo demás = 'no'. "No estoy seguro" deja todas en 'no_se' (que nunca baja el riesgo).
+ */
+export interface PreguntaMultiple extends Base {
+  tipo: 'multiple'
+  opciones: { id: string; etiqueta: string; ilustracion: NombreIlustracion }[]
+}
+export type Pregunta = PreguntaOpciones | PreguntaNumero | PreguntaEdad | PreguntaMultiple
 
 interface Props {
   preguntas: Pregunta[]
@@ -85,6 +97,12 @@ export default function Flujo({ preguntas, onTerminar, onCancelar, nombre }: Pro
   const total = visibles.length
   const alarma = q.tipo === 'opciones' && q.marca === 'alarma'
   const icono: NombreIcono = q.icono ?? (alarma ? 'alerta' : 'sintomas')
+  const lectura = armarLectura([
+    alarma && 'Signo de alarma',
+    q.titulo, q.ayuda,
+    q.tipo === 'opciones' && `Opciones: ${q.opciones.map((o) => o.etiqueta).join(', ')}`,
+    q.tipo === 'multiple' && `Toca las imágenes de lo que haya: ${q.opciones.map((o) => o.etiqueta).join(', ')}. Si no hay ninguno, toca Ninguno de estos`,
+  ])
   return (
     <section aria-label={nombre} className="flex flex-col">
       <div className="flex items-center justify-between">
@@ -101,16 +119,22 @@ export default function Flujo({ preguntas, onTerminar, onCancelar, nombre }: Pro
 
       <div key={q.id} className="pregunta-entra flex flex-col" style={{ '--dx': `${dx}px` } as React.CSSProperties}>
         <div className={`mt-6 rounded-[24px] p-6 ${alarma ? 'bg-urgencia-fondo' : 'bg-blanco shadow-tarjeta'}`}>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span aria-hidden="true" className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${alarma ? 'bg-urgencia text-blanco' : 'bg-agua text-turquesa-texto'}`}>
               <Icono nombre={icono} className="h-7 w-7" />
             </span>
             {alarma ? (
-              <p className="inline-flex items-center gap-2 rounded-pill bg-blanco px-3 py-1 text-aux font-bold text-urgencia">
+              <p className="inline-flex items-center gap-2 whitespace-nowrap rounded-pill bg-blanco px-3 py-1 text-aux font-bold text-urgencia">
                 <Icono nombre="alerta" className="h-4 w-4" /> Signo de alarma
               </p>
             ) : q.seccion ? <p className="text-aux font-bold text-turquesa-texto">{q.seccion}</p> : null}
+            <BotonEscuchar texto={lectura} clave={q.id} auto className="ml-auto" />
           </div>
+          {q.ilustracion && (
+            <div className={`mt-4 flex justify-center rounded-[20px] py-3 ${alarma ? 'bg-blanco/70' : 'bg-marfil'}`}>
+              <Ilustracion nombre={q.ilustracion} className="h-32 w-40" />
+            </div>
+          )}
           <h1 ref={titulo} tabIndex={-1} className="mt-4 outline-none">{q.titulo}</h1>
           {q.ayuda && <p className="mt-2 text-aux text-petroleo-suave">{q.ayuda}</p>}
         </div>
@@ -122,7 +146,7 @@ export default function Flujo({ preguntas, onTerminar, onCancelar, nombre }: Pro
               return (
                 <button key={o.valor} type="button" aria-pressed={activa} onClick={() => tocar(o.valor, q.corta?.(o.valor) ?? false)}
                   className={`flex min-h-[124px] flex-col items-start justify-between rounded-[20px] border-2 p-4 text-left transition-all duration-claro ease-claro active:scale-[0.98] ${activa ? 'border-turquesa bg-agua' : 'border-transparent bg-blanco shadow-tarjeta hover:border-turquesa/40'}`}>
-                  {o.escala !== undefined ? <Escala n={o.escala} icono={o.icono ?? 'gota'} activa={activa} /> : (
+                  {o.ilustracion ? <Ilustracion nombre={o.ilustracion} className="h-20 w-full" /> : o.escala !== undefined ? <Escala n={o.escala} icono={o.icono ?? 'gota'} activa={activa} /> : (
                     <span aria-hidden="true" className={`flex h-11 w-11 items-center justify-center rounded-xl ${activa ? 'bg-turquesa text-blanco' : 'bg-agua text-turquesa-texto'}`}>
                       <Icono nombre={o.icono ?? 'info'} />
                     </span>
@@ -161,6 +185,10 @@ export default function Flujo({ preguntas, onTerminar, onCancelar, nombre }: Pro
           </div>
         )}
 
+        {q.tipo === 'multiple' && (
+          <Multiple key={q.id} q={q} inicial={resp} onOk={(vals) => avanzar({ ...resp, ...vals })} />
+        )}
+
         {q.tipo === 'numero' && (
           <Numero key={q.id} q={q} inicial={(resp[q.id] as number | null | undefined) ?? q.inicial ?? q.min} onOk={(v) => responder(v)} />
         )}
@@ -182,6 +210,39 @@ function Escala({ n, icono, activa }: { n: number; icono: NombreIcono; activa: b
         </span>
       ))}
     </span>
+  )
+}
+
+/** Cuadrícula de objetos ilustrados: se tocan los que hay y se continúa. */
+function Multiple({ q, inicial, onOk }: { q: PreguntaMultiple; inicial: Valores; onOk: (v: Valores) => void }) {
+  const [sel, setSel] = useState<Set<string>>(() => new Set(q.opciones.filter((o) => inicial[o.id] === 'si').map((o) => o.id)))
+  const alternar = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const todos = (valor: (id: string) => string) => onOk(Object.fromEntries(q.opciones.map((o) => [o.id, valor(o.id)])))
+  return (
+    <div className="mt-5 space-y-3">
+      <div className="grid grid-cols-2 gap-3" role="group" aria-label={q.titulo}>
+        {q.opciones.map((o) => {
+          const activa = sel.has(o.id)
+          return (
+            <button key={o.id} type="button" aria-pressed={activa} onClick={() => alternar(o.id)}
+              className={`relative flex flex-col items-center rounded-[20px] border-2 px-2 pb-3 pt-4 transition-all duration-claro ease-claro active:scale-[0.97] ${activa ? 'border-turquesa bg-brote/40' : 'border-transparent bg-blanco shadow-tarjeta'}`}>
+              <span aria-hidden="true" className={`absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full border-2 ${activa ? 'border-turquesa bg-turquesa text-blanco' : 'border-petroleo/20 bg-blanco'}`}>
+                {activa && <Icono nombre="check" className="h-4 w-4" />}
+              </span>
+              <Ilustracion nombre={o.ilustracion} className="h-24 w-full" />
+              <span className="mt-2 text-center text-label leading-tight">{o.etiqueta}</span>
+            </button>
+          )
+        })}
+      </div>
+      <button type="button" className="btn btn-primario" disabled={sel.size === 0} onClick={() => todos((id) => (sel.has(id) ? 'si' : 'no'))}>
+        {sel.size === 0 ? 'Toca lo que haya' : `Continuar (${sel.size} ${sel.size === 1 ? 'marcado' : 'marcados'})`}
+      </button>
+      <div className="grid grid-cols-2 gap-3">
+        <button type="button" className="btn btn-secundario px-2 text-label" onClick={() => todos(() => 'no')}>Ninguno de estos</button>
+        <button type="button" className="btn btn-secundario px-2 text-label" onClick={() => todos(() => 'no_se')}>No estoy seguro</button>
+      </div>
+    </div>
   )
 }
 

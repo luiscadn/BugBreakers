@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { TEXTOS } from '../../components/Avisos'
 import { Icono, type NombreIcono } from '../../components/Iconos'
 import Ondas from '../../components/Ondas'
+import BotonEscuchar, { armarLectura } from '../../components/Voz'
 import RequiereMunicipio from '../../components/RequiereMunicipio'
 
 const PASOS: { i: NombreIcono; t: string }[] = [
@@ -17,7 +18,7 @@ export default function IntroSintomas() {
         <section className="bloque-marca sube-suave px-6 pb-7 pt-7">
           <Ondas className="absolute -right-28 -top-28 h-80 w-80" />
           <div className="relative">
-            <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brote text-petroleo"><Icono nombre="sintomas" /></span>
+            <div className="flex items-center justify-between gap-3"><span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brote text-petroleo"><Icono nombre="sintomas" /></span><BotonEscuchar texto={armarLectura(['Revisemos cómo te sientes', TEXTOS.inicioSintomas, 'Primero te preguntamos por signos de alarma. Toma menos de 2 minutos. Si te sientes muy mal, llama al 123', TEXTOS.menor, 'Toca Empezar'])} oscuro /></div>
             <h1 className="mt-4 text-display">Revisemos cómo te sientes</h1>
             <p className="mt-3 text-marfil/85">{TEXTOS.inicioSintomas}</p>
             <p className="mt-4 inline-flex items-center gap-2 rounded-pill bg-marfil/10 px-3 py-1 text-aux text-marfil/85">

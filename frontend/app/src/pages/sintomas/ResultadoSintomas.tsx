@@ -5,6 +5,7 @@ import Consentimiento from '../../components/Consentimiento'
 import { Icono } from '../../components/Iconos'
 import { clasificarMensajes } from '../../components/mensajes'
 import BloqueUrgencia from '../../components/Urgencia'
+import BotonEscuchar, { armarLectura } from '../../components/Voz'
 import {
   guardarRegistro, mensajes, registroDeSintomas, signosAlarmaCortos,
   type NivelSintomas, type RespuestasSintomas, type ResultadoSintomas,
@@ -40,6 +41,15 @@ export default function ResultadoSintomasPantalla() {
   const { respuestas, resultado } = state
   const M = mensajes()
   const { titular, ajustes, prueba, avisos } = clasificarMensajes(resultado.mensajes, M)
+  const signos = signosAlarmaCortos()
+  const marcados = signos.filter((x) => resultado.signos_activados.includes(x.id)).map((x) => x.texto)
+  const lectura = resultado.nivel === 'urgencias'
+    ? armarLectura([titular, marcados.length > 0 && `Marcaste: ${marcados.join(', ')}`, M.no_aines, M.no_diagnostico])
+    : armarLectura([
+      titular, ...ajustes, prueba && M.recomienda_prueba,
+      `Ve a urgencias si aparece alguno de estos signos: ${signos.map((x) => x.texto).join(', ')}`,
+      M.no_aines, M.no_diagnostico,
+    ])
 
   const guardar = async (consentimiento: boolean) => {
     setErrorGuardar(null)
@@ -66,6 +76,7 @@ export default function ResultadoSintomasPantalla() {
       <div className="space-y-8 pt-2">
         <BloqueUrgencia principal titulo={titular}>
           <a href="tel:123" className="btn btn-urgente"><Icono nombre="telefono" /> Llamar al 123</a>
+          <BotonEscuchar texto={lectura} auto />
           {resultado.signos_activados.length > 0 && (
             <div className="space-y-2 border-t border-urgencia/20 pt-4">
               <p className="text-label">Marcaste {resultado.signos_activados.length === 1 ? 'este signo de alarma' : 'estos signos de alarma'}:</p>
@@ -91,6 +102,7 @@ export default function ResultadoSintomasPantalla() {
           </span>
           <h1>{v.titulo}</h1>
         </div>
+        <div className="mt-3"><BotonEscuchar texto={lectura} auto /></div>
         <p className="mt-4 font-display text-h3">{titular}</p>
         {ajustes.length > 0 && (
           <div className="mt-4 space-y-2 border-t border-petroleo/10 pt-4">
