@@ -11,7 +11,6 @@ import { infoNivel, type NivelAnillos } from '../../components/riesgo'
 import { TEXTOS } from '../../components/Avisos'
 import { useEnLinea } from '../../components/useEnLinea'
 import { useApp } from '../../state/AppState'
-import { deCadaDiez } from '../../api/normalizarRiesgo'
 import { riesgoDepartamento, type RiesgoDepartamento } from '../../api/riesgoDepartamento'
 
 // Paleta cartográfica de DESIGN.md.
@@ -216,7 +215,7 @@ export default function MapaDepartamento() {
               <thead>
                 <tr className="border-b border-petroleo/10 text-aux text-petroleo-suave">
                   <th scope="col" className="py-2 pr-2 font-bold">Municipio</th>
-                  <th scope="col" className="py-2 font-bold">Nivel{hayRiesgo ? ' y frecuencia' : ''}</th>
+                  <th scope="col" className="py-2 font-bold">Nivel</th>
                 </tr>
               </thead>
               <tbody>
@@ -228,7 +227,6 @@ export default function MapaDepartamento() {
                       <th scope="row" className={`py-2 pr-2 ${p.cod_mpio === municipio?.cod ? 'font-bold' : 'font-normal'}`}>{titulo(p.nombre)}</th>
                       <td className="py-2 text-aux">
                         <span aria-hidden="true" className="mr-1 font-bold">{infoNivel(n).simbolo}</span>{infoNivel(n).etiqueta}
-                        {r && <span className="block text-petroleo-suave">{deCadaDiez(r.probabilidad)} de cada 10</span>}
                       </td>
                     </tr>
                   )

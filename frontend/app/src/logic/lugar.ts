@@ -8,6 +8,17 @@ import type { Factor, NivelRiesgo, PaqueteMunicipio, RespuestasLugar, ResultadoL
 
 const L = reglas.lugar;
 const NIVELES: NivelRiesgo[] = ['bajo', 'medio', 'alto'];
+
+/**
+ * Lo que se le dice a la persona sobre el nivel. NO es una frecuencia: el Modelo A se entrenó con submuestreo
+ * 1:1, así que su probabilidad no equivale a "X de cada 10 semanas". Se dice lo que el modelo sí hace:
+ * comparar las condiciones de esta semana con las de semanas que antes terminaron en brote.
+ */
+export const COMPARACION: Record<NivelRiesgo, string> = {
+  alto: 'Las condiciones de tu zona se parecen mucho a las de semanas que antes terminaron en brote',
+  medio: 'Algunas condiciones de tu zona se parecen a las de semanas que antes terminaron en brote',
+  bajo: 'Las condiciones de tu zona se parecen poco a las de semanas que antes terminaron en brote',
+};
 type Entorno = (typeof L.factores_entorno)[number];
 
 /** Semana epidemiológica del INS (empieza en domingo; la semana 1 tiene al menos 4 días del año). */
@@ -122,7 +133,7 @@ export async function evaluarLugar(
     probabilidad,
     nivel_modelo: NIVELES[i0],
     nivel,
-    frecuencia: { brotes, de_cada: 10, texto: `${brotes} de cada 10 semanas parecidas terminaron en brote` },
+    frecuencia: { brotes, de_cada: 10, texto: COMPARACION[nivel] },
     factores: factores(r, paquete, modelo.meta),
     ajustes_reglas: ajustes,
     explicacion_ajustes: ajustes.map((id) => L.ajustes.find((a) => a.id === id)!.explicacion),

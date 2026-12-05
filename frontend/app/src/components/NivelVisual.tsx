@@ -41,21 +41,23 @@ export function Medalla({ nivel, tamano = 'md', animar = false }: { nivel: Nivel
   )
 }
 
-/** Color de relleno por nivel (paleta cartográfica de DESIGN.md: se lee sobre petróleo). */
-const RELLENO = CLARO
-
 /**
- * Gráfico de 10 puntos ("de cada 10 semanas parecidas"): la forma recomendada de comunicar
- * una frecuencia a público general. Decorativo: el texto con la cifra va siempre al lado.
+ * Escala de tres niveles sobre fondo oscuro, con el actual resaltado. Reemplaza al antiguo "X de 10":
+ * la probabilidad del modelo no es una frecuencia, así que solo se muestra el nivel. Decorativa: el texto va al lado.
  */
-export function PuntosFrecuencia({ llenos, nivel }: { llenos: number; nivel: NivelAnillos }) {
-  const n = Math.max(0, Math.min(10, Math.round(llenos)))
+export function EscalaNivel({ nivel }: { nivel: NivelAnillos }) {
+  const niveles = [['bajo', 'Bajo'], ['medio', 'Moderado'], ['alto', 'Alto']] as const
   return (
-    <div aria-hidden="true" className="grid grid-cols-10 gap-1.5">
-      {Array.from({ length: 10 }, (_, i) => (
-        <span key={i} className="sube-suave aspect-square rounded-full"
-          style={{ background: i < n ? RELLENO[nivel] : 'rgba(248,245,235,0.16)', animationDelay: `${300 + i * 45}ms` }} />
-      ))}
+    <div aria-hidden="true" className="grid grid-cols-3 gap-1.5">
+      {niveles.map(([n, t]) => {
+        const actual = n === nivel
+        return (
+          <div key={n} className="space-y-1.5 text-center">
+            <span className="block h-2.5 rounded-full" style={{ background: actual ? CLARO[n] : 'rgba(248,245,235,0.16)' }} />
+            <span className={`block text-aux ${actual ? 'font-bold text-marfil' : 'text-marfil/50'}`}>{t}</span>
+          </div>
+        )
+      })}
     </div>
   )
 }

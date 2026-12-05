@@ -500,7 +500,7 @@ interface RespuestasLugar {
 }
 interface ResultadoLugar {
   probabilidad: number; nivel_modelo: NivelRiesgo; nivel: NivelRiesgo;   // nivel = tras las reglas
-  frecuencia: { brotes: number; de_cada: 10; texto: string };
+  frecuencia: { brotes: number; de_cada: 10; texto: string };   // texto: comparación honesta (COMPARACION), NO "X de cada 10"; brotes/de_cada no se muestran
   factores: { variable: string; texto: string }[];                       // hasta 3
   ajustes_reglas: ('entorno_3_factores' | 'casos_cerca')[]; explicacion_ajustes: string[];
   precauciones: Precaucion[];                                            // 5 a 8
