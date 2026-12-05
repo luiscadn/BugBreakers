@@ -6,8 +6,7 @@ import Icono from './Icono'
 import './BarraNavegacion.css'
 
 const SECCIONES = [
-  { a: '/resumen', texto: 'Resumen' },
-  { a: '/mapa', texto: 'Mapa' },
+  { a: '/resumen', texto: 'Resumen y mapa' },
   { a: '/municipio', texto: 'Municipio' },
   { a: '/estadisticas', texto: 'Estadísticas' },
   { a: '/reportes', texto: 'Reportes' },

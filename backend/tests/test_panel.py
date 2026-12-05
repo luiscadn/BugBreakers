@@ -170,6 +170,7 @@ def test_mapa_riesgo(client):
 
 def test_mapa_nacional(client):
     r = client.get("/v1/mapa/nacional")
+    assert r.json()["senales_simuladas"] is False  # los registros de esta prueba no son demo-…
     assert r.status_code == 200 and "max-age" in r.headers["cache-control"]
     d = r.json()
     assert (d["anio"], d["semana"], d["anio_casos"]) == (2024, 48, 2024)

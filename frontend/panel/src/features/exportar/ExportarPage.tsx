@@ -1,6 +1,8 @@
 // Exportar (P5): descarga las estadísticas agregadas en CSV. Datos: GET /v1/panel/exportar.csv (contrato 3.7).
 import { useState } from 'react'
-import { apiArchivo } from '../../shared/api'
+import { useQuery } from '@tanstack/react-query'
+import { api, apiArchivo } from '../../shared/api'
+import Simulado from '../../shared/ui/Simulado'
 import FiltroZona, { consultaDe, filtroListo, type Filtro } from '../../shared/FiltroZona'
 import Pagina from '../../shared/ui/Pagina'
 import Tarjeta from '../../shared/ui/Tarjeta'
@@ -9,6 +11,13 @@ export default function ExportarPage() {
   const [filtro, setFiltro] = useState<Filtro>({ cod: '', desde: '', hasta: '' })
   const [estado, setEstado] = useState<'listo' | 'descargando'>('listo')
   const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
+
+  // El CSV no puede rotular cada fila: se consulta antes si ese periodo incluye datos de demostración.
+  const previa = useQuery({
+    queryKey: ['estadisticas', filtro],
+    queryFn: () => api<{ simulado: boolean }>(`/v1/panel/estadisticas${consultaDe(filtro)}`),
+    enabled: filtroListo(filtro),
+  })
 
   async function descargar() {
     setEstado('descargando')
@@ -33,6 +42,12 @@ export default function ExportarPage() {
     <Pagina titulo="Exportar estadísticas" descripcion="Un archivo CSV con los conteos por municipio y semana epidemiológica, para tus informes.">
       <Tarjeta titulo="Qué quieres descargar" descripcion="Sin fechas, trae las últimas 8 semanas">
       <FiltroZona filtro={filtro} alCambiar={setFiltro} />
+      {previa.data?.simulado && (
+        <p className="aviso">
+          <Simulado /> Este periodo incluye reportes y cuestionarios de demostración. El archivo los traerá mezclados
+          con los reales: no lo uses para un informe oficial.
+        </p>
+      )}
       <button type="button" className="btn btn-primario" onClick={descargar} disabled={estado === 'descargando' || !filtroListo(filtro)}>
         {estado === 'descargando' ? 'Preparando…' : 'Descargar CSV'}
       </button>

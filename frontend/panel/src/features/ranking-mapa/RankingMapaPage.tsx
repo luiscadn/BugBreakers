@@ -398,7 +398,7 @@ export default function RankingMapaPage() {
           <div className="kpi"><b>{fmt(kpi.casos4s)}</b><small>casos recientes ({casosHasta})</small></div>
           <div className="kpi"><b>{fmt(kpi.conInundacion)}</b><small>municipios con inundación en 12 meses</small></div>
           <div className="kpi"><b>{fmt(kpi.centros)}</b><small>hospitales y clínicas</small></div>
-          {!sinApi && <div className="kpi"><b>{fmt(kpi.senales)}</b><small>señales de la app en 7 días</small></div>}
+          {!sinApi && <div className="kpi"><b>{fmt(kpi.senales)}</b><small>señales de la app en 7 días {r?.senales_simuladas && <Simulado />}</small></div>}
         </div>
 
         {hayCambios && (
@@ -448,7 +448,7 @@ export default function RankingMapaPage() {
               {!sinApi && <><dt>Calidad del agua</dt><dd>{m.irca != null ? `${fmt(m.irca, 1)} · ${textoIrca(m.irca)}` : 'sin dato'}</dd></>}
               <dt>Inundaciones</dt><dd>{aguaElegido ? `${aguaElegido.eventos} en 12 meses (última ${aguaElegido.ultima})` : 'ninguna registrada en 12 meses'}</dd>
               <dt>Hospitales y clínicas</dt><dd>{fmt(centrosPorMunicipio[m.cod] ?? 0)} <small>(OpenStreetMap)</small></dd>
-              {!sinApi && <><dt>Señales de la app (7 días)</dt><dd>{m.senales_7d == null ? `pocos datos (menos de ${MINIMO_GRUPO})` : fmt(m.senales_7d)}</dd></>}
+              {!sinApi && <><dt>Señales de la app (7 días)</dt><dd>{m.senales_7d == null ? `pocos datos (menos de ${MINIMO_GRUPO})` : <>{fmt(m.senales_7d)} {r?.senales_simuladas && <Simulado />}</>}</dd></>}
               {!sinApi && (
                 <>
                   <dt>Clima (2 semanas)</dt>

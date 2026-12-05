@@ -13,6 +13,8 @@ export type RespuestaNacional = {
   fecha_dato: string | null
   version_modelo: string | null
   simulado: boolean
+  /** Las señales de la app de los últimos 7 días incluyen registros de demostración. */
+  senales_simuladas?: boolean
   /** Hasta qué semana llegan los casos observados (el SIVIGILA se publica con retraso). */
   casos_hasta: { anio: number; semana: number; semanas: number } | null
   anio_casos: number | null

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from ...db import get_db
 from ...models import (CasoSemana, EvaluacionLugar, Municipio, PaqueteMunicipio, PrediccionRiesgo,
                       ReporteComunitario, TestSintomas)
-from .comun import VERSIONES_SIMULADAS, fecha_local, nivel_riesgo, ocultar
+from .comun import PREFIJO_DEMO, VERSIONES_SIMULADAS, fecha_local, nivel_riesgo, ocultar
 
 router = APIRouter(prefix="/v1/mapa", tags=["mapa"])
 
@@ -151,6 +151,13 @@ def senales_7d(db: Session) -> dict[str, int]:
     return total
 
 
+def hay_senales_demo(db: Session) -> bool:
+    """¿Alguna señal de los últimos 7 días es un registro de demostración (id `demo-…`)?"""
+    desde = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=7)
+    return any(db.scalar(select(tabla.id).where(tabla.creado_en >= desde, tabla.id.like(f"{PREFIJO_DEMO}%")).limit(1))
+               for tabla in (EvaluacionLugar, TestSintomas, ReporteComunitario))
+
+
 def _redondo(valor, nd: int = 1):
     return round(float(valor), nd) if valor is not None else None
 
@@ -196,4 +203,5 @@ def nacional(
             "senales_7d": ocultar(senales.get(cod, 0)),
         })
     return {"anio": vigente[0] if vigente else None, "semana": vigente[1] if vigente else None,
-            **resumen(preds), "casos_hasta": casos_hasta, "anio_casos": anio_casos, "municipios": municipios}
+            **resumen(preds), "casos_hasta": casos_hasta, "anio_casos": anio_casos,
+            "senales_simuladas": hay_senales_demo(db), "municipios": municipios}
