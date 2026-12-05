@@ -47,6 +47,9 @@ import { NIVELES, ORDEN_NIVELES } from './niveles'
 import Simulado from '../../shared/ui/Simulado'
 import { useSesion } from '../../shared/sesion'
 
+// En «Riesgo comparado» el color es la posición en tercios, no el nivel del modelo.
+const TERCIO: Record<string, string> = { alto: 'alto', medio: 'medio', bajo: 'bajo' }
+
 const ESTILO_ONLINE = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
 // Sin internet (o si CARTO no responde en 4 s): fondo plano; los polígonos del DANE dibujan el país.
 const ESTILO_OFFLINE: StyleSpecification = {
@@ -95,7 +98,7 @@ type Paso = {
 
 export default function RankingMapaPage() {
   const [vistaElegida, setVista] = useState<Vista>('real')
-  const [modos, setModos] = useState<Record<Vista, Modo>>({ real: 'casos_anio', modelo: 'riesgo' })
+  const [modos, setModos] = useState<Record<Vista, Modo | null>>({ real: 'casos_anio', modelo: null })
   const [depto, setDepto] = useState<string | null>(null)
   const [elegido, setElegido] = useState<string | null>(null)
   const [comuna, setComuna] = useState<string | null>(null)
@@ -132,7 +135,15 @@ export default function RankingMapaPage() {
     () => VISTAS[vista].modos.filter((x) => municipios.some((m) => valorDe(m, x) !== undefined)),
     [vista, municipios],
   )
-  const modo = modosVista.includes(modos[vista]) ? modos[vista] : (modosVista[0] ?? VISTAS[vista].modos[0])
+  // Si el modelo pone casi todo en alto, el nivel pinta el mapa de un solo color: la predicción abre en «Riesgo
+  // comparado» (tercios). `modelo: null` = nadie eligió todavía; lo que elija la persona se respeta.
+  const muchosAltos = useMemo(() => {
+    const propias = municipiosPropios(sesion)
+    const con = municipios.filter((x) => esPropio(x.cod, propias) && x.modelo.nivel !== 'sin_datos')
+    return con.length > 0 && con.filter((x) => x.modelo.nivel === 'alto').length / con.length > 0.8
+  }, [municipios, sesion])
+  const pedido = modos[vista] ?? (muchosAltos ? 'comparado' : 'riesgo')
+  const modo = modosVista.includes(pedido) ? pedido : (modosVista[0] ?? VISTAS[vista].modos[0])
   const elegirModo = (x: Modo) => setModos((s) => ({ ...s, [vista]: x }))
 
   const porCod = useMemo(() => Object.fromEntries(municipios.map((m) => [m.cod, m])), [municipios])
@@ -375,7 +386,7 @@ export default function RankingMapaPage() {
   const restablecer = () => {
     setPaso(-1)
     setVista('real')
-    setModos({ real: 'casos_anio', modelo: 'riesgo' })
+    setModos({ real: 'casos_anio', modelo: null })
     setCapas(CAPAS_INICIALES)
     irADepto(null)
   }
@@ -396,7 +407,7 @@ export default function RankingMapaPage() {
 
   const error = geoMun.error ?? geoDep.error ?? (sinApi ? respaldo.error : null)
   const hayCambios = depto !== null || elegido !== null || vistaElegida !== 'real' ||
-    modos.real !== 'casos_anio' || modos.modelo !== 'riesgo' ||
+    modos.real !== 'casos_anio' || modos.modelo !== null ||
     (Object.keys(CAPAS_INICIALES) as CapaVisible[]).some((c) => capas[c] !== CAPAS_INICIALES[c])
   const cargando = !municipios.length && !error
   const senalComuna = comuna ? senales.data?.comunas[comuna] : undefined
@@ -427,14 +438,23 @@ export default function RankingMapaPage() {
           <div className={`fiabilidad ${fiable.fiable ? 'ok' : 'baja'}`}>
             <b>{fiable.fiable ? 'Modelo validado contra el canal endémico' : 'Fiabilidad baja: usar para ordenar, no para declarar brotes'}</b>
             {r?.modelo.simulado && <> <Simulado /></>}
-            {!fiable.fiable && <ul>{fiable.motivos.map((t) => <li key={t}>{t}</li>)}</ul>}
+            {!fiable.fiable && (
+              <details>
+                <summary>Por qué ({fiable.motivos.length} métricas por debajo de la meta)</summary>
+                <ul>{fiable.motivos.map((t) => <li key={t}>{t}</li>)}</ul>
+              </details>
+            )}
             <small>Prueba 2023–2024 · umbrales: medio ≥ {coma(r?.modelo.umbrales.medio)}, alto ≥ {coma(r?.modelo.umbrales.alto)} · metas en docs/metas_modelo_a.md</small>
           </div>
         )}
-        {esModelo && kpi.modelo.pctAlto > 80 && (
+        {esModelo && kpi.modelo.pctAlto > 80 && (modo === 'comparado' ? (
+          <p className="aviso">El modelo pone el {fmt(kpi.modelo.pctAlto)} % de estos municipios en alto, así que el mapa muestra el
+            «Riesgo comparado»: rojo es el tercio con mayor probabilidad {propiosSesion ? 'del país' : 'entre los visibles'}, no un brote declarado.{' '}
+            <button type="button" className="enlace" onClick={() => elegirModo('riesgo')}>Ver el nivel del modelo</button></p>
+        ) : (
           <p className="aviso">El modelo pone el {fmt(kpi.modelo.pctAlto)} % de estos municipios en alto. El nivel solo no ayuda a decidir.{' '}
             <button type="button" className="enlace" onClick={() => elegirModo('comparado')}>Ver riesgo comparado</button></p>
-        )}
+        ))}
 
         {error && (
           <p role="alert" className="error">
@@ -535,7 +555,7 @@ export default function RankingMapaPage() {
                 <dl className="datos">
                   <dt>Nivel</dt><dd><strong className="nivel" style={{ background: rgb(RGB_NIVEL[m.modelo.nivel]) }}>{m.modelo.nivel === 'sin_datos' ? 'Sin predicción' : NIVELES[m.modelo.nivel].texto}</strong> {r?.modelo.simulado && <Simulado />}</dd>
                   <dt>Probabilidad</dt><dd>{pct(m.modelo.probabilidad)} de brote en 2 a 4 semanas</dd>
-                  {modo === 'comparado' && pintor.nivel(m) && <><dt>Comparado</dt><dd>{NIVELES[pintor.nivel(m)!].texto} dentro de {nombreDepto}</dd></>}
+                  {modo === 'comparado' && pintor.nivel(m) && <><dt>Comparado</dt><dd>{NIVELES[pintor.nivel(m)!].texto} dentro de {propiosSesion ? 'Colombia' : nombreDepto}</dd></>}
                   <dt>Semana</dt><dd>{r?.modelo.semana} de {r?.modelo.anio} · emitida {r?.modelo.fecha_dato}</dd>
                 </dl>
                 <small>Estimación, no declaración oficial de brote.</small>
@@ -615,7 +635,7 @@ export default function RankingMapaPage() {
                     <span className="nombre">{nombreTitulo(x.nombre)}{!depto && <small> · {nombreTitulo(x.departamento)}</small>}</span>
                     <span className="cifra">
                       {esModelo ? pct(v) : fmt(v, modo === 'incidencia_4s' ? 1 : 0)}
-                      {nivel && <small> {NIVELES[nivel].texto}</small>}
+                      {nivel && <small> {modo === 'comparado' ? `tercio ${TERCIO[nivel]}` : NIVELES[nivel].texto}</small>}
                     </span>
                   </button>
                 </li>
@@ -640,7 +660,7 @@ export default function RankingMapaPage() {
         <div className="sello-vista">{sello}</div>
         {(cargando || !listo) && !error && <div className="cargando-mapa" role="status">Cargando el mapa…</div>}
         <div className="leyenda-mapa" role="region" aria-label="Leyenda del mapa">
-          <b>{MODOS[modo].titulo}</b>
+          <b>{propiosSesion && modo === 'comparado' ? 'Probabilidad del modelo repartida en tercios de todo el país' : MODOS[modo].titulo}</b>
           {esModelo ? (
             <div className="filas">
               {ORDEN_NIVELES.map((n) => (
