@@ -1,4 +1,4 @@
-import type { NivelLugar } from '../types'
+import type { NivelRiesgo as NivelLugar } from '../services'
 
 const ESTILO: Record<NivelLugar, { clase: string; etiqueta: string; forma: string }> = {
   bajo: { clase: 'border-emerald-700 bg-emerald-50 text-emerald-950', etiqueta: 'Riesgo bajo', forma: '●' },

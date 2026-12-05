@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Aviso } from '../../components/Avisos'
 import { diasDesde, fechaHora, fechaLarga } from '../../components/formato'
-import { borrarMisDatos, enviarAhora, listarRegistros } from '../../services'
+import { borrarMisDatos, enviarAhora, listarRegistros, type EstadoSync } from '../../services'
 import { useApp } from '../../state/AppState'
-import type { EstadoSync, Registro } from '../../types'
+import type { Registro } from '../../types'
 
 const ESTADO: Record<EstadoSync, { t: string; c: string }> = {
   local: { t: 'Solo en tu teléfono', c: 'bg-slate-200 text-slate-900' },

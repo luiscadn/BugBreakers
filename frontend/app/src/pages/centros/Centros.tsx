@@ -1,12 +1,11 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { titulo } from '../../api/municipios'
-import { haversineKm } from '../../services'
+import { haversineKm, type Centro } from '../../services'
 import { Aviso } from '../../components/Avisos'
 import { Icono } from '../../components/Iconos'
 import RequiereMunicipio from '../../components/RequiereMunicipio'
 import { useEnLinea } from '../../components/useEnLinea'
 import { useApp } from '../../state/AppState'
-import type { Centro } from '../../types'
 
 const MapaCentros = lazy(() => import('./MapaCentros'))
 

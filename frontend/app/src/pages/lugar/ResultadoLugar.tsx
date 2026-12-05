@@ -4,31 +4,26 @@ import { AvisosResultado, Aviso } from '../../components/Avisos'
 import Consentimiento from '../../components/Consentimiento'
 import { diasDesde, fechaLarga } from '../../components/formato'
 import Semaforo from '../../components/Semaforo'
-import { guardarRegistro } from '../../services'
+import { guardarRegistro, registroDeLugar, type RespuestasLugar, type ResultadoLugar } from '../../services'
 import { useApp } from '../../state/AppState'
-import type { RespuestasLugar, ResultadoLugar } from '../../types'
-
-const AJUSTES: Record<string, string> = {
-  entorno_3_factores: 'Subimos un nivel porque en tu entorno hay 3 o más lugares donde puede juntarse agua.',
-  casos_cerca: 'Subimos un nivel porque conoces casos de dengue cerca de ti.',
-}
 
 export default function ResultadoLugarPantalla() {
   const { state } = useLocation() as { state: { respuestas: RespuestasLugar; resultado: ResultadoLugar } | null }
   const { municipio, celda, pendientes } = useApp()
   const [guardado, setGuardado] = useState<null | { consentimiento: boolean }>(null)
+  const [errorGuardar, setErrorGuardar] = useState<string | null>(null)
 
-  if (!state || !municipio || !celda) return <Navigate to="/lugar" replace />
-  const { respuestas: r, resultado } = state
+  if (!state || !municipio) return <Navigate to="/lugar" replace />
+  const { respuestas, resultado } = state
   const antiguo = (diasDesde(resultado.fecha_dato) ?? 0) > 14
 
   const guardar = async (consentimiento: boolean) => {
-    await guardarRegistro(
-      { tipo: 'evaluacion_lugar', respuestas: r, probabilidad: resultado.probabilidad, nivel: resultado.nivel,
-        version_modelo: resultado.version_modelo, version_reglas: resultado.version_reglas },
-      { cod_divipola: municipio.cod, celda_geo: celda, consentimiento },
-    )
-    setGuardado({ consentimiento })
+    setErrorGuardar(null)
+    try {
+      const registro = registroDeLugar(respuestas, resultado, { cod_divipola: municipio.cod, celda_geo: celda })
+      await guardarRegistro(registro, consentimiento)
+      setGuardado({ consentimiento })
+    } catch { setErrorGuardar('No pudimos guardar el resultado. Intenta de nuevo.') }
   }
 
   return (
@@ -37,18 +32,21 @@ export default function ResultadoLugarPantalla() {
       <Semaforo nivel={resultado.nivel} />
 
       <section className="tarjeta space-y-2" aria-label="Qué significa">
-        <p className="text-lg"><strong>{resultado.frecuencia}</strong> semanas parecidas a esta terminaron en brote en las siguientes 2 a 4 semanas.</p>
-        <p className="text-sm text-slate-600">
-          {resultado.fecha_dato ? `Riesgo calculado el ${fechaLarga(resultado.fecha_dato)}.` : 'Aún no hay una predicción para tu municipio: este resultado usa solo tus respuestas.'}
-        </p>
+        <p className="text-lg"><strong>{resultado.frecuencia.texto}</strong>.</p>
+        <p className="text-sm text-slate-600">Dato del paquete del municipio del {fechaLarga(resultado.fecha_dato)}.</p>
         {antiguo && <Aviso tipo="alerta">Este dato tiene más de 14 días. Abre la app con internet para actualizarlo.</Aviso>}
-        {resultado.ajustes_reglas.map((a) => AJUSTES[a] && <p key={a} className="text-sm text-slate-700">• {AJUSTES[a]}</p>)}
+        {resultado.explicacion_ajustes.length > 0 && (
+          <div className="space-y-1 border-t border-slate-200 pt-2">
+            <p className="text-sm font-semibold">Ajustes por reglas (no es inteligencia artificial)</p>
+            {resultado.explicacion_ajustes.map((t) => <p key={t} className="text-sm text-slate-700">• {t}</p>)}
+          </div>
+        )}
       </section>
 
       {resultado.factores.length > 0 && (
         <section className="tarjeta" aria-label="Factores que más pesaron">
           <h2 className="text-lg font-bold">Lo que más pesó</h2>
-          <ol className="mt-2 list-decimal space-y-1 pl-5">{resultado.factores.map((f) => <li key={f.variable}>{f.texto}</li>)}</ol>
+          <ol className="mt-2 list-decimal space-y-1 pl-5">{resultado.factores.slice(0, 3).map((f) => <li key={f.variable}>{f.texto}</li>)}</ol>
           <p className="mt-2 text-xs text-slate-600">Son asociaciones, no causas.</p>
         </section>
       )}
@@ -62,7 +60,8 @@ export default function ResultadoLugarPantalla() {
         </ul>
       </section>
 
-      <AvisosResultado incluir={['estimacion', 'noDiagnostico', 'noIbuprofeno']} />
+      <AvisosResultado incluir={['noDiagnostico', 'noIbuprofeno']} extra={resultado.mensajes} />
+      {errorGuardar && <Aviso tipo="error">{errorGuardar}</Aviso>}
       <Consentimiento etiquetaBoton="Guardar resultado" guardado={guardado} pendientes={pendientes} onGuardar={guardar} />
 
       <div className="grid gap-3">

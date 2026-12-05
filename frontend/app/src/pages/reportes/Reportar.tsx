@@ -3,19 +3,15 @@ import { Link } from 'react-router-dom'
 import { Aviso } from '../../components/Avisos'
 import Consentimiento from '../../components/Consentimiento'
 import RequiereMunicipio from '../../components/RequiereMunicipio'
-import { guardarRegistro } from '../../services'
+import { contador, pareceDatoPersonal } from '../../components/mensajes'
+import { guardarRegistro, MAX_DESCRIPCION, registroDeReporte, type TipoReporte } from '../../services'
 import { useApp } from '../../state/AppState'
-import type { TipoReporte } from '../../types'
 
 const TIPOS: { valor: TipoReporte; etiqueta: string; detalle: string }[] = [
   { valor: 'casos_en_zona', etiqueta: 'Casos de dengue en mi zona', detalle: 'Sé de personas con dengue cerca' },
   { valor: 'criadero', etiqueta: 'Criadero o foco de mosquitos', detalle: 'Llantas, charcos, tanques destapados…' },
   { valor: 'fumigacion_pendiente', etiqueta: 'Fumigación pendiente', detalle: 'Se necesita fumigar o ya la pidieron' },
 ]
-const MAX = 280
-
-/** Detecta datos personales evidentes (teléfonos, correos) para no enviarlos por accidente. */
-const pareceDatoPersonal = (t: string) => /@/.test(t) || /\d[\d\s.-]{6,}\d/.test(t)
 
 export default function Reportar() {
   const { municipio, celda, pendientes } = useApp()
@@ -25,16 +21,15 @@ export default function Reportar() {
   const [error, setError] = useState<string | null>(null)
 
   const personal = pareceDatoPersonal(texto)
-  const listo = tipo !== null && !personal && texto.length <= MAX
+  const c = contador(texto, MAX_DESCRIPCION)
+  const listo = tipo !== null && !personal && !c.excede
 
   const enviar = async (consentimiento: boolean) => {
-    if (!tipo || !municipio || !celda) return
+    if (!tipo || !municipio) return
     setError(null)
     try {
-      await guardarRegistro(
-        { tipo: 'reporte', tipo_reporte: tipo, descripcion: texto.trim() },
-        { cod_divipola: municipio.cod, celda_geo: celda, consentimiento },
-      )
+      const registro = registroDeReporte({ tipo_reporte: tipo, descripcion: texto }, { cod_divipola: municipio.cod, celda_geo: celda })
+      await guardarRegistro(registro, consentimiento)
       setGuardado({ consentimiento })
     } catch { setError('No pudimos guardar el reporte. Intenta de nuevo.') }
   }
@@ -68,11 +63,11 @@ export default function Reportar() {
 
             <div>
               <label htmlFor="desc" className="text-lg font-bold">Cuéntanos un poco (opcional)</label>
-              <textarea id="desc" value={texto} onChange={(e) => setTexto(e.target.value)} rows={4}
+              <textarea id="desc" value={texto} onChange={(e) => setTexto(e.target.value)} rows={4} maxLength={MAX_DESCRIPCION}
                 aria-describedby="desc-ayuda" placeholder="Ej. Llantas con agua en el lote de la esquina"
                 className="mt-1 w-full rounded-xl border-2 border-slate-300 p-3" />
-              <p id="desc-ayuda" className={`mt-1 text-sm ${texto.length > MAX ? 'font-bold text-red-800' : 'text-slate-600'}`}>
-                {texto.length}/{MAX} caracteres. No escribas nombres, teléfonos ni direcciones exactas.
+              <p id="desc-ayuda" className={`mt-1 text-sm ${c.restantes <= 20 ? 'font-bold text-red-800' : 'text-slate-600'}`}>
+                {c.usados}/{MAX_DESCRIPCION} caracteres. No escribas nombres, teléfonos ni direcciones exactas.
               </p>
               {personal && <Aviso tipo="error">Parece que escribiste un teléfono o un correo. Quítalo para proteger tu privacidad.</Aviso>}
             </div>

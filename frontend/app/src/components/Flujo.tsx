@@ -18,7 +18,7 @@ export type Pregunta = PreguntaOpciones | PreguntaNumero | PreguntaEdad
 
 interface Props {
   preguntas: Pregunta[]
-  onTerminar: (r: Valores) => void
+  onTerminar: (r: Valores) => void | Promise<void>
   onCancelar: () => void
   nombre: string
 }
@@ -84,7 +84,7 @@ export default function Flujo({ preguntas, onTerminar, onCancelar, nombre }: Pro
         <Numero key={q.id} q={q} inicial={(resp[q.id] as number | null | undefined) ?? q.inicial ?? q.min}
           onOk={(v) => responder(v)} />
       )}
-      {q.tipo === 'edad' && <Edad key={q.id} inicial={resp[q.id] as number | undefined} onOk={(v) => responder(v)} />}
+      {q.tipo === 'edad' && <Edad key={q.id} inicial={typeof resp[q.id] === 'number' ? (resp[q.id] as number) : undefined} onOk={(v) => responder(v)} />}
     </section>
   )
 }
@@ -111,7 +111,7 @@ function Numero({ q, inicial, onOk }: { q: PreguntaNumero; inicial: number; onOk
   )
 }
 
-function Edad({ inicial, onOk }: { inicial?: number; onOk: (v: number) => void }) {
+function Edad({ inicial, onOk }: { inicial?: number; onOk: (v: number | null) => void }) {
   const enMeses = inicial !== undefined && inicial < 1
   const [unidad, setUnidad] = useState<'anios' | 'meses'>(enMeses ? 'meses' : 'anios')
   const [txt, setTxt] = useState(inicial === undefined ? '' : String(enMeses ? Math.round(inicial * 12) : Math.round(inicial)))
@@ -136,6 +136,7 @@ function Edad({ inicial, onOk }: { inicial?: number; onOk: (v: number) => void }
       </label>
       {!valido && txt !== '' && <p role="alert" className="text-sm text-red-800">Escribe una edad entre 0 y {max}.</p>}
       <button type="button" className="btn btn-primario" disabled={!valido} onClick={() => onOk(unidad === 'anios' ? n : n / 12)}>Continuar</button>
+      <button type="button" className="btn btn-suave" onClick={() => onOk(null)}>No sé</button>
     </div>
   )
 }
