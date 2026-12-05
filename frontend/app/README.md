@@ -373,7 +373,32 @@ Para personas mayores y con baja alfabetización, que son buena parte de la pobl
 - **Voz grabada por una persona (opcional, la más natural y funciona sin internet):** grabar cada pregunta como `public/voz/<clave>.mp3` y poner la clave en `public/voz/indice.json` (lista de textos, p. ej. `["zona", "entorno", "alarma_sangrado", "fiebre"]`). La clave es el `id` de la pregunta en el cuestionario. Si la grabación existe suena ella; si no, la voz del teléfono. Los `.mp3` se precachean para usarlos sin internet.
 - **Pictogramas de síntomas y signos de alarma** (13, en `Ilustraciones.tsx`): cada pregunta de síntomas muestra su dibujo (fiebre, dolor de cabeza, dolor detrás de los ojos, músculos, articulaciones, manchas, diarrea, dolor de estómago, vómito, sangrado, somnolencia, mareo y dificultad para respirar).
 - **Volver:** botón "Volver" en todas las pantallas menos el inicio y los cuestionarios, que tienen su propio "Atrás".
+- **El cuestionario no se reinicia:** Mi zona y Síntomas guardan el avance (respuestas y pregunta actual) en `localStorage` (`arca:avance:lugar` y `arca:avance:sintomas`, prop `guardarComo` de `Flujo`). Al cambiar de pestaña y volver, siguen donde iban. El avance se borra al terminar, al salir desde la primera pregunta, con "Empezar de nuevo" o a las 2 horas. Solo se guarda si ya se respondió algo.
 - Pruebas: `src/tests/app/voz.test.ts` (elección de voz natural y sin internet, armado de la lectura, que "No estoy seguro" nunca dé menos riesgo que "Ninguno" y que cada síntoma del catálogo tenga pictograma).
+
+### Seguimiento de la fase crítica, días 3 a 7 (Isabella, 5-dic)
+
+Según la OPS, el dengue se complica entre el día 3 y el 7, cuando baja la fiebre; ahí ocurren las muertes evitables. Arca acompaña esos días:
+- **Activación** (resultado de síntomas, si no fue urgencias y hay o hubo fiebre): tarjeta "Te acompaño los próximos días" con la línea de tiempo y el botón "Sí, acompáñame". Es opcional.
+- **Cada vez que se abre Arca:** arriba del inicio, "Hoy es tu día 4, el de más cuidado", con la línea de días (fase crítica resaltada) y "Hacer el chequeo de hoy". Se lee en voz alta si el modo voz está encendido.
+- **Chequeo diario** (`/seguimiento`): los 6 signos de alarma con pictogramas. Si marca uno → urgencias, 123 y centros. Si no → "Día 4: sin signos", con los cuidados de esa fase. Muestra el historial de chequeos.
+- **Zancu** sabe en qué día vas ("¿en qué día voy?") y saluda con el día.
+- **Lógica** pura en `src/logic/seguimiento.ts`: día de enfermedad (el día de inicio de síntomas es el día 1; "no sé" cuenta desde la consulta), fases (febril 1-2, crítica 3-7, recuperación 8-14) y chequeos (un "sí" del mismo día no se borra con un "no" posterior). Pruebas en `src/tests/logic/seguimiento.test.ts`.
+- **Privacidad:** se guarda solo en el teléfono (`localStorage` `arca:seguimiento`), no se envía, y "Borrar mis datos" lo elimina. Termina solo después del día 14 o con "Ya me recuperé".
+- **Límite:** no hay notificaciones programadas; el recordatorio aparece al abrir la app. Las notificaciones push necesitarían un servidor y permiso del usuario.
+
+### Reporte escrito libremente (Isabella, 5-dic)
+
+En Reportar, además de los tres tipos, está **"Escribir lo que vi"**: la persona escribe con sus palabras (mínimo 10 caracteres) y Arca **propone el tipo** por palabras clave (`components/clasificarReporte.ts`), que se puede cambiar con un toque. La API solo acepta tres tipos (contrato 4), así que no cambia el contrato: el texto viaja completo en `descripcion` y el panel lo muestra en "Reportes" y en "Reportes recientes" del resumen. Pruebas en `src/tests/app/reporte.test.ts`.
+
+### Ronda de 10 minutos (Isabella, 5-dic)
+
+Convierte el riesgo en acción medible. El Aedes pasa de huevo a adulto en unos 7 días: si cada semana se elimina el agua quieta, no alcanza a nacer.
+- **Se arma sola** con cada resultado de Mi zona (sin tarjeta extra; el subtítulo de "Qué hacer esta semana" enlaza a ella). Si ya había una ronda esa semana, conserva lo marcado (`actualizarRonda`). Crea una lista con las precauciones que son **tareas de la casa** (lavar y tapar el tanque, voltear recipientes, llantas, basura, plantas, floreros, reportar) en primera persona ("Lavé el tanque con cepillo y lo tapé"), más "Recorrí la casa buscando agua quieta". Los hábitos (repelente, toldillo, manga larga) siguen en el resultado, pero no van en la lista.
+- **Pantalla `/ronda`:** porcentaje en anillo, semanas seguidas (≥ 80 % cuenta), fecha de la próxima ronda, lista para marcar, celebración de Zancu al 100 % e historial por semana en barras.
+- **Dónde vive:** en una píldora de la **cabecera** ("Ronda 2/5" con mini anillo), donde antes estaba "Al día", para no sumar tarjetas a ninguna pantalla. Se toca y abre `/ronda`.
+- **Cada semana:** a los 7 días la píldora se resalta en verde ("Tu ronda") y la semana anterior pasa al historial. Zancu responde "¿cómo va mi ronda?".
+- **Lógica** pura en `src/logic/ronda.ts`, con pruebas en `src/tests/logic/ronda.test.ts`. Se guarda solo en el teléfono (`arca:ronda`); "Borrar mis datos" la elimina.
 
 ### Zancu: el mosquito que conversa (Isabella, 4-dic)
 

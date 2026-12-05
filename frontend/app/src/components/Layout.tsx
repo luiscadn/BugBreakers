@@ -6,6 +6,8 @@ import { Icono, type NombreIcono } from './Iconos'
 import Bienvenida from './Bienvenida'
 import Logo from './Logo'
 import Mosquito from './Mosquito'
+import { useRonda } from '../state/ronda'
+import { progresoRonda, rondaVencida } from '../services'
 import PildoraEstado from './PildoraEstado'
 import { estadoEnvio, textoEnvio, type EstadoEnvio } from './estadoEnvio'
 import { useEnLinea } from './useEnLinea'
@@ -28,22 +30,54 @@ function PildoraEnvio({ estado, pendientes }: { estado: EstadoEnvio; pendientes:
   )
 }
 
+/** Píldora de la ronda semanal: mini anillo de progreso + "2/5". Cuando toca la de la semana, se resalta. */
+function PildoraRonda({ hechas, total, toca }: { hechas: number; total: number; toca: boolean }) {
+  const pct = total ? hechas / total : 0
+  const r = 7
+  const c = 2 * Math.PI * r
+  return (
+    <Link to="/ronda" aria-label={toca ? 'Toca tu ronda de esta semana' : `Tu ronda semanal: ${hechas} de ${total} listas`}
+      className={`flex min-h-tactil items-center no-underline`}>
+      <span className={`inline-flex items-center gap-1.5 rounded-pill py-1 pl-1.5 pr-3 text-aux font-bold ${toca ? 'bg-brote text-petroleo ring-2 ring-brote/40' : 'bg-agua text-petroleo'}`}>
+        {toca ? (
+          <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-petroleo text-brote"><Icono nombre="check" className="h-3.5 w-3.5" /></span>
+        ) : (
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" className="-rotate-90">
+            <circle cx="10" cy="10" r={r} fill="none" stroke="#103E4326" strokeWidth="3" />
+            <circle cx="10" cy="10" r={r} fill="none" stroke="#287C79" strokeWidth="3" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} />
+          </svg>
+        )}
+        {toca ? 'Tu ronda' : `Ronda ${hechas}/${total}`}
+      </span>
+    </Link>
+  )
+}
+
 export default function Layout() {
   const { municipio, pendientes, enviando, errorEnvio } = useApp()
   const enLinea = useEnLinea()
   const { pathname } = useLocation()
   const ir = useNavigate()
+  const ronda = useRonda()
+  const tocaRonda = !!ronda && rondaVencida(ronda)
   // "Volver" en todo menos el inicio y los cuestionarios (tienen su propio "Atrás").
   const conVolver = !['/', '/lugar', '/sintomas/preguntas'].includes(pathname)
-  const conZancu = !['/zancu', '/lugar', '/sintomas/preguntas'].includes(pathname)
+  // Zancu: el círculo en todas las pantallas (también Mi zona), menos su propio chat y el cuestionario de síntomas.
+  const conZancu = pathname !== '/zancu' && pathname !== '/sintomas/preguntas'
+  // Solo "habla" (el globo de saludo) en el inicio, una vez por sesión.
+  const enInicio = pathname === '/'
   const [globo, setGlobo] = useState(false)
   useEffect(() => {
-    if (!conZancu) return
-    try { if (sessionStorage.getItem('arca:globo-zancu')) return; sessionStorage.setItem('arca:globo-zancu', '1') } catch { return }
-    const a = window.setTimeout(() => setGlobo(true), 3200)
+    if (!enInicio) { setGlobo(false); return }
+    try { if (sessionStorage.getItem('arca:globo-zancu')) return } catch { return }
+    // Se marca como visto solo cuando de verdad aparece (si se sale antes, saluda la próxima vez).
+    const a = window.setTimeout(() => {
+      setGlobo(true)
+      try { sessionStorage.setItem('arca:globo-zancu', '1') } catch { /* modo privado */ }
+    }, 3200)
     const b = window.setTimeout(() => setGlobo(false), 9500)
     return () => { window.clearTimeout(a); window.clearTimeout(b) }
-  }, [conZancu])
+  }, [enInicio])
   const volver = () => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
     if (idx > 0) ir(-1); else ir('/')
@@ -63,7 +97,12 @@ export default function Layout() {
           <Link to="/" className="flex min-h-tactil items-center text-petroleo no-underline" aria-label="Arca, ir al inicio">
             <Logo tamano={34} />
           </Link>
-          <PildoraEnvio estado={estado} pendientes={pendientes} />
+          <div className="flex items-center gap-2">
+            {/* La ronda semanal vive aquí: a un toque desde cualquier pantalla, sin otra tarjeta. */}
+            {ronda && <PildoraRonda hechas={progresoRonda(ronda).hechas} total={progresoRonda(ronda).total} toca={tocaRonda} />}
+            {/* Estado de envío solo cuando hay algo que contar (sin internet, por enviar, enviando o error). */}
+            {estado !== 'al_dia' && <PildoraEnvio estado={estado} pendientes={pendientes} />}
+          </div>
         </div>
         {/* En Inicio con municipio elegido, el municipio ya está en el hero: no se repite. */}
         {!(pathname === '/' && municipio) && (
@@ -88,7 +127,7 @@ export default function Layout() {
       {conZancu && (
         <div className="pointer-events-none fixed bottom-[calc(64px+env(safe-area-inset-bottom)+14px)] left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 px-4">
           <div className="flex items-end justify-end gap-2">
-            {globo && (
+            {globo && enInicio && (
               <p className="globo-entra pointer-events-auto mb-3 max-w-[200px] rounded-[18px] rounded-br-md bg-petroleo px-4 py-2.5 text-aux font-bold text-marfil shadow-marca">
                 ¡Hola! Soy Zancu. Pregúntame lo que quieras sobre el dengue.
               </p>
@@ -111,7 +150,7 @@ export default function Layout() {
                   `flex h-16 flex-col items-center justify-center gap-0.5 px-1 text-aux no-underline ${isActive ? 'font-bold text-petroleo' : 'text-petroleo-suave'}`}>
                 {({ isActive }) => (
                   <>
-                    <span className={`flex h-8 w-14 items-center justify-center rounded-pill transition-colors duration-claro ease-claro ${isActive ? 'bg-brote text-petroleo' : ''}`}>
+                    <span className={`relative flex h-8 w-14 items-center justify-center rounded-pill transition-colors duration-claro ease-claro ${isActive ? 'bg-brote text-petroleo' : ''}`}>
                       <Icono nombre={n.i} />
                     </span>
                     {n.t}

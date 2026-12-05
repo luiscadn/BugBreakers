@@ -7,11 +7,13 @@ import MapaDepartamento from './pages/centros/MapaDepartamento'
 import Inicio from './pages/inicio/Inicio'
 import CuestionarioLugar from './pages/lugar/CuestionarioLugar'
 import ResultadoLugar from './pages/lugar/ResultadoLugar'
+import RondaPantalla from './pages/lugar/Ronda'
 import MisDatos from './pages/mis-datos/MisDatos'
 import Reportar from './pages/reportes/Reportar'
 import CuestionarioSintomas from './pages/sintomas/CuestionarioSintomas'
 import IntroSintomas from './pages/sintomas/IntroSintomas'
 import ResultadoSintomas from './pages/sintomas/ResultadoSintomas'
+import SeguimientoPantalla from './pages/sintomas/Seguimiento'
 
 const NoEncontrada = () => (
   <div className="space-y-6 pt-4">
@@ -38,6 +40,8 @@ export default function App() {
         <Route path="reportar" element={<Reportar />} />
         <Route path="mis-datos" element={<MisDatos />} />
         <Route path="zancu" element={<Chat />} />
+        <Route path="seguimiento" element={<SeguimientoPantalla />} />
+        <Route path="ronda" element={<RondaPantalla />} />
         <Route path="*" element={<NoEncontrada />} />
       </Route>
     </Routes>

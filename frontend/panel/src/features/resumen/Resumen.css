@@ -21,6 +21,9 @@
 .actividad li { display: flex; gap: 0.9rem; }
 .actividad p { margin: 0.15rem 0; color: var(--texto-suave); }
 .actividad small { color: var(--texto-suave); }
+/* Lo que escribió la persona en la app (texto libre del reporte, hasta 280 caracteres). */
+.actividad-cita { display: block; margin: 0.3rem 0 0.2rem; padding-left: 0.7rem; border-left: 3px solid var(--borde); font-style: italic; color: var(--texto, inherit); overflow-wrap: anywhere; }
+.actividad-cita::before, .actividad-cita::after { content: none; }
 .actividad-icono { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; display: grid; place-items: center; }
 .actividad-icono.tono-aviso { background: var(--medio-fondo); color: var(--medio-texto); }
 .actividad-todo { display: block; text-align: center; margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--borde); }

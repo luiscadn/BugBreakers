@@ -43,6 +43,27 @@ interface Props {
   onTerminar: (r: Valores) => void | Promise<void>
   onCancelar: () => void
   nombre: string
+  /** Si se da, el avance (respuestas y pregunta actual) se guarda en el teléfono: al cambiar de pestaña y volver,
+   *  el cuestionario sigue donde iba. Se borra al terminar, al empezar de nuevo o a las 2 horas. */
+  guardarComo?: string
+}
+
+const VIGENCIA_MS = 2 * 60 * 60 * 1000
+const claveAvance = (k: string) => `arca:avance:${k}`
+
+interface Avance { resp: Valores; i: number; t: number }
+
+/** Lee el avance guardado si existe y no ha vencido. */
+export function leerAvance(k: string): Avance | null {
+  try {
+    const a = JSON.parse(localStorage.getItem(claveAvance(k)) ?? 'null') as Avance | null
+    if (!a || Date.now() - a.t > VIGENCIA_MS) return null
+    return a
+  } catch { return null }
+}
+
+export function borrarAvance(k: string): void {
+  try { localStorage.removeItem(claveAvance(k)) } catch { /* modo privado */ }
 }
 
 const MS = 160
@@ -57,9 +78,18 @@ export function textoAvance(indice: number, visibles: number, totalPosible: numb
   return `${indice + 1} de ${visibles}`
 }
 
-export default function Flujo({ preguntas, onTerminar, onCancelar, nombre }: Props) {
-  const [resp, setResp] = useState<Valores>({})
-  const [i, setI] = useState(0)
+export default function Flujo({ preguntas, onTerminar, onCancelar, nombre, guardarComo }: Props) {
+  const [resp, setResp] = useState<Valores>(() => (guardarComo ? leerAvance(guardarComo)?.resp : undefined) ?? {})
+  const [i, setI] = useState(() => (guardarComo ? leerAvance(guardarComo)?.i : undefined) ?? 0)
+
+  // Guarda el avance en cada paso (sobrevive a cambiar de pestaña o cerrar la app un rato).
+  // Solo si ya respondió algo, y nunca después de terminar.
+  const terminado = useRef(false)
+  useEffect(() => {
+    if (!guardarComo || terminado.current) return
+    if (i === 0 && Object.keys(resp).length === 0) { borrarAvance(guardarComo); return }
+    try { localStorage.setItem(claveAvance(guardarComo), JSON.stringify({ resp, i, t: Date.now() })) } catch { /* modo privado */ }
+  }, [guardarComo, resp, i])
   const [elegida, setElegida] = useState<string | null>(null)
   const [dx, setDx] = useState(8)
   const titulo = useRef<HTMLHeadingElement>(null)
@@ -75,7 +105,7 @@ export default function Flujo({ preguntas, onTerminar, onCancelar, nombre }: Pro
     setResp(nuevas)
     const sig = preguntas.filter((p) => !p.mostrarSi || p.mostrarSi(nuevas))
     setElegida(null)
-    if (corta || i >= sig.length - 1) { void onTerminar(nuevas) }
+    if (corta || i >= sig.length - 1) { terminado.current = true; if (guardarComo) borrarAvance(guardarComo); void onTerminar(nuevas) }
     else { setDx(8); setI(i + 1) }
   }, [i, onTerminar, preguntas])
 
@@ -89,7 +119,7 @@ export default function Flujo({ preguntas, onTerminar, onCancelar, nombre }: Pro
   }
 
   const atras = () => {
-    if (i === 0) { onCancelar(); return }
+    if (i === 0) { terminado.current = true; if (guardarComo) borrarAvance(guardarComo); onCancelar(); return }
     window.clearTimeout(temporizador.current)
     setElegida(null); setDx(-8); setI(i - 1)
   }
@@ -109,7 +139,15 @@ export default function Flujo({ preguntas, onTerminar, onCancelar, nombre }: Pro
         <button type="button" onClick={atras} className="btn-fantasma -ml-3 flex items-center gap-1 rounded-control">
           <Icono nombre="atras" className="h-5 w-5" /> {i === 0 ? 'Salir' : 'Atrás'}
         </button>
-        <p className="rounded-pill bg-blanco px-3 py-1 text-aux font-bold text-petroleo shadow-tarjeta" aria-live="polite">{textoAvance(i, total, preguntas.length)}</p>
+        <div className="flex items-center gap-1">
+          {guardarComo && i > 0 && (
+            <button type="button" className="min-h-tactil whitespace-nowrap rounded-pill px-2 text-aux font-bold text-turquesa-texto underline-offset-4 hover:underline"
+              onClick={() => { borrarAvance(guardarComo); window.clearTimeout(temporizador.current); setElegida(null); setResp({}); setDx(-8); setI(0) }}>
+              Empezar de nuevo
+            </button>
+          )}
+          <p className="whitespace-nowrap rounded-pill bg-blanco px-3 py-1 text-aux font-bold text-petroleo shadow-tarjeta" aria-live="polite">{textoAvance(i, total, preguntas.length)}</p>
+        </div>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-petroleo/[.08]" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={i + 1}
         aria-valuetext={textoAvance(i, total, preguntas.length)} aria-label="Avance del cuestionario">
