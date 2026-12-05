@@ -15,6 +15,9 @@ export interface RiesgoMunicipio {
 export interface RiesgoDepartamento {
   fechaDato: string | null
   versionModelo: string | null
+  /** Semana y año de la predicción (el modelo conectado llega hasta la última semana con casos públicos). */
+  anio: number | null
+  semana: number | null
   /** true si la API devuelve datos de demostración. */
   simulado: boolean
   porCod: Record<string, RiesgoMunicipio>
@@ -30,6 +33,10 @@ const numeroONulo = (v: unknown): number | null => (typeof v === 'number' && Num
 export function normalizarRiesgoDepartamento(crudo: unknown, altitudes: Record<string, number> = {}): RiesgoDepartamento {
   if (!esObjeto(crudo) || !Array.isArray(crudo.valores)) throw new Error('Respuesta de riesgo inesperada')
   const porCod: Record<string, RiesgoMunicipio> = {}
+  // El riesgo comparado es solo para el modelo base (1.x), que sin casos recientes ordena casi al azar.
+  // El modelo conectado (4.x, ROC-AUC 0,91) trae niveles calibrados: se respetan tal cual.
+  const version = typeof crudo.version_modelo === 'string' ? crudo.version_modelo : ''
+  const esBase = version === '' || version.startsWith('1.')
   for (const v of crudo.valores) {
     if (!esObjeto(v)) continue
     const cod = typeof v.cod === 'string' ? v.cod.padStart(5, '0') : null
@@ -40,8 +47,7 @@ export function normalizarRiesgoDepartamento(crudo: unknown, altitudes: Record<s
       cod,
       nombre: typeof v.nombre === 'string' ? v.nombre : cod,
       probabilidad: Math.min(1, Math.max(0, p)),
-      // Riesgo comparado, igual que en Inicio y Mi zona (logic/riesgoComparado.ts).
-      nivel: nivelComparado(Math.min(1, Math.max(0, p)), altitudes[cod]),
+      nivel: esBase ? nivelComparado(Math.min(1, Math.max(0, p)), altitudes[cod]) : nivel,
       casos4s: numeroONulo(v.casos_4s),
       incidencia100k: numeroONulo(v.incidencia_100k),
     }
@@ -49,6 +55,8 @@ export function normalizarRiesgoDepartamento(crudo: unknown, altitudes: Record<s
   return {
     fechaDato: typeof crudo.fecha_dato === 'string' ? crudo.fecha_dato : null,
     versionModelo: typeof crudo.version_modelo === 'string' ? crudo.version_modelo : null,
+    anio: numeroONulo(crudo.anio),
+    semana: numeroONulo(crudo.semana),
     simulado: crudo.simulado === true,
     porCod,
   }

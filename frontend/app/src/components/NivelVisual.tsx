@@ -17,7 +17,7 @@ export function NivelOscuro({ nivel, grande = false, color }: { nivel: NivelAnil
   return (
     <span className={`inline-flex min-w-0 items-center gap-2 font-display font-extrabold tracking-[-0.02em] ${grande ? 'text-[34px] leading-[38px]' : 'text-[28px] leading-8'}`}
       style={{ color: color ?? CLARO[nivel] }}>
-      <span aria-hidden="true" className="shrink-0 text-[0.6em]">{i.simbolo}</span><span className="min-w-0">{i.etiqueta}</span>
+      <span aria-hidden="true" className="shrink-0 text-[0.6em]">{i.simbolo}</span><span className={`min-w-0 ${i.etiqueta.length > 12 ? '' : 'whitespace-nowrap'}`}>{i.etiqueta}</span>
     </span>
   )
 }

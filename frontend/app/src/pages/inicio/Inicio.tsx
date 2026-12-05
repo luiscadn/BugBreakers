@@ -17,6 +17,11 @@ import { useEnLinea } from '../../components/useEnLinea'
 import type { PrediccionVigente } from '../../services'
 import { useApp } from '../../state/AppState'
 import { TEXTO_COMPARADO } from '../../logic/riesgoComparado'
+import { riesgoDepartamento } from '../../api/riesgoDepartamento'
+import type { NivelRiesgo } from '../../api/normalizarRiesgo'
+
+/** Predicción del modelo conectado (el del panel), cuando el municipio la tiene. */
+interface PrediccionFuerte { nivel: NivelRiesgo; anio: number | null; semana: number | null }
 import type { Municipio } from '../../types'
 
 type EstadoGps = { tipo: 'libre' } | { tipo: 'buscando' } | { tipo: 'sin_permiso' } | { tipo: 'sin_gps' } | { tipo: 'error'; texto: string }
@@ -68,6 +73,22 @@ export default function Inicio() {
   const [gps, setGps] = useState<EstadoGps>({ tipo: 'libre' })
   const [errorLista, setErrorLista] = useState<string | null>(null)
   const [cambiando, setCambiando] = useState(false)
+
+  // Con internet, si el municipio tiene predicción del modelo conectado (casos recientes, ROC-AUC 0,91), se usa esa.
+  // Sin internet o sin esa predicción, queda la del paquete (modelo base, riesgo comparado).
+  const [fuerte, setFuerte] = useState<PrediccionFuerte | null>(null)
+  useEffect(() => {
+    setFuerte(null)
+    if (!municipio || !enLinea) return
+    const control = new AbortController()
+    riesgoDepartamento(municipio.cod.slice(0, 2), control.signal)
+      .then((r) => {
+        const m = r.porCod[municipio.cod]
+        if (m && r.versionModelo && !r.versionModelo.startsWith('1.')) setFuerte({ nivel: m.nivel, anio: r.anio, semana: r.semana })
+      })
+      .catch(() => undefined)
+    return () => control.abort()
+  }, [municipio, enLinea])
 
   useEffect(() => { cargarMunicipios().then(setLista).catch(() => setErrorLista('No pudimos cargar la lista de municipios. Abre la app una vez con internet.')) }, [])
   const resultados = useMemo(() => buscar(lista, q), [q, lista])
@@ -168,7 +189,7 @@ export default function Inicio() {
                 {titulo(municipio.depto)}
                 <button type="button" className="ml-1 min-h-tactil px-2 font-bold text-brote underline-offset-4 hover:underline" onClick={() => setCambiando(true)}>Cambiar</button>
               </p>
-              <Vigente prediccion={paquete?.prediccion_vigente ?? null} cargando={cargandoPaquete} error={errorPaquete} />
+              <Vigente prediccion={paquete?.prediccion_vigente ?? null} fuerte={fuerte} cargando={cargandoPaquete} error={errorPaquete} />
             </div>
           </section>
 
@@ -223,19 +244,28 @@ export default function Inicio() {
 }
 
 /** Riesgo vigente del municipio (paquete offline), por qué y la acción principal, sobre el bloque de marca. */
-function Vigente({ prediccion, cargando, error }: { prediccion: PrediccionVigente | null; cargando: boolean; error: string | null }) {
-  const nivel = prediccion ? prediccion.nivel : 'sin_datos'
+function Vigente({ prediccion, fuerte, cargando, error }: { prediccion: PrediccionVigente | null; fuerte: PrediccionFuerte | null; cargando: boolean; error: string | null }) {
+  const nivel = fuerte ? fuerte.nivel : prediccion ? prediccion.nivel : 'sin_datos'
   return (
     <div aria-live="polite" aria-label="Riesgo vigente" className="mt-6">
       <div className="flex items-center gap-4 rounded-[20px] bg-black/[.14] p-4 ring-1 ring-marfil/[.08]">
-        <AnillosOscuro nivel={nivel} animar={!!prediccion} color={AGUA} />
+        <AnillosOscuro nivel={nivel} animar={!!(prediccion || fuerte)} color={AGUA} />
         <div className="min-w-0 space-y-1">
-          {prediccion ? (
+          {prediccion || fuerte ? (
             <>
               <p className="text-aux text-marfil/70">Próximas 2 a 4 semanas</p>
               <NivelOscuro nivel={nivel} color={AGUA} />
-              <p className="text-aux text-marfil/70">{TEXTO_COMPARADO}</p>
-              <p className="text-aux text-marfil/55">Dato del {fechaLarga(prediccion.emitida_en)}</p>
+              {fuerte ? (
+                <>
+                  <p className="text-aux text-marfil/70">Modelo con los casos oficiales, el mismo de la secretaría</p>
+                  <p className="text-aux text-marfil/55">Últimos casos publicados: semana {fuerte.semana} de {fuerte.anio}</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-aux text-marfil/70">{TEXTO_COMPARADO}</p>
+                  {prediccion && <p className="text-aux text-marfil/55">Dato del {fechaLarga(prediccion.emitida_en)}</p>}
+                </>
+              )}
             </>
           ) : (
             <>

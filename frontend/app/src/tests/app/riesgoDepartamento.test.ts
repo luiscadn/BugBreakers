@@ -43,4 +43,13 @@ describe('normalizarRiesgoDepartamento', () => {
     expect(deCadaDiez(0.04)).toBe(0)
     expect(deCadaDiez(1.7)).toBe(10)
   })
+  it('con el modelo conectado (4.x) respeta el nivel del servidor, sin riesgo comparado', () => {
+    const r = normalizarRiesgoDepartamento({
+      nivel: 'municipio', anio: 2024, semana: 48, version_modelo: '4.2.0',
+      valores: [{ cod: '76001', nombre: 'CALI', probabilidad: 0.57, nivel_riesgo: 'alto' }],
+    })
+    expect(r.porCod['76001'].nivel).toBe('alto')
+    expect(r.semana).toBe(48)
+    expect(r.anio).toBe(2024)
+  })
 })
