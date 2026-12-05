@@ -39,7 +39,7 @@ Hallazgos al grabar el ciclo (5-dic):
 | 2:20–3:05 | **Datos.** Guion de `docs/presentacion_datos.md`, recortado a 45 segundos: dos comandos, sin pasos a mano, tres problemas resueltos, totales validados contra el INS. |
 | 3:05–4:25 | **Modelos.** Tabla de "Cifras". "Sin casos recientes, el modelo no le gana al canal endémico y no lo usamos como alerta. Con los casos de hace dos semanas, sí." |
 | 4:25–5:20 | **Dónde falla.** Los tres límites, dichos por el equipo. |
-| 5:20–6:00 | **Cierre.** "Arca es vigilancia participativa: los datos oficiales llegan tarde y la app produce señales al día, anónimas y por zona, que alimentan la alerta temprana. La gente no solo recibe la alerta: la alimenta. Lo medido: el modelo del panel avisa con 2 semanas o más el 72 % de los brotes; el canal endémico, el 26 %." |
+| 5:20–6:00 | **Cierre.** "Arca es vigilancia participativa: los datos oficiales llegan tarde y la app produce señales al día, anónimas y por zona, que alimentan la alerta temprana. La gente no solo recibe la alerta: la alimenta. Lo medido: de cada 10 brotes, el modelo del panel avisa 7 con dos semanas de anticipación; el método actual, menos de 3." |
 
 ## Demo en vivo (1:45)
 
