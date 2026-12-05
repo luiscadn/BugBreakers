@@ -134,7 +134,7 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
   - `modelo_sintomas.json` (formato del documento de solución).
   - `casos_prueba_sintomas.json` (20 entradas con la probabilidad esperada).
   - Verificar con `onnxruntime` en Colab que el ONNX da lo mismo que scikit-learn (diferencia < 0,0001).
-- [ ] PR a `develop` y avisar a Isabella y José David.
+- [x] PR a `develop` y avisar a Isabella y José David. → PR #3, contrato 1
 
 ### 3. Modelo A (riesgo de brote)
 
