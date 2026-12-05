@@ -491,7 +491,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 ### 1. Contratos y base local
 
 - [x] **Contrato 4** con José David: lote de `/v1/sync` por tipo de registro (`evaluacion_lugar`, `test_sintomas`, `reporte`) y respuesta con ids aceptados → docs/contratos.md (contrato 4).
-- [ ] **Contrato 6** con Isabella: firmas de las funciones de Luis (en curso: borrador en docs/contratos.md, falta revisión de Isabella). Propuesta:
+- [x] **Contrato 6** con Isabella: firmas de las funciones de Luis → docs/contratos.md (contrato 6), frontend/app/src/services.ts:
   - `guardarRegistro(registro)`, `pendientes() → number` y `enviarAhora()`.
   - `ubicacionActual() → {lat, lon, cod_divipola, celda_geo}`.
   - `paqueteMunicipio(cod)` y `borrarMisDatos()`.
@@ -521,23 +521,23 @@ Van en `backend/`, sobre las tablas y el login de José David.
   - **No usar Background Sync** (no existe en Safari de iPhone).
 - [x] Descarga del paquete del municipio y del manifiesto de modelos al abrir con internet, si tiene más de 24 h. Aviso en pantalla si el paquete tiene más de 14 días → frontend/app/src/offline/paquetes.ts, frontend/app/README.md
 - [x] `borrarMisDatos()`: vacía IndexedDB y la caché de datos del usuario → frontend/app/src/offline/storage.ts, frontend/app/README.md
-- [ ] **Desplegar en Render** como Static Site, con la regla de reescritura de rutas a `index.html`. HTTPS es obligatorio para el service worker y el GPS (pendiente: tras integrar esqueleto Vite).
+- [x] **Desplegar en Render** como Static Site, con la regla de reescritura de rutas a `index.html`. HTTPS es obligatorio para el service worker y el GPS → https://alerta-dengue-app.onrender.com, frontend/app/README.md, .github/workflows/deploy-render.yml
 
 ### 4. Prueba real
 
-- [ ] **Modo avión de verdad** en un Android y, si se puede, en un iPhone, no solo en el simulador:
+- [x] **Modo avión de verdad** en un Android y, si se puede, en un iPhone, no solo en el simulador → verificado en iPhone sobre https://alerta-dengue-app.onrender.com, frontend/app/README.md:
   1. Abrir con internet una vez.
   2. Activar el modo avión.
   3. Recorrido completo, incluidos los modelos.
   4. Ver "3 pendientes".
   5. Quitar el modo avión y ver "0 pendientes".
   6. Comprobar con José David que llegaron una sola vez.
-- [ ] Verificar que los ONNX y el WASM cargan sin red. Si no, revisar el precache y los tipos MIME en Render.
+- [x] Verificar que los ONNX y el WASM cargan sin red. Si no, revisar el precache y los tipos MIME en Render → frontend/app/src/offline/pwaConfig.ts, frontend/app/README.md
 
 ### 5. Cierre: prueba final y presentación
 
 - [ ] Apoyar la prueba de punta a punta y corregir lo de offline.
-- [ ] Dejar la app instalada en el celular que se usará para la demo, con el municipio de la demo ya descargado.
+- [x] Dejar la app instalada en el celular que se usará para la demo, con el municipio de la demo ya descargado → iPhone de Luis (https://alerta-dengue-app.onrender.com).
 
 **Listo cuando:**
 - La app desplegada se instala desde el enlace.
