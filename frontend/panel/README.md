@@ -211,3 +211,7 @@ Botón «Pregúntale a Zancu» abajo a la derecha, en todas las pantallas (`src/
 - **Nombres de municipio:** el más largo que aparece como palabras completas, sin tildes. Los de 4 letras o menos (Toca, Une, Cota) solo cuentan con mayúscula, porque también son palabras comunes.
 - **Pruebas:** `src/tests/asistente.test.ts` (urgencias primero, sin diagnóstico, ficha, ámbito de la entidad, prioridad, «¿dónde te crías?» va a Zancu, modelo, reportes y nombres cortos).
 - **Falta:** voz (la app la tiene), recordar la conversación al cambiar de pantalla y entender municipios mal escritos.
+
+### Repe, el asistente del panel (Isabella, 5-dic)
+
+El asistente del panel ahora es **Repe**, un frasco de repelente (`src/shared/ui/Repelente.tsx`); **Zancu, el mosquito, queda solo en la app ciudadana**. Solo cambiaron el personaje y los textos visibles: la lógica (`features/asistente/logica.ts`) sigue igual y, cuando cita el conocimiento de dengue, dice "Esto es lo que Zancu, el asistente de la app, le explica a la ciudadanía".
