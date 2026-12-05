@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Aviso } from '../../components/Avisos'
+import { resumenEnvio } from '../../components/enlaces'
 import { diasDesde, fechaHora, fechaLarga } from '../../components/formato'
 import { borrarMisDatos, enviarAhora, listarRegistros, type EstadoSync } from '../../services'
 import { useApp } from '../../state/AppState'
@@ -41,10 +42,7 @@ export default function MisDatos() {
   const enviar = async () => {
     setEnviando(true); setMensaje(null)
     try {
-      const r = await enviarAhora()
-      if (r.error_red) setMensaje({ tipo: 'alerta', texto: `No pudimos conectar con el servidor (${r.error_red}). Quedan ${r.pendientes} por enviar; se reintentará solo cuando haya internet.` })
-      else if (r.rechazados > 0) setMensaje({ tipo: 'alerta', texto: `Se enviaron ${r.aceptados}. ${r.rechazados} no se pudieron enviar: míralos abajo.` })
-      else setMensaje({ tipo: 'info', texto: r.aceptados ? `Se enviaron ${r.aceptados} registros. Pendientes: ${r.pendientes}.` : 'No había nada por enviar.' })
+      setMensaje(resumenEnvio(await enviarAhora()))
     } catch { setMensaje({ tipo: 'error', texto: 'No se pudo enviar. Se reintentará más tarde.' }) }
     finally { setEnviando(false) }
   }

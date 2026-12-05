@@ -34,10 +34,10 @@ export default function Layout() {
           </Link>
         </div>
         <div className="flex items-center justify-between gap-2 text-sm text-marca-100">
-          <Link to="/" className="min-h-[32px] truncate underline-offset-2 hover:underline">
+          <Link to="/" className="flex min-h-tactil items-center truncate underline-offset-2 hover:underline">
             {municipio ? `${titulo(municipio.nombre)} · ${titulo(municipio.depto)}` : 'Elige tu municipio'}
           </Link>
-          <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${enLinea ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>
+          <span role="status" className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${enLinea ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>
             {enLinea ? 'Con internet' : 'Sin internet'}
           </span>
         </div>
