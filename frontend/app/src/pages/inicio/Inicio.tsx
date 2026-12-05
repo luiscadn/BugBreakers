@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { cargarMunicipios, sinTildes, titulo } from '../../api/municipios'
 import { TEXTOS } from '../../components/Avisos'
+import Factores from '../../components/Factores'
 import { fechaLarga } from '../../components/formato'
 import { Icono, type NombreIcono } from '../../components/Iconos'
 import RiskRings from '../../components/RiskRings'
@@ -135,8 +136,6 @@ export default function Inicio() {
 
           <Vigente prediccion={paquete?.prediccion_vigente ?? null} cargando={cargandoPaquete} error={errorPaquete} />
 
-          <Link to="/lugar" className="btn btn-primario">Evaluar mi entorno</Link>
-
           <nav aria-label="Qué quieres hacer">
             {ACCIONES.map((a) => (
               <Link key={a.a} to={a.a} className="fila-accion">
@@ -152,35 +151,58 @@ export default function Inicio() {
         </>
       )}
 
-      <footer className="space-y-3">
+      <footer className="space-y-4 border-t border-petroleo/10 pt-6">
+        <a href="tel:123" className="flex items-center gap-3 rounded-contenedor bg-urgencia-fondo p-4 text-petroleo no-underline">
+          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-urgencia text-blanco">
+            <Icono nombre="telefono" className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-label">¿Es una emergencia?</span>
+            <span className="block text-aux text-petroleo-suave">Llama al <strong className="text-urgencia">123</strong>. Funciona aunque no tengas datos.</span>
+          </span>
+        </a>
+        <div className="flex items-start gap-3 text-aux text-petroleo-suave">
+          <Icono nombre="escudo" className="mt-0.5 h-5 w-5 shrink-0 text-turquesa-texto" />
+          <p>Sin registro: no pedimos nombre, documento ni dirección. Dengue en Claro no diagnostica ni reemplaza la consulta médica.</p>
+        </div>
         <Link to="/mis-datos" className="btn-fantasma -ml-3 inline-flex items-center gap-2"><Icono nombre="datos" className="h-5 w-5" /> Mis datos guardados</Link>
-        <p className="text-aux text-petroleo-suave">
-          No pedimos nombre, documento ni dirección. Dengue en Claro no diagnostica ni reemplaza la consulta médica. {TEXTOS.urgencias}
-        </p>
       </footer>
     </div>
   )
 }
 
-/** Anillos del riesgo vigente del municipio (paquete offline) o punteados si aún no hay estimación. */
+/** Bloque protagonista: riesgo vigente del municipio (paquete offline), por qué y la acción principal. */
 function Vigente({ prediccion, cargando, error }: { prediccion: PrediccionVigente | null; cargando: boolean; error: string | null }) {
   const info = infoNivel(prediccion ? prediccion.nivel : 'sin_datos')
   return (
-    <section aria-live="polite" aria-label="Riesgo vigente" className="flex items-center gap-5">
-      <RiskRings nivel={prediccion ? prediccion.nivel : 'sin_datos'} tamano="md" />
-      <div className="min-w-0">
-        {prediccion ? (
-          <>
-            <p className={`font-display text-h2 ${info.claseTexto}`}><span aria-hidden="true" className="mr-2">{info.simbolo}</span>{info.etiqueta} esta semana</p>
-            <p className="text-aux text-petroleo-suave">Dato del {fechaLarga(prediccion.emitida_en)}</p>
-          </>
-        ) : (
-          <>
-            <p className="font-display text-h3 text-sin-datos">{cargando ? 'Buscando datos de tu municipio…' : 'Aún sin estimación para esta semana'}</p>
-            {!cargando && <p className="text-aux text-petroleo-suave">{error ?? 'Cuando haya datos, aquí verás el riesgo de tu municipio.'}</p>}
-          </>
-        )}
+    <section aria-live="polite" aria-label="Riesgo vigente" className={`rounded-contenedor p-5 ${info.claseFondo}`}>
+      <div className="flex items-center gap-4">
+        <RiskRings nivel={prediccion ? prediccion.nivel : 'sin_datos'} tamano="md" animar={!!prediccion} />
+        <div className="min-w-0">
+          {prediccion ? (
+            <>
+              <p className="text-aux font-bold text-petroleo">Próximas 2 a 4 semanas</p>
+              <p className={`font-display text-h1 ${info.claseTexto}`}><span aria-hidden="true" className="mr-2 text-h2">{info.simbolo}</span>{info.etiqueta}</p>
+              <p className="text-aux text-petroleo-suave">Dato del {fechaLarga(prediccion.emitida_en)}</p>
+            </>
+          ) : (
+            <>
+              <p className="font-display text-h3 text-sin-datos">{cargando ? 'Buscando datos de tu municipio…' : 'Aún sin estimación para esta semana'}</p>
+              {!cargando && <p className="text-aux text-petroleo-suave">{error ?? 'Cuando haya datos, aquí verás el riesgo de tu municipio.'}</p>}
+            </>
+          )}
+        </div>
       </div>
+
+      {prediccion && prediccion.factores.length > 0 && (
+        <div className="mt-5 border-t border-petroleo/10 pt-4">
+          <p className="mb-3 text-label">Por qué</p>
+          <Factores factores={prediccion.factores} compacto />
+        </div>
+      )}
+
+      <Link to="/lugar" className="btn btn-primario mt-5">Evaluar mi casa y mi barrio</Link>
+      <p className="mt-3 text-aux text-petroleo-suave">{TEXTOS.estimacion} Tus respuestas lo ajustan a tu casa.</p>
     </section>
   )
 }
