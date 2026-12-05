@@ -6,7 +6,8 @@
  * Las reglas de 1 a 3 van siempre antes que el modelo. El modelo solo puede sumar avisos de urgencias, nunca quitarlos,
  * y solo elige entre respuestas ya escritas: no genera texto.
  */
-import { mensajeFase, mensajes, signosAlarmaCortos } from '../logic'
+import { mensajeFase } from '../logic/seguimiento'
+import { mensajes, signosAlarmaCortos } from './reglas'
 import { clasificar, UMBRAL_ALARMA, UMBRAL_TEMA } from './clasificador'
 import { ALARMA, DIAGNOSTICO, INICIALES, IR, TEMAS, type Accion } from './conocimiento'
 
