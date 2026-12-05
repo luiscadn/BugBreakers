@@ -2,6 +2,18 @@
 
 Escrito el 5-dic-2026. Las cifras salen de `ml/export/v4_local/` (comparación justa, anticipación y remuestreo), de `ml/export/modelo_riesgo_conectado.json` y de `ml/export/zancu/metricas_zancu.json`. Si se vuelve a correr un modelo, revisar que sigan iguales.
 
+## Archivos de la presentación (`docs/presentacion/`)
+
+| Archivo | Qué es |
+| --- | --- |
+| `alerta_dengue_presentacion.pptx` | 9 diapositivas sobre la plantilla del equipo, con el guion en las notas del orador y el video de la app en la diapositiva 3 (arranca solo, se repite, sin sonido). Tipografía DM Sans: si el computador no la tiene, usar el PDF |
+| `alerta_dengue_presentacion.pdf` | Respaldo sin video |
+| `guion.md` | El guion de las notas, diapositiva por diapositiva, con tiempos y tres voces. **Es el guion vigente**; el de abajo es la versión anterior y se conserva por la tabla de cifras, los límites y las preguntas |
+| `recorrido_app_arca.mp4` | Recorrido de la app desplegada a tamaño de teléfono (1 min 7 s): inicio, mapa, Zancu, síntomas hasta urgencias, reporte sin internet y Mis datos. El reporte no se envió. No incluye el panel |
+| `qr_app.png`, `qr_panel.png` | Códigos para la demo en vivo |
+
+Falta: probar la reproducción automática en modo presentación, poner nombres a VOZ 1, 2 y 3, y grabar el respaldo del panel (marcar "atendido" y verlo en Mis datos).
+
 ## Un solo nombre y una sola historia
 
 - **Nombre:** se presenta como **Alerta Dengue**. Se dice una vez que tiene dos caras: **Arca**, la app del ciudadano, y **Dengue en Claro**, el panel de la secretaría. Después, "la app" y "el panel".
