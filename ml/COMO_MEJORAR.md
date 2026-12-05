@@ -42,6 +42,8 @@ Opciones: `--sin-v5` (solo lo que pide la rúbrica) y `--completo` (también Bra
 | ¿Avisa antes? | `anticipacion_comparacion_modelo_a.csv` | Más brotes avisados con 2 semanas que el canal con rezago y la persistencia. El canal de la semana t da 0 % por construcción |
 | ¿La diferencia es real? | `bootstrap_diferencias_modelo_a.csv` | Intervalo del 95 % de la diferencia de F1 que no cruce el 0 |
 | ¿Dónde falla? | `metricas_por_anio_tamano_modelo_a.csv` | Por año (2023 frente a 2024) y en municipios con pocos casos |
+| ¿Se pueden bajar las falsas alarmas sin reentrenar? | `politicas_alerta_modelo_a.csv` (X10) | Umbral por tamaño de municipio e histéresis, elegidos con validación anidada. Reemplazan al 4.1 solo si cumplen la regla escrita en la celda: F1 igual o mejor, al menos 10 % menos falsas alarmas y no más de 5 puntos menos de anticipación. Si gana una, se exporta el conectado 4.2.0: mismo ONNX y backtest con los niveles nuevos |
+| ¿Se sostiene sin fijar umbrales con los mismos datos? | `validacion_anidada_modelo_a.csv` y `bootstrap_validacion_modelo_a.csv` (X11) | El conectado por encima del canal con rezago en validación anidada, con un intervalo que no cruce el 0 |
 
 Las cifras de README, `ml/README.md` y `metas_rendimiento.md` se actualizan desde estas tablas, nunca a mano, y todas desde la misma corrida.
 
