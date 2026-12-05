@@ -34,7 +34,7 @@ def _clima_por_municipio(paquetes: list[PaqueteMunicipio]) -> dict[str, dict]:
     for p in paquetes:
         k = int(np.argmin(((coords - (p.json["lat"], p.json["lon"])) ** 2).sum(axis=1)))
         try:
-            out[p.cod_divipola] = resumir(celdas[k][2], p.json)["percentiles"]
+            out[p.cod_divipola] = resumir(celdas[k][2], p.json)
         except (ValueError, KeyError):
             continue
     return out
@@ -47,7 +47,7 @@ def predecir(paquete: dict, clima_pct: dict | None, semana: int) -> dict:
     prob = round(m.probabilidad(v), 4)
     u = {**UMBRALES_LUGAR_DEFECTO, **{k: x for k, x in m.umbrales.items() if k in ("medio", "alto")}}
     nivel = NIVELES[2 if prob >= u["alto"] else 1 if prob >= u["medio"] else 0]
-    factores = [f for f, ok in (("lluvia", (v.get("lluvia_2s_pct") or 0) >= 60),
+    factores = [f for f, ok in (("lluvia", (v.get("lluvia_pct") or 0) >= 60),
                                 ("antecedentes", (v.get("anios_con_brote_5") or 0) >= 2)) if ok]
     return {"probabilidad": prob, "nivel": nivel, "version_modelo": m.version,
             "factores": [{"variable": f, "texto": TEXTO_FACTOR[f]} for f in factores]}
