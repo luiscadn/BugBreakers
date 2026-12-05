@@ -142,6 +142,29 @@
 .bienvenida-sale { animation: bienvenida-sale 450ms cubic-bezier(.4,0,.2,1) forwards; pointer-events: none; }
 .sube-suave { animation: sube-suave 420ms cubic-bezier(.2,.8,.2,1) both; }
 
+@keyframes onda-voz {
+  0%, 100% { height: 4px; }
+  50% { height: 14px; }
+}
+.onda-voz { height: 4px; animation: onda-voz 700ms ease-in-out infinite; }
+
+/* Zancu, la mascota: vuela, aletea, parpadea y habla. */
+@keyframes mosq-vuela { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-6px) rotate(1.5deg); } }
+@keyframes ala-izq { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(14deg); } }
+@keyframes ala-der { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-14deg); } }
+@keyframes mosq-parpadea { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes mosq-boca { 0%, 100% { transform: scaleY(0.4); } 50% { transform: scaleY(1.1); } }
+@keyframes globo-entra { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes escribe { 0%, 60%, 100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+.mosq-vuela { animation: mosq-vuela 3.2s ease-in-out infinite; }
+.ala-lenta { animation: ala-izq 1.6s ease-in-out infinite; }
+.ala-rapida { animation: ala-izq 0.16s linear infinite; }
+.ala-der.ala-lenta, .ala-der.ala-rapida { animation-name: ala-der; }
+.mosq-parpadea { animation: mosq-parpadea 4.5s ease-in-out infinite; }
+.mosq-boca { animation: mosq-boca 0.28s ease-in-out infinite; }
+.globo-entra { animation: globo-entra 260ms cubic-bezier(.2,.8,.2,1) both; }
+.escribe { animation: escribe 1s ease-in-out infinite; }
+
 @keyframes punto-pulso {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.35; }

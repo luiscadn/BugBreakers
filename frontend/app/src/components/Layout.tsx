@@ -1,10 +1,11 @@
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { useEffect } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import { useApp } from '../state/AppState'
 import { titulo } from '../api/municipios'
 import { Icono, type NombreIcono } from './Iconos'
 import Bienvenida from './Bienvenida'
 import Logo from './Logo'
+import Mosquito from './Mosquito'
 import PildoraEstado from './PildoraEstado'
 import { estadoEnvio, textoEnvio, type EstadoEnvio } from './estadoEnvio'
 import { useEnLinea } from './useEnLinea'
@@ -31,6 +32,22 @@ export default function Layout() {
   const { municipio, pendientes, enviando, errorEnvio } = useApp()
   const enLinea = useEnLinea()
   const { pathname } = useLocation()
+  const ir = useNavigate()
+  // "Volver" en todo menos el inicio y los cuestionarios (tienen su propio "Atrás").
+  const conVolver = !['/', '/lugar', '/sintomas/preguntas'].includes(pathname)
+  const conZancu = !['/zancu', '/lugar', '/sintomas/preguntas'].includes(pathname)
+  const [globo, setGlobo] = useState(false)
+  useEffect(() => {
+    if (!conZancu) return
+    try { if (sessionStorage.getItem('arca:globo-zancu')) return; sessionStorage.setItem('arca:globo-zancu', '1') } catch { return }
+    const a = window.setTimeout(() => setGlobo(true), 3200)
+    const b = window.setTimeout(() => setGlobo(false), 9500)
+    return () => { window.clearTimeout(a); window.clearTimeout(b) }
+  }, [conZancu])
+  const volver = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
+    if (idx > 0) ir(-1); else ir('/')
+  }
   const estado = estadoEnvio({ enLinea, pendientes, enviando, errorEnvio })
 
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
@@ -60,8 +77,29 @@ export default function Layout() {
       </header>
 
       <main id="contenido" className="flex-1 px-5 pb-[calc(64px+env(safe-area-inset-bottom)+24px)] pt-4">
+        {conVolver && (
+          <button type="button" onClick={volver} className="-ml-2 mb-3 inline-flex min-h-tactil items-center gap-1 rounded-pill px-2 font-bold text-turquesa-texto hover:bg-agua/60">
+            <Icono nombre="atras" className="h-5 w-5" />Volver
+          </button>
+        )}
         <Outlet />
       </main>
+
+      {conZancu && (
+        <div className="pointer-events-none fixed bottom-[calc(64px+env(safe-area-inset-bottom)+14px)] left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 px-4">
+          <div className="flex items-end justify-end gap-2">
+            {globo && (
+              <p className="globo-entra pointer-events-auto mb-3 max-w-[200px] rounded-[18px] rounded-br-md bg-petroleo px-4 py-2.5 text-aux font-bold text-marfil shadow-marca">
+                ¡Hola! Soy Zancu. Pregúntame lo que quieras sobre el dengue.
+              </p>
+            )}
+            <Link to="/zancu" aria-label="Hablar con Zancu, tu guía contra el dengue"
+              className="pointer-events-auto flex h-[68px] w-[68px] items-center justify-center rounded-full bg-blanco shadow-marca ring-4 ring-brote transition-transform duration-claro ease-claro active:scale-95">
+              <Mosquito estado="quieto" tamano={60} />
+            </Link>
+          </div>
+        </div>
+      )}
 
       <nav aria-label="Navegación principal"
         className="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-petroleo/[.06] bg-blanco/90 pb-[env(safe-area-inset-bottom)] shadow-flota backdrop-blur-md">

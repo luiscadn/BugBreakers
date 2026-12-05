@@ -364,6 +364,27 @@ Sobre el sistema "Dengue en Claro" (DESIGN.md), sin cambiar paleta ni tipografí
 - **Centros:** se ven los 8 más cercanos y "Ver los N centros"; sin botón deshabilitado "Sin teléfono".
 - **Corrección:** si el cuestionario se corta en un signo de alarma, los signos que no se preguntaron van como "no" (antes iban como "no sé" y el registro decía que la persona había marcado los 6). Sin corte, lo no respondido sigue siendo "no sé". Pruebas en `src/tests/app/pantallas.test.ts`.
 
+### Voz y cuestionario con imágenes (Isabella, 4-dic)
+
+Para personas mayores y con baja alfabetización, que son buena parte de la población rural con mala conexión:
+- **Escuchar** (`components/Voz.tsx`): botón en cada pregunta, en las portadas de los cuestionarios y en los resultados. Lee con la voz del teléfono (Web Speech API, `speechSynthesis`) y elige la mejor voz en español: Colombia, luego Latinoamérica, prefiriendo las instaladas en el teléfono, que funcionan sin internet. Al tocarlo una vez se enciende el **modo voz** (`localStorage` `arca:voz`): cada pregunta nueva se lee sola. "Detener" lo apaga. Las lecturas de resultados incluyen los mensajes obligatorios (no diagnóstico, no ibuprofeno, 123). Si el navegador no tiene voz, el botón no aparece.
+- **Cuestionario con imágenes** (`components/Ilustraciones.tsx`, tipo `multiple` en `Flujo.tsx`): en Mi zona, las 6 preguntas de sí/no del entorno pasan a una pantalla de objetos ilustrados (tanques, llantas, baldes y materas, basura, maleza, cortes de agua). Lo tocado = "sí", lo demás = "no"; "No estoy seguro" = "no sé" en todas, que nunca baja el riesgo. Mi zona pasa de 10 a 5 pasos. Urbana/rural también lleva ilustración.
+- **Voz más natural:** `elegirVoz` puntúa Colombia > Latinoamérica > España y prefiere las voces neuronales ("Natural", "Online", "Google"…; Edge trae Salomé y Gonzalo de Colombia). Esas voces necesitan internet; sin conexión solo se usan las instaladas en el teléfono.
+- **Voz grabada por una persona (opcional, la más natural y funciona sin internet):** grabar cada pregunta como `public/voz/<clave>.mp3` y poner la clave en `public/voz/indice.json` (lista de textos, p. ej. `["zona", "entorno", "alarma_sangrado", "fiebre"]`). La clave es el `id` de la pregunta en el cuestionario. Si la grabación existe suena ella; si no, la voz del teléfono. Los `.mp3` se precachean para usarlos sin internet.
+- **Pictogramas de síntomas y signos de alarma** (13, en `Ilustraciones.tsx`): cada pregunta de síntomas muestra su dibujo (fiebre, dolor de cabeza, dolor detrás de los ojos, músculos, articulaciones, manchas, diarrea, dolor de estómago, vómito, sangrado, somnolencia, mareo y dificultad para respirar).
+- **Volver:** botón "Volver" en todas las pantallas menos el inicio y los cuestionarios, que tienen su propio "Atrás".
+- Pruebas: `src/tests/app/voz.test.ts` (elección de voz natural y sin internet, armado de la lectura, que "No estoy seguro" nunca dé menos riesgo que "Ninguno" y que cada síntoma del catálogo tenga pictograma).
+
+### Zancu: el mosquito que conversa (Isabella, 4-dic)
+
+Mascota y chat en `/zancu`, con un botón flotante en todas las pantallas (menos en los cuestionarios) y una tarjeta en el inicio.
+- **Personaje** (`components/Mosquito.tsx`): un Aedes aegypti amigable con los colores de Arca y las bandas blancas en las patas del Aedes real. Tiene estados (quieto, habla, feliz, alerta): aletea, parpadea y mueve la boca al hablar.
+- **Funciona sin internet** (`src/chat/`): `conocimiento.ts` es una base curada (OPS/OMS 2016 y MinSalud) con 22 temas; `motor.ts` entiende la pregunta por palabras clave. No usa un modelo de lenguaje en la nube, así que no inventa respuestas ni necesita una llave de API.
+- **Seguridad clínica primero**, en este orden: 1) cualquier signo de alarma escrito como lo diría la gente ("me sangran las encías", "me duele mucho la barriga") → urgencias y botón al 123; 2) "¿tengo dengue?" → nunca diagnostica: lleva al cuestionario y a la prueba; 3) "¿cómo está mi zona?" → responde con el riesgo real del municipio y dice que no es oficial; 4) el tema que más coincide; 5) si no sabe, lo dice.
+- Usa los mensajes obligatorios de `reglas_ops.json` (no diagnóstico, no AINES, urgencias, riesgo no oficial).
+- **Accesible:** respuestas rápidas en botones, "Escuchar" en cada respuesta (con el modo voz se leen solas; las urgentes siempre), micrófono para dictar donde el navegador lo permite y botones de acción (evaluar mi casa, síntomas, centros, reportar, 123).
+- Pruebas: `src/tests/app/chat.test.ts` (signos de alarma → 123, nunca diagnostica, AINES solo para prohibirlos y 10 preguntas comunes).
+
 ### Decisiones de las pantallas (Juan José)
 
 - **`Respuesta3` (`si` / `no` / `no_se`) acordado con Isabella:** todo lo no preguntado o dudoso se manda como `no_se`; las pantallas convierten con `respuesta3()` en `src/components/cuestionarios.ts` y nunca inventan un "no".
