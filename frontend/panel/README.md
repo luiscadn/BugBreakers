@@ -160,3 +160,7 @@ En `src/features/gestion-reportes/`: `MapaReportes.tsx` (mapa) y `celdas.ts` (ag
 - Las señales de la comunidad por comuna siguen saliendo de un archivo simulado; la API aún no agrega por comuna.
 - Despliegue en Render (y que Render tenga `/v1/mapa/nacional`).
 - El login y la serie se probaron contra la API local por HTTP (login, permisos, forma de los datos) y compilando; falta revisarlos a ojo en el navegador.
+
+### Texto de los reportes en el resumen (Isabella, 5-dic)
+
+"Reportes recientes" del resumen muestra, como cita, lo que escribió la persona en la app (`descripcion`, que `/v1/panel/reportes` ya devolvía). Así el dashboard refleja directamente lo que la comunidad reporta desde Arca, incluido el reporte escrito libremente.
