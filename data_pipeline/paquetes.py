@@ -12,7 +12,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from .comunes import divipola, poblacion, semana_epi
+from .comunes import atiende_dengue, divipola, poblacion, semana_epi
 from .paths import PROCESSED, RAW
 from .serie import REF_FIN, SALIDA
 
@@ -27,9 +27,11 @@ def _tabla_pct(g: pd.DataFrame, col: str, pcts: list[int]) -> dict:
 
 
 def centros(div: pd.DataFrame) -> dict[str, list[dict]]:
-    """IPS de cada municipio, primero la red pública. Sin profesionales independientes (personas naturales)."""
+    """IPS de cada municipio, primero la red pública. Sin profesionales independientes (personas naturales) ni las
+    que no sirven para consultar por dengue (`atiende_dengue`)."""
     r = pd.read_csv(RAW / "reps_sedes.csv", dtype=str)
-    r = r[r["claseprestador"].str.startswith("Instituciones Prestadoras", na=False)].copy()
+    r = r[r["claseprestador"].str.startswith("Instituciones Prestadoras", na=False)
+          & r["nombresede"].map(atiende_dengue)].copy()
     r["cod"] = r["municipiosede"].str.zfill(5)
     r["publica"] = (r["ese"] == "SI") | r["naturalezajuridica"].str.startswith("P", na=False) & \
         ~r["naturalezajuridica"].str.startswith("Priv", na=False)
@@ -55,6 +57,7 @@ def centros_osm(div: pd.DataFrame) -> dict[str, list[dict]]:
     if not path.exists():
         return {}
     o = pd.read_csv(path, dtype={"cod_mpio": str, "telefono": str})
+    o = o[o.apply(lambda x: atiende_dengue(x.nombre, x.get("especialidad"), x.urgencias == "yes"), axis=1)]
     cab = div.set_index("cod_mpio")[["latitud", "longitud"]]
     o = o.join(cab, on="cod_mpio")
     o["dist"] = ((o["lat"] - o["latitud"]) ** 2 + (o["lon"] - o["longitud"]) ** 2) ** 0.5
