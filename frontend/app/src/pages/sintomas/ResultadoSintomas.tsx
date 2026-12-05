@@ -84,7 +84,7 @@ export default function ResultadoSintomasPantalla() {
   const v = VISTA[resultado.nivel]
   return (
     <div className="space-y-8 pt-2">
-      <section aria-live="polite" className={`rounded-contenedor p-5 ${v.fondo}`}>
+      <section aria-live="polite" className={`sube-suave rounded-[24px] p-6 shadow-tarjeta ${v.fondo}`}>
         <div className="flex items-center gap-4">
           <span aria-hidden="true" className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-blanco ${v.acento}`}>
             <Icono nombre={v.icono} className="h-7 w-7" />
@@ -101,7 +101,7 @@ export default function ResultadoSintomasPantalla() {
       </section>
 
       {prueba && (
-        <section aria-label="Recomendación de prueba" className="flex gap-4 rounded-contenedor border-2 border-turquesa bg-blanco p-5">
+        <section aria-label="Recomendación de prueba" className="tarjeta flex gap-4 border-2 border-turquesa p-5">
           <Icono nombre="prueba" className="h-8 w-8 shrink-0 text-turquesa-texto" />
           <div>
             <h2 className="text-h3">{M.recomienda_prueba}</h2>
@@ -112,7 +112,7 @@ export default function ResultadoSintomasPantalla() {
 
       <Link to="/centros" className="btn btn-primario">Ver centros de salud cercanos</Link>
 
-      <section aria-labelledby="vigila" className="rounded-contenedor border-l-[6px] border-urgencia bg-urgencia-fondo p-5">
+      <section aria-labelledby="vigila" className="rounded-[20px] border-l-[6px] border-urgencia bg-urgencia-fondo p-5">
         <h2 id="vigila" className="text-h3">Ve a urgencias si aparece alguno</h2>
         <p className="mb-3 mt-1 text-aux text-petroleo-suave">Suelen aparecer entre el día 3 y el 7, cuando baja la fiebre.</p>
         <ListaSignos />

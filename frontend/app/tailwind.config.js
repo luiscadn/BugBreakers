@@ -40,7 +40,11 @@ export default {
       spacing: { tactil: '48px' },
       minHeight: { tactil: '48px' },
       minWidth: { tactil: '48px' },
-      boxShadow: { flota: '0 -1px 0 #103E4314, 0 8px 24px -12px #103E432E' },
+      boxShadow: {
+        flota: '0 -1px 0 #103E4314, 0 8px 24px -12px #103E432E',
+        tarjeta: '0 1px 2px #103E430F, 0 10px 28px -14px #103E4340',
+        marca: '0 18px 40px -20px #103E43B3',
+      },
       transitionTimingFunction: { claro: 'cubic-bezier(.2,.8,.2,1)' },
       transitionDuration: { claro: '160ms' },
     },

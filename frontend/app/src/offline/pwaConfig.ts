@@ -90,6 +90,8 @@ export const pwaConfig: PwaConfig = {
     'icons/icon-512.png',
     'icons/icon-512-maskable.png',
     'icons/apple-touch-icon.png',
+    'brand/logo.png',
+    'favicon.png',
     'icons/icon-192.svg',
     'icons/icon-512.svg',
     'municipios_coords.json',

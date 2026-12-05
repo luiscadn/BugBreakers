@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Fuentes locales (importadas en main.tsx). Estilos base y componentes de "Dengue en Claro". */
+/* Fuentes locales (importadas en main.tsx). Estilos base y componentes de "Arca". */
 
 @layer base {
   /* scroll-padding: la barra superior y la inferior (fijas) no deben tapar lo que recibe el foco. */
@@ -50,7 +50,7 @@
 
   /* Opción de cuestionario: fila blanca de 64 px; seleccionada = borde turquesa, fondo agua, círculo lleno.
      Sirve para <button aria-pressed|aria-checked>, data-seleccionada o <label><input type=radio|checkbox>. */
-  .opcion { @apply relative flex min-h-[64px] w-full cursor-pointer items-center gap-4 rounded-control border-2 border-petroleo/[.14] bg-blanco px-4 py-3 text-left font-sans text-body text-petroleo transition-colors duration-claro ease-claro; }
+  .opcion { @apply relative flex min-h-[64px] w-full cursor-pointer items-center gap-4 rounded-[16px] border-2 border-transparent bg-blanco px-4 py-3 text-left font-sans text-body text-petroleo shadow-tarjeta transition-all duration-claro ease-claro active:scale-[0.99]; }
   .opcion::before { content: ''; flex: none; width: 24px; height: 24px; border-radius: 999px; border: 2px solid theme('colors.petroleo.suave'); background: theme('colors.blanco'); transition: background-color 160ms, border-color 160ms, box-shadow 160ms; }
   .opcion:hover { border-color: theme('colors.turquesa'); }
   .opcion[aria-checked='true'], .opcion[aria-pressed='true'], .opcion[data-seleccionada='true'], .opcion:has(input:checked) { @apply border-turquesa bg-agua; }
@@ -83,6 +83,15 @@
   .hoja-fondo { @apply fixed inset-0 z-40 bg-petroleo/50; }
   .hoja { @apply fixed bottom-0 left-1/2 z-50 w-full max-w-[480px] rounded-t-contenedor bg-blanco px-5 pb-[calc(24px+env(safe-area-inset-bottom))] pt-6 shadow-flota; overscroll-behavior: contain; transform: translateX(-50%); animation: hoja-sube 160ms cubic-bezier(.2,.8,.2,1) both; }
 
+  /* Tarjeta elevada (accesos del inicio, bloques de resultado). */
+  .tarjeta { @apply rounded-[20px] bg-blanco shadow-tarjeta; }
+  .tarjeta-toque { @apply transition-transform duration-claro ease-claro active:scale-[0.98]; }
+  /* Bloque de marca: petróleo con ondas, texto marfil. Para lo más importante de cada pantalla. */
+  .bloque-marca { @apply relative overflow-hidden rounded-[24px] bg-petroleo text-marfil shadow-marca; }
+  .bloque-marca h1, .bloque-marca h2, .bloque-marca h3 { @apply text-marfil; }
+  /* Medalla: disco marfil donde viven los anillos de riesgo sobre fondo oscuro. */
+  .medalla { @apply flex shrink-0 items-center justify-center rounded-full bg-marfil shadow-[0_0_0_6px_rgba(248,245,235,0.12)]; }
+
   /* Mapas: teselas desaturadas (DESIGN.md, "Cartographic"). */
   .mapa-claro { @apply overflow-hidden rounded-contenedor bg-agua; }
   .mapa-claro .leaflet-tile-pane { filter: grayscale(1) contrast(.9) brightness(1.05); }
@@ -106,6 +115,33 @@
   from { opacity: 0; transform: translate(-50%, 16px); }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
+@keyframes onda-expande {
+  0% { opacity: 0; transform: scale(0.32); }
+  15% { opacity: 0.75; }
+  100% { opacity: 0; transform: scale(1.12); }
+}
+@keyframes logo-entra {
+  0% { opacity: 0; transform: translateY(12px) scale(0.72); }
+  60% { opacity: 1; transform: translateY(0) scale(1.05); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes texto-entra {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes bienvenida-sale {
+  to { opacity: 0; transform: scale(1.03); visibility: hidden; }
+}
+@keyframes sube-suave {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.onda-expande { opacity: 0; animation: onda-expande 2.8s cubic-bezier(.2,.8,.2,1) infinite; }
+.logo-entra { animation: logo-entra 700ms cubic-bezier(.2,.8,.2,1) both; }
+.texto-entra { animation: texto-entra 520ms cubic-bezier(.2,.8,.2,1) 120ms both; }
+.bienvenida-sale { animation: bienvenida-sale 450ms cubic-bezier(.4,0,.2,1) forwards; pointer-events: none; }
+.sube-suave { animation: sube-suave 420ms cubic-bezier(.2,.8,.2,1) both; }
+
 @keyframes punto-pulso {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.35; }
