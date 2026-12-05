@@ -71,7 +71,7 @@ Sensibilidad / precisión / F1 / PR-AUC / ROC-AUC / Brier. Fuente: `metricas_mod
 
 ### Decisiones
 
-- Los pesos de la red salen solo de la adaptación de Tuluá; la imputación (mediana) y el escalado se calculan con el entrenamiento de Bucaramanga y van dentro del ONNX. El campo `datos` de `modelo_sintomas.json` dice "Bucaramanga + adaptación" y no describe bien esto.
+- Los pesos de la red salen solo de la adaptación de Tuluá; la imputación (mediana) y el escalado se calculan con el entrenamiento de Bucaramanga y van dentro del ONNX. El campo `datos` de `modelo_sintomas.json` se corrigió a mano para decirlo, igual que la celda del cuaderno que lo genera.
 - Como el modelo usa datos de Tuluá, la prueba en Tuluá es temporal (registros posteriores), no una validación en una ciudad nunca vista. Esto cambia lo escrito en `AGENTS.md` y en el documento de solución ("se entrena con Bucaramanga y se valida con Tuluá").
 - La regla de comparación es la de grupos de riesgo OPS (menor de 5, 65 o más, o 3 a 7 días de enfermedad). La definición de caso (fiebre + 2 síntomas) se aplica en las reglas de la app, no se evaluó como modelo.
 

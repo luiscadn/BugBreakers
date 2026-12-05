@@ -21,7 +21,7 @@
     "prioridad_hoy": 0.4154
   },
   "balanceo": "submuestreo 1:1",
-  "datos": "Bucaramanga (sin 2017-2020) + adaptación con el 15 % más antiguo de Tuluá",
+  "datos": "pesos entrenados solo con el 15 % más antiguo de Tuluá; imputación y escalado calculados con Bucaramanga (sin 2017-2020)",
   "uso": "solo si NO hay signos de alarma; las reglas OPS van primero. No es diagnóstico.",
   "metricas_test_bucaramanga": {
     "recall": 0.6985,
