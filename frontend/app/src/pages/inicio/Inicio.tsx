@@ -8,6 +8,10 @@ import { Icono, type NombreIcono } from '../../components/Iconos'
 import { AnillosOscuro, NivelOscuro } from '../../components/NivelVisual'
 import Mosquito from '../../components/Mosquito'
 import Ondas from '../../components/Ondas'
+import LineaDias from '../../components/LineaDias'
+import BotonEscuchar, { armarLectura } from '../../components/Voz'
+import { chequeoDeHoy, diaDeEnfermedad, fase, mensajeFase } from '../../services'
+import { useSeguimiento } from '../../state/seguimiento'
 import { infoNivel } from '../../components/riesgo'
 import { useEnLinea } from '../../components/useEnLinea'
 import type { PrediccionVigente } from '../../services'
@@ -22,6 +26,9 @@ const ACCIONES: { a: string; t: string; d: string; i: NombreIcono; color: string
   { a: '/reportar', t: 'Reportar', d: 'Criaderos y casos en tu zona', i: 'reportar', color: 'bg-[#FBE3CF] text-[#7A3E12]' },
   { a: '/mapa', t: 'Mapa', d: 'Cómo está tu departamento', i: 'mapa', color: 'bg-brote/60 text-petroleo', internet: true },
 ]
+
+/** Agua de la marca (el mismo del banner de Zancu): el riesgo del inicio va en este tono. */
+const AGUA = '#D3E8E4'
 
 const PROMESAS: { i: NombreIcono; t: string }[] = [
   { i: 'nube', t: 'Funciona sin internet' },
@@ -149,6 +156,8 @@ export default function Inicio() {
         </>
       ) : (
         <>
+          <TarjetaSeguimiento />
+
           <section aria-label="Tu municipio" className="bloque-marca sube-suave p-6">
             <Ondas className="absolute -right-28 -top-28 h-80 w-80" />
             <div className="relative">
@@ -218,12 +227,12 @@ function Vigente({ prediccion, cargando, error }: { prediccion: PrediccionVigent
   return (
     <div aria-live="polite" aria-label="Riesgo vigente" className="mt-6">
       <div className="flex items-center gap-4 rounded-[20px] bg-black/[.14] p-4 ring-1 ring-marfil/[.08]">
-        <AnillosOscuro nivel={nivel} animar={!!prediccion} />
+        <AnillosOscuro nivel={nivel} animar={!!prediccion} color={AGUA} />
         <div className="min-w-0 space-y-1">
           {prediccion ? (
             <>
               <p className="text-aux text-marfil/70">Próximas 2 a 4 semanas</p>
-              <NivelOscuro nivel={nivel} />
+              <NivelOscuro nivel={nivel} color={AGUA} />
               <p className="text-aux text-marfil/55">Dato del {fechaLarga(prediccion.emitida_en)}</p>
             </>
           ) : (
@@ -247,5 +256,43 @@ function Vigente({ prediccion, cargando, error }: { prediccion: PrediccionVigent
       </Link>
       <p className="mt-3 text-aux text-marfil/60">{TEXTOS.estimacion}</p>
     </div>
+  )
+}
+
+/** Si hay seguimiento de la fase crítica, es lo primero que se ve al abrir la app. */
+function TarjetaSeguimiento() {
+  const s = useSeguimiento()
+  if (!s) return null
+  const dia = diaDeEnfermedad(s)
+  const critica = fase(dia) === 'critica'
+  const m = mensajeFase(dia)
+  const hecho = chequeoDeHoy(s)
+  const lectura = armarLectura([m.titulo, hecho ? (hecho.con_signos ? 'Hoy marcaste un signo de alarma. Ve a urgencias.' : 'Hoy ya revisaste: sin signos de alarma.') : '¿Apareció hoy algún signo de alarma? Toca Hacer el chequeo de hoy'])
+  return (
+    <section aria-labelledby="seg-titulo" className={`sube-suave overflow-hidden rounded-[24px] shadow-tarjeta ${critica ? 'bg-[#FFF1EA] ring-2 ring-[#F08A6C]/50' : 'bg-blanco'}`}>
+      <div className="p-5 pb-3">
+        <div className="flex items-center gap-3">
+          <span className="shrink-0 rounded-full bg-marfil p-1 shadow-tarjeta"><Mosquito estado={critica && !hecho ? 'alerta' : 'feliz'} tamano={44} /></span>
+          <p className="min-w-0 flex-1 text-aux font-bold text-riesgo-alto">{critica ? 'Fase crítica del dengue' : 'Seguimiento de tu dengue'}</p>
+          <BotonEscuchar texto={lectura} auto className="!min-h-[40px] !px-3 !text-aux" />
+        </div>
+        <h2 id="seg-titulo" className="mt-3 text-h2 leading-tight">{m.titulo}</h2>
+      </div>
+      <div className="px-4"><LineaDias hoy={dia} chequeos={s.chequeos} /></div>
+      <div className="p-5 pt-3">
+        {hecho ? (
+          <Link to="/seguimiento" className={`flex items-center justify-between gap-3 rounded-[16px] px-4 py-3 no-underline ${hecho.con_signos ? 'bg-urgencia-fondo text-urgencia' : 'bg-riesgo-bajo-fondo text-riesgo-bajo'}`}>
+            <span className="flex items-center gap-2 text-label"><Icono nombre={hecho.con_signos ? 'alerta' : 'check'} className="h-5 w-5" />
+              {hecho.con_signos ? 'Marcaste un signo de alarma: ve a urgencias' : 'Hoy ya revisaste: sin signos de alarma'}</span>
+            <Icono nombre="chevron" className="h-5 w-5" />
+          </Link>
+        ) : (
+          <>
+            <p className="mb-3">¿Apareció hoy algún signo de alarma?</p>
+            <Link to="/seguimiento" className="btn btn-primario">Hacer el chequeo de hoy</Link>
+          </>
+        )}
+      </div>
+    </section>
   )
 }

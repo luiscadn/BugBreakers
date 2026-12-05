@@ -21,7 +21,7 @@ const VisorMapa = lazy(() => import('../ranking-mapa/RankingMapaPage'))
 type Ranking = { anio: number | null; semana: number | null; simulado: boolean }
 type Semana = { anio: number; semana: number; tests: number | null; reportes: Record<string, number | null> }
 type Estadisticas = { simulado: boolean; semanas: Semana[] }
-type Reporte = { id: string; tipo: string; municipio: string | null; estado: string; creado_en: string; simulado: boolean }
+type Reporte = { id: string; tipo: string; municipio: string | null; estado: string; creado_en: string; simulado: boolean; descripcion?: string | null }
 type Reportes = { total: number; simulado: boolean; reportes: Reporte[] }
 type Mapa = { simulado: boolean; valores: { cod: string; nivel_riesgo: NivelRiesgo }[] }
 
@@ -63,6 +63,7 @@ export default function ResumenPage() {
   const recientes = useQuery({ queryKey: ['reportes', 'recientes'], queryFn: () => api<Reportes>('/v1/panel/reportes?tamano=4') })
   const mapa = useQuery({ queryKey: ['mapa', 'municipios'], queryFn: () => api<Mapa>('/v1/mapa/riesgo?nivel=municipio'), staleTime: 300000 })
   const porRevisar = useTotalReportes('recibido')
+  const verificados = useTotalReportes('verificado')
   const atendidos = useTotalReportes('atendido')
   const descartados = useTotalReportes('descartado')
 
@@ -111,8 +112,12 @@ export default function ResumenPage() {
           nota={misNiveles.total ? `${Math.round((100 * misNiveles.cuenta.alto) / misNiveles.total)} % de tus municipios` : undefined} />
         <Indicador icono="documento" tono="info" etiqueta="Reportes por revisar" simulado={reportesSimulados} valor={porRevisar.data ? numero.format(porRevisar.data.total) : '…'}
           nota={totalReportes !== undefined ? `de ${numero.format(totalReportes)} reportes recibidos` : undefined} />
+        {/* Verificar y atender son dos pasos: la nota dice cuántos verificados esperan la intervención. */}
         <Indicador icono="check" tono="ok" etiqueta="Reportes atendidos" simulado={reportesSimulados} valor={pctAtendidos === null ? '–' : `${pctAtendidos} %`}
-          nota={atendidos.data && validos !== undefined ? `${numero.format(atendidos.data.total)} de ${numero.format(validos)} sin descartar` : undefined} />
+          nota={atendidos.data && validos !== undefined
+            ? <>{numero.format(atendidos.data.total)} de {numero.format(validos)} sin descartar{verificados.data && verificados.data.total > 0
+              && <> · <strong>{numero.format(verificados.data.total)}</strong> {verificados.data.total === 1 ? 'verificado espera' : 'verificados esperan'} atención</>}</>
+            : undefined} />
       </div>
 
       <div className="resumen-mapa" id="mapa">
@@ -182,6 +187,7 @@ export default function ResumenPage() {
                     <span className={`actividad-icono tono-${estado.tono === 'aviso' ? 'aviso' : estado.tono === 'ok' ? 'ok' : 'neutro'}`}><Icono nombre={estado.icono} /></span>
                     <div>
                       <strong>{TIPOS[r.tipo] ?? r.tipo}</strong> {r.simulado && <Simulado />}
+                      {r.descripcion && <q className="actividad-cita">{r.descripcion}</q>}
                       <p>{r.municipio ? titulo(r.municipio) : 'Sin municipio'} · <Etiqueta tono={estado.tono}>{estado.texto}</Etiqueta></p>
                       <small>{haceCuanto(r.creado_en)}</small>
                     </div>

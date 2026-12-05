@@ -53,6 +53,21 @@ Carpetas:
 
 Todas las pantallas menos el mapa usan estos componentes. **Deuda conocida:** el visor del mapa (unas 550 líneas) sigue en una sola página con sus estilos en `index.css`; lo siguiente a extraer sería su ficha del municipio, su leyenda y su ranking. Los filtros y el formulario de cambio de estado aún usan clases de `index.css`.
 
+## Barra y perfil
+
+- Secciones: Mapa (`/resumen`), Municipios, Estadísticas y Reportes. La actual lleva una barra verde en el borde inferior.
+- La lupa abre el buscador de municipios; «Exportar» lleva a la descarga de estadísticas.
+- **Menú de perfil** (`shared/ui/MenuPerfil.tsx`): avatar con iniciales y nombre sacados del correo. Al abrirlo muestra correo, rol, municipios asignados con su departamento (o «Todos los municipios» para administración), hasta cuándo dura la sesión y «Salir». Se cierra con Esc y al hacer clic o enfocar fuera; usa `aria-expanded`.
+
+## Reportes
+
+- **Hero e indicadores:** totales reales por estado (`GET /v1/panel/reportes?estado=…&tamano=1`). La ilustración (`public/marca/reportes-hero.jpg`) se recorta por CSS a la trabajadora con el mapa, porque el resto de la imagen trae textos sueltos del generador.
+- **Filtros:** estado («Recibido» por defecto), tipo y municipio van a la API (`cod`); zona, celda del mapa y texto se resuelven en el navegador. Los activos se ven como etiquetas que se pueden quitar una a una.
+- **Zona:** con un municipio elegido se listan sus comunas (`geo/comunas.geojson`). Un reporte cae en una comuna si el centro de su celda de ~1 km está dentro del polígono (`zona.ts`).
+- **Atajo conocido (`shortcut:` en el código):** se cargan los 200 reportes más recientes del filtro, que es el máximo de la API, y la página, la zona y la búsqueda trabajan sobre esos. Si hay más, la pantalla lo dice.
+- **Detalle y cambio de estado:** el cajón lateral (`CajonReporte.tsx`) muestra el reporte y pide el motivo obligatorio; las acciones rápidas de la lista abren el cajón con el estado ya elegido. Al guardar sale un aviso.
+- **Descargar CSV:** los reportes visibles, con su zona y la columna `simulado`.
+
 ## Despliegue en Render (Static Site)
 
 - **Servicio:** `alerta-dengue-panel`, definido en `render.yaml` de la raíz. El nombre importa: la API acepta por CORS los dominios `https://alerta-dengue-*.onrender.com`.
@@ -160,3 +175,7 @@ En `src/features/gestion-reportes/`: `MapaReportes.tsx` (mapa) y `celdas.ts` (ag
 - Las señales de la comunidad por comuna siguen saliendo de un archivo simulado; la API aún no agrega por comuna.
 - Despliegue en Render (y que Render tenga `/v1/mapa/nacional`).
 - El login y la serie se probaron contra la API local por HTTP (login, permisos, forma de los datos) y compilando; falta revisarlos a ojo en el navegador.
+
+### Texto de los reportes en el resumen (Isabella, 5-dic)
+
+"Reportes recientes" del resumen muestra, como cita, lo que escribió la persona en la app (`descripcion`, que `/v1/panel/reportes` ya devolvía). Así el dashboard refleja directamente lo que la comunidad reporta desde Arca, incluido el reporte escrito libremente.

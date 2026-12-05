@@ -326,7 +326,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 - [x] Pantallas: login, mapa + ranking (P1), estadísticas por semana (P2), gestión de reportes (P3), serie del municipio con Recharts (P4) y exportar (P5). → `frontend/panel/README.md`
 - [x] Mapa de reportes en P3: zonas de ~1 km por estado, clic para filtrar la lista. → `frontend/panel/README.md`, sección "Mapa de reportes"
 - [x] Conectar con la API real y con las predicciones de Carol. → `frontend/panel/README.md`, `backend/README.md` (backtest)
-- [ ] Desplegar en Render como Static Site, con la regla de reescritura a `index.html`. Crear un usuario de demostración para el jurado. (en curso: usuario de demostración creado en producción y servicio definido en `render.yaml`; falta crearlo en Render y anotar la URL)
+- [x] Desplegar en Render como Static Site, con la regla de reescritura a `index.html`. Crear un usuario de demostración para el jurado. → `README.md`, sección «Pruébalo»: https://alerta-dengue-panel.onrender.com
 
 ### 5. Prueba, README y presentación
 
@@ -337,7 +337,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
   4. Quitar el modo avión y ver "0 pendientes".
   5. Ver los 3 registros en el panel, una sola vez.
   - Anotar fallas y repartirlas en el grupo.
-- [ ] **README final:** qué hace, para quién, arquitectura, enlaces desplegados (app, panel, API), usuario de demostración, cómo correr cada parte, cómo reproducir datos y modelos, resultados y limitaciones.
+- [x] **README final:** qué hace, para quién, arquitectura, enlaces desplegados (app, panel, API), usuario de demostración, cómo correr cada parte, cómo reproducir datos y modelos, resultados y limitaciones. → `README.md` (la clave del usuario de demostración no se publica; se entrega al jurado)
 - [ ] **Presentación de 6 minutos** (estructura sugerida):
 
 | Tiempo | Contenido | Quién aporta |
@@ -357,12 +357,12 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 Reparto por archivos para no pisarse: María Juliana toca la barra, el perfil y la pantalla de reportes; José, el mapa y `backend/`.
 
-- [ ] **Perfil con menú desplegable** en `src/shared/ui/BarraNavegacion.tsx`: el botón "Salir" pasa a un menú que se abre desde el correo o un ícono de usuario.
+- [x] **Perfil con menú desplegable** en `src/shared/ui/BarraNavegacion.tsx`: el botón "Salir" pasa a un menú que se abre desde el correo o un ícono de usuario. → `frontend/panel/README.md` (`src/shared/ui/MenuPerfil.tsx`, prueba en `src/tests/perfil.test.ts`; sin la ruta opcional `/perfil`)
   - Contenido: correo, rol ("Entidad" o "Administración"), municipios asignados con su nombre y departamento (`useMisMunicipios` en `src/shared/municipios.ts`; el administrador ve "Todos los municipios") y hasta cuándo dura la sesión (`sesion.expira_en`). Abajo, el botón "Salir".
   - No hace falta API nueva: todo está en la sesión y en `/v1/municipios`.
   - Accesible: `aria-expanded`, se cierra con Esc y con clic afuera, y se puede usar con teclado.
   - Opcional: una ruta `/perfil` con lo mismo en una tarjeta.
-- [ ] **Filtros de reportes** en `src/features/gestion-reportes/ReportesPage.tsx`:
+- [x] **Filtros de reportes** en `src/features/gestion-reportes/ReportesPage.tsx`: → `frontend/panel/README.md` (`zona.ts`, prueba en `src/tests/zona.test.ts`)
   - Estado (queda "Recibido" por defecto), tipo (ya están), **municipio** y **zona**.
   - Municipio: selector con los municipios asignados (`useMisMunicipios`); se manda como `cod` a `GET /v1/panel/reportes`, que ya lo acepta y responde `403` si no es del usuario.
   - Zona: con un municipio elegido, selector con sus comunas (`public/geo/comunas.geojson`, contrato 7). La API no sabe en qué comuna cae cada reporte, así que se filtra en el navegador: el centro de `celda_geo` dentro del polígono de la comuna, sobre los reportes que ya trae el mapa (hasta 200). Dejarlo marcado como `shortcut:` en el código. El clic en una celda del mapa sigue filtrando por esa celda.
