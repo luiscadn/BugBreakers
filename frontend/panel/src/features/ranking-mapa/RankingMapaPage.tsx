@@ -42,13 +42,14 @@ import {
   type Vista,
 } from './logica'
 import { NIVELES, ORDEN_NIVELES } from './niveles'
+import Simulado from '../../shared/ui/Simulado'
 
-const ESTILO_ONLINE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
+const ESTILO_ONLINE = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
 // Sin internet (o si CARTO no responde en 4 s): fondo plano; los polígonos del DANE dibujan el país.
 const ESTILO_OFFLINE: StyleSpecification = {
   version: 8,
   sources: {},
-  layers: [{ id: 'fondo', type: 'background', paint: { 'background-color': '#0e1013' } }],
+  layers: [{ id: 'fondo', type: 'background', paint: { 'background-color': '#EEF3F1' } }],
 }
 const COLOMBIA = { center: [-73.6, 4.2] as [number, number], zoom: 4.7, pitch: 0, bearing: 0 }
 const LIMITES: [[number, number], [number, number]] = [[-92, -9], [-58, 17]]
@@ -76,10 +77,6 @@ async function estiloBase(): Promise<string | StyleSpecification> {
     /* sin internet */
   }
   return ESTILO_OFFLINE
-}
-
-function Simulado() {
-  return <span className="simulado">Simulado</span>
 }
 
 type Paso = {
@@ -329,7 +326,32 @@ export default function RankingMapaPage() {
     URL.revokeObjectURL(a.href)
   }
 
+  const restablecer = () => {
+    setPaso(-1)
+    setVista('real')
+    setModos({ real: 'casos_anio', modelo: 'riesgo' })
+    setCapas(CAPAS_INICIALES)
+    irADepto(null)
+  }
+  // Escape deshace un paso: cierra el recorrido, la comuna, la ficha del municipio o vuelve al país.
+  useEffect(() => {
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (paso >= 0) setPaso(-1)
+      else if (comuna) setComuna(null)
+      else if (elegido) setElegido(null)
+      else if (depto) irADepto(null)
+    }
+    window.addEventListener('keydown', alTeclear)
+    return () => window.removeEventListener('keydown', alTeclear)
+    // irADepto se recrea en cada render y solo usa lo que ya está en la lista
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paso, comuna, elegido, depto])
+
   const error = geoMun.error ?? geoDep.error ?? (sinApi ? respaldo.error : null)
+  const hayCambios = depto !== null || elegido !== null || vistaElegida !== 'real' ||
+    modos.real !== 'casos_anio' || modos.modelo !== 'riesgo' ||
+    (Object.keys(CAPAS_INICIALES) as CapaVisible[]).some((c) => capas[c] !== CAPAS_INICIALES[c])
   const cargando = !municipios.length && !error
   const senalComuna = comuna ? senales.data?.comunas[comuna] : undefined
   const aguaElegido = elegido ? aguaPorMunicipio[elegido] : undefined
@@ -364,11 +386,26 @@ export default function RankingMapaPage() {
           </div>
         )}
         {esModelo && kpi.modelo.pctAlto > 80 && (
-          <p className="aviso">El modelo pone el {fmt(kpi.modelo.pctAlto)} % de estos municipios en alto. Para decidir por dónde empezar use «Riesgo comparado».</p>
+          <p className="aviso">El modelo pone el {fmt(kpi.modelo.pctAlto)} % de estos municipios en alto. El nivel solo no ayuda a decidir.{' '}
+            <button type="button" className="enlace" onClick={() => elegirModo('comparado')}>Ver riesgo comparado</button></p>
         )}
-        {error && <p role="alert" className="error">Error: {error.message}</p>}
+
+        {error && (
+          <p role="alert" className="error">
+            No se pudo cargar el mapa ({error.message}). Revisa tu conexión y recarga la página.
+          </p>
+        )}
 
         <button type="button" className="boton-tour" onClick={() => irPaso(0)}>▶ Recorrido guiado (4 pasos)</button>
+        <details className="ayuda">
+          <summary>¿Cómo leer este mapa?</summary>
+          <ul>
+            <li><strong>Color:</strong> elige abajo qué dato pinta cada municipio. La leyenda del mapa dice qué significa.</li>
+            <li><strong>Clic en un municipio:</strong> abre su ficha con casos, población, agua y clima.</li>
+            <li><strong>Lista de prioridad:</strong> ordena los municipios visibles; pulsa uno para ir a él.</li>
+            <li><strong>Para volver:</strong> usa «← Colombia», la tecla Esc o «Restablecer vista».</li>
+          </ul>
+        </details>
 
         <label className="campo">
           Departamento
@@ -402,9 +439,13 @@ export default function RankingMapaPage() {
               <div className="kpi"><b>{fmt(kpi.real.conInundacion)}</b><small>municipios con inundación en 12 meses</small></div>
             </>
           )}
-          <div className="kpi"><b>{fmt(kpi.real.centros)}</b><small>hospitales y clínicas (OSM)</small></div>
-          {!sinApi && <div className="kpi"><b>{fmt(kpi.senales)}</b><small>señales de la app en 7 días</small></div>}
+          <div className="kpi"><b>{fmt(kpi.real.centros)}</b><small>hospitales y clínicas</small></div>
+          {!sinApi && <div className="kpi"><b>{fmt(kpi.senales)}</b><small>señales de la app en 7 días {r?.senales_simuladas && <Simulado />}</small></div>}
         </div>
+
+        {hayCambios && (
+          <button type="button" className="boton-sec" onClick={restablecer}>Restablecer vista</button>
+        )}
 
         <h2>Color del mapa</h2>
         <div className="segmento" role="group" aria-label="Dato que colorea el mapa">
@@ -427,13 +468,14 @@ export default function RankingMapaPage() {
 
         {m && (
           <div className="ficha">
+            <button type="button" className="cerrar" onClick={() => irAMunicipio(null)} aria-label="Cerrar la ficha del municipio">✕</button>
             <h2>{nombreTitulo(m.nombre)}</h2>
-            <p className="sub">{m.departamento && `${nombreTitulo(m.departamento)} · `}DIVIPOLA {m.cod}</p>
+            <p className="sub">{m.departamento && `${nombreTitulo(m.departamento)} · `}Código DANE {m.cod}</p>
             {esModelo ? (
               <div className="bloque bloque-modelo">
                 <b className="etq-modelo">Predicción del modelo</b>
                 <dl className="datos">
-                  <dt>Nivel</dt><dd><strong style={{ color: rgb(RGB_NIVEL[m.modelo.nivel]) }}>{NIVELES[m.modelo.nivel].texto}</strong> {r?.modelo.simulado && <Simulado />}</dd>
+                  <dt>Nivel</dt><dd><strong className="nivel" style={{ background: rgb(RGB_NIVEL[m.modelo.nivel]) }}>{m.modelo.nivel === 'sin_datos' ? 'Sin predicción' : NIVELES[m.modelo.nivel].texto}</strong> {r?.modelo.simulado && <Simulado />}</dd>
                   <dt>Probabilidad</dt><dd>{pct(m.modelo.probabilidad)} de brote en 2 a 4 semanas</dd>
                   {modo === 'comparado' && pintor.nivel(m) && <><dt>Comparado</dt><dd>{NIVELES[pintor.nivel(m)!].texto} dentro de {nombreDepto}</dd></>}
                   <dt>Semana</dt><dd>{r?.modelo.semana} de {r?.modelo.anio} · emitida {r?.modelo.fecha_dato}</dd>
@@ -446,7 +488,7 @@ export default function RankingMapaPage() {
                 <dl className="datos">
                   <dt>Casos {anioCasos}</dt><dd>{fmt(m.observado.casos_anio)}</dd>
                   <dt>Casos recientes</dt><dd>{fmt(m.observado.casos_4s)} <small>({casosHasta})</small></dd>
-                  {m.observado.incidencia_4s != null && <><dt>Por 100 mil hab.</dt><dd>{fmt(m.observado.incidencia_4s, 1)}</dd></>}
+                  {m.observado.incidencia_4s != null && <><dt>Por 100 mil habitantes</dt><dd>{fmt(m.observado.incidencia_4s, 1)}</dd></>}
                   {m.observado.semanas_sobre_canal_4s != null && <><dt>Sobre el canal</dt><dd>{m.observado.semanas_sobre_canal_4s} de las últimas 4 semanas</dd></>}
                   {m.observado.anios_con_brote_5 != null && <><dt>Años con brote</dt><dd>{m.observado.anios_con_brote_5} de los últimos 5</dd></>}
                 </dl>
@@ -457,18 +499,18 @@ export default function RankingMapaPage() {
               <dl className="datos">
                 {m.contexto.poblacion != null && <><dt>Población</dt><dd>{fmt(m.contexto.poblacion)} <small>({fmt((m.contexto.pct_urbano ?? 0) * 100)} % urbana)</small></dd></>}
                 {m.contexto.altitud_m != null && <><dt>Altitud</dt><dd>{fmt(m.contexto.altitud_m)} m</dd></>}
-                {!sinApi && <><dt>Agua (IRCA)</dt><dd>{m.contexto.irca != null ? `${fmt(m.contexto.irca, 1)} · ${textoIrca(m.contexto.irca)}` : 'sin dato'}</dd></>}
+                {!sinApi && <><dt>Calidad del agua</dt><dd>{m.contexto.irca != null ? `${fmt(m.contexto.irca, 1)} · ${textoIrca(m.contexto.irca)}` : 'sin dato'}</dd></>}
                 <dt>Inundaciones</dt><dd>{aguaElegido ? `${aguaElegido.eventos} en 12 meses (última ${aguaElegido.ultima})` : 'ninguna registrada en 12 meses'}</dd>
-                <dt>Salud (OSM)</dt><dd>{fmt(centrosPorMunicipio[m.cod] ?? 0)} hospitales y clínicas</dd>
+                <dt>Hospitales y clínicas</dt><dd>{fmt(centrosPorMunicipio[m.cod] ?? 0)} <small>(OpenStreetMap)</small></dd>
                 {!sinApi && (
                   <>
-                    <dt>Clima 2 semanas</dt>
+                    <dt>Clima (2 semanas)</dt>
                     <dd>
                       {clima.isPending ? 'consultando NASA POWER…' : clima.data
                         ? `${fmt(clima.data.lluvia_2s)} mm de lluvia (percentil ${fmt(clima.data.percentiles.lluvia_2s)}), ${fmt(clima.data.temp_2s, 1)} °C (percentil ${fmt(clima.data.percentiles.temp_2s)})`
                         : 'no disponible'}
                     </dd>
-                    <dt>Señales app 7 d</dt><dd>{m.comunidad.senales_7d == null ? `pocos datos (menos de ${MINIMO_GRUPO})` : fmt(m.comunidad.senales_7d)}</dd>
+                    <dt>Señales de la app (7 días)</dt><dd>{m.comunidad.senales_7d == null ? `pocos datos (menos de ${MINIMO_GRUPO})` : <>{fmt(m.comunidad.senales_7d)} {r?.senales_simuladas && <Simulado />}</>}</dd>
                   </>
                 )}
               </dl>
@@ -480,13 +522,14 @@ export default function RankingMapaPage() {
 
         {comunaElegida && (
           <div className="ficha">
+            <button type="button" className="cerrar" onClick={() => setComuna(null)} aria-label="Cerrar la ficha de la comuna">✕</button>
             <h2>{nombreTitulo(comunaElegida.nombre)}</h2>
             <p className="sub">{comunaElegida.tipo} de {m && nombreTitulo(m.nombre)}</p>
             <dl className="datos">
               <dt>Población</dt><dd>{comunaElegida.personas != null ? `${fmt(comunaElegida.personas)} personas` : 'sin dato'} <small>(Censo 2018)</small></dd>
               {comunaElegida.viviendas != null && <><dt>Viviendas</dt><dd>{fmt(comunaElegida.viviendas)}</dd></>}
               {comunaElegida.densidad_km2 != null && <><dt>Densidad</dt><dd>{fmt(comunaElegida.densidad_km2)} personas por km²</dd></>}
-              <dt>Señales app 7 d</dt>
+              <dt>Señales de la app (7 días)</dt>
               <dd>
                 {senalComuna && senalComuna.reportes_7d + senalComuna.tests_7d >= MINIMO_GRUPO
                   ? <>{fmt(senalComuna.reportes_7d)} reportes y {fmt(senalComuna.tests_7d)} cuestionarios <Simulado /></>
@@ -496,6 +539,8 @@ export default function RankingMapaPage() {
             <p className="pista">No hay casos ni predicción por comuna: los datos se publican por municipio.</p>
           </div>
         )}
+
+        {!m && !cargando && <p className="pista">Haz clic en un municipio del mapa o de la lista para ver su ficha.</p>}
 
         <h2>Prioridad · {MODOS[modo].boton.toLocaleLowerCase('es')}</h2>
         {ranking.length === 0 ? (
@@ -535,7 +580,8 @@ export default function RankingMapaPage() {
       <div className="visor-mapa">
         <div ref={contenedor} className="lienzo" />
         <div className="sello-vista">{sello}</div>
-        <div className="leyenda-mapa">
+        {(cargando || !listo) && !error && <div className="cargando-mapa" role="status">Cargando el mapa…</div>}
+        <div className="leyenda-mapa" role="region" aria-label="Leyenda del mapa">
           <b>{MODOS[modo].titulo}</b>
           {esModelo ? (
             <div className="filas">
@@ -556,8 +602,8 @@ export default function RankingMapaPage() {
           )}
           {!esModelo && capas.columnas && <small>Altura de la columna: casos del año (raíz cuadrada)</small>}
           {!esModelo && capas.calor && <small>Mancha: concentración de casos recientes</small>}
-          {capas.agua && <span><i className="circ" style={{ background: 'rgb(80,160,255)' }} />Inundación o creciente ({agua.data?.desde} a {agua.data?.hasta})</span>}
-          {capas.centros && <span><i className="circ" style={{ background: 'rgb(62,207,142)' }} />Hospital o clínica</span>}
+          {capas.agua && <span><i className="circ" style={{ background: 'rgb(37,99,200)' }} />Inundación o creciente ({agua.data?.desde} a {agua.data?.hasta})</span>}
+          {capas.centros && <span><i className="circ" style={{ background: 'rgb(123,75,160)' }} />Hospital o clínica</span>}
           {capas.comunas && comunasCiudad.length > 0 && <small>Comunas: personas (Censo 2018), de menos a más</small>}
         </div>
 

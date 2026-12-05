@@ -1,0 +1,11 @@
+.etiqueta { display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 999px; padding: 0.2rem 0.8rem; font-size: 0.9rem; font-weight: 700; white-space: nowrap; }
+.etiqueta-nivel::before { content: ''; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: currentColor; }
+.nivel-alto { background: var(--alto-fondo); color: var(--alto-texto); }
+.nivel-medio { background: var(--medio-fondo); color: var(--medio-texto); }
+.nivel-bajo { background: var(--bajo-fondo); color: var(--bajo-texto); }
+.nivel-sin_datos { background: var(--sin-datos-fondo); color: var(--sin-datos-texto); }
+.etiqueta-borde { background: var(--superficie); border: 1px solid var(--borde-fuerte); border-radius: 8px; font-weight: 500; color: var(--texto); padding: 0.2rem 0.65rem; }
+.etiqueta-alerta { border-color: #E9A08E; color: var(--alto-texto); }
+.etiqueta-aviso { border-color: #E3C56A; color: var(--medio-texto); }
+.etiqueta-ok { border-color: #8CC5A2; color: var(--bajo-texto); }
+.etiqueta-info { border-color: #8FB9B4; color: var(--marca); }
