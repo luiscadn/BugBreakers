@@ -23,6 +23,7 @@ Este archivo es el tablero de avance del equipo. Cada quien mantiene al día **s
 4. **Tarea a medias o bloqueada:** se deja `- [ ]` y se agrega al final `(en curso)` o `(bloqueada: motivo)`. Por ejemplo: `- [ ] Endpoint /v1/sync (bloqueada: falta contrato 4)`.
 5. **Hitos:** quien entrega un hito de "Orden de hitos" pone `✅` al inicio de su línea cuando lo cumple.
 6. **Tarea nueva que no estaba:** se agrega en el bloque que corresponde de tu sección, con `- [ ]`.
+7. **Librería nueva = dependencia en el mismo commit:** `backend/requirements.txt` (con versión fija), `scripts/requirements.txt` o el `package.json` de la app o del panel (con `npm install`, subiendo `package-lock.json`). Una tarea no se marca si la parte no instala en un entorno limpio. Detalle en `AGENTS.md`, regla 12.
 
 **Documentar (cada tarea deja rastro escrito):**
 - **Qué se hizo y cómo se usa:** en el README de tu carpeta (`backend/README.md`, `data_pipeline/README.md`, `ml/README.md`, `frontend/app/README.md`, `frontend/panel/README.md`). Debe decir cómo se corre, cómo se prueba y qué falta.
@@ -92,20 +93,20 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 
 ### 1. Datos y decisión del Modelo B
 
-- [ ] Abrir Colab y cargar los datos de síntomas. Opción rápida: `!git clone` del repo + `!python scripts/download_data.py --only casos_bucaramanga,casos_tulua,casos_casanare`.
-- [ ] Explorar `clasfinal`:
+- [x] Abrir Colab y cargar los datos de síntomas. Opción rápida: `!git clone` del repo + `!python scripts/download_data.py --only casos_bucaramanga,casos_tulua,casos_casanare`. → `ml/notebooks/modelos_dengue_colab.ipynb`, `ml/README.md`
+- [x] Explorar `clasfinal`: → `ml/README.md`, `ml/notebooks/modelos_dengue_colab.ipynb` (B1 y B2)
   - Unificar Bucaramanga: `1` y `DENGUE-89SIN-89SIGNOS-89DE-89ALARMA` → 1 (sin signos); `2` y `DENGUE-89CON-89SIGNOS...` → 2 (con signos); `3` y `DENGUE-89GRAVE` → 3 (grave). Descartar `0` y `-89`.
   - En Tuluá, `1.0` = `1` y `2.0` = `2`.
   - Contar clases por ciudad y por año.
-- [ ] **Proponer al equipo** el camino del Modelo B, con los conteos en la mano:
+- [x] **Proponer al equipo** el camino del Modelo B, con los conteos en la mano: → `AGENTS.md` sección 3
   - **Camino 1:** "¿me hago la prueba?", con negativos de Bangladesh o Ecuador. Requiere descargar y armonizar esas bases.
   - **Camino 2:** "¿riesgo de complicarse?" (con signos de alarma o grave, frente a sin signos), solo con datos de Colombia: entrenar con Bucaramanga y validar con Tuluá.
-- [ ] **Borrador del contrato 1:** variables de cada modelo con nombre, tipo, unidad, rango y orden. Si la decisión cambia algo, se actualiza y se avisa a Isabella y José David.
+- [x] **Borrador del contrato 1:** variables de cada modelo con nombre, tipo, unidad, rango y orden. Si la decisión cambia algo, se actualiza y se avisa a Isabella y José David. → `docs/contratos.md`, contrato 1
 - [ ] Llevar a los mentores de Loka la definición de brote y la pregunta del Modelo B.
 
 ### 2. Modelo B versión 0
 
-- [ ] Mapear las columnas SIVIGILA al esquema común:
+- [x] Mapear las columnas SIVIGILA al esquema común: → `ml/README.md`, `ml/notebooks/modelos_dengue_colab.ipynb` (B1)
 
 | SIVIGILA | Variable del modelo |
 | --- | --- |
@@ -117,60 +118,60 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
   **Decidido (4-dic): camino 2.** 10 variables en ese orden (contrato 1). Vómito, dolor abdominal y sangrado no entran: son signos de alarma.
 
   Los valores van `1` = sí y `2` = no, que se convierte a 0. Hay que revisar los valores raros, como `fiebre` = 3.
-- [ ] **Ojo con la fuga de información:** la etiqueta "con signos de alarma" se define por los signos de alarma. Por eso `dolor_abdo`, `vomito` persistente, `somnolenci`, `hipotensio`, `hepatomeg`, `hem_mucosa`, `caida_plaq`, `aum_hemato`, `acum_liqui`, `pac_hos_` y `conducta` **no pueden ser variables**. Solo se usan síntomas tempranos y edad.
-- [ ] Partición:
+- [x] **Ojo con la fuga de información:** la etiqueta "con signos de alarma" se define por los signos de alarma. Por eso `dolor_abdo`, `vomito` persistente, `somnolenci`, `hipotensio`, `hepatomeg`, `hem_mucosa`, `caida_plaq`, `aum_hemato`, `acum_liqui`, `pac_hos_` y `conducta` **no pueden ser variables**. Solo se usan síntomas tempranos y edad. → `ml/README.md`
+- [x] Partición: → `ml/README.md` (la red elegida usa además el 15 % más antiguo de Tuluá)
   - Entrenar con Bucaramanga y validar y probar con Tuluá (validación externa). Si hay tiempo, también partición temporal por `fec_not`.
-- [ ] Entrenar las 4 alternativas con la misma partición:
+- [ ] Entrenar las 4 alternativas con la misma partición: (en curso: en la alternativa 1 se usó la regla de grupos de riesgo de la OPS; la definición de caso se aplica en las reglas de la app, no como modelo. Ver `ml/README.md`)
   1. Definición de caso OPS (regla: fiebre + 2 síntomas típicos).
   2. Regresión logística calibrada.
   3. Random Forest.
   4. SVM RBF calibrada.
-- [ ] Métricas:
+- [x] Métricas: → `ml/README.md`, `ml/export/modelo_sintomas.json`
   - Sensibilidad para los casos que se complican (la prioritaria), especificidad, ROC-AUC y Brier.
   - `umbrales.prioridad_hoy` elegido en validación. El JSON lleva `variables`, `entrada_onnx` y `umbrales`.
-- [ ] **Exportar la versión 0** a `ml/export/`:
+- [x] **Exportar la versión 0** a `ml/export/`: → `ml/export/`, contrato 1 (exportado desde PyTorch por ser una red)
   - `modelo_sintomas.onnx` (skl2onnx, `zipmap=False`).
   - `modelo_sintomas.json` (formato del documento de solución).
   - `casos_prueba_sintomas.json` (20 entradas con la probabilidad esperada).
   - Verificar con `onnxruntime` en Colab que el ONNX da lo mismo que scikit-learn (diferencia < 0,0001).
-- [ ] PR a `develop` y avisar a Isabella y José David.
+- [x] PR a `develop` y avisar a Isabella y José David. → PR #3, contrato 1
 
 ### 3. Modelo A (riesgo de brote)
 
-- [ ] Recibir `municipio_semana.csv` de José David. Mientras llega, prototipar con `sivigila_2022_2024.csv` y `opendengue_colombia.csv`.
-- [ ] Construir la etiqueta: `brote = 1` si en alguna semana t+2 a t+4 los casos superan el percentil 75 del canal endémico de esa semana (5 años previos) **y** hay al menos 3 casos. Etiquetas desde 2012.
-- [ ] Variables del documento de solución:
+- [ ] Recibir `municipio_semana.csv` de José David. Mientras llega, prototipar con `sivigila_2022_2024.csv` y `opendengue_colombia.csv`. (en curso: la serie se construyó en el cuaderno desde OpenDengue y SIVIGILA; no se usó ese archivo)
+- [x] Construir la etiqueta: `brote = 1` si en alguna semana t+2 a t+4 los casos superan el percentil 75 del canal endémico de esa semana (5 años previos) **y** hay al menos 3 casos. Etiquetas desde 2012. → `ml/README.md`, cuaderno (A5)
+- [ ] Variables del documento de solución: (en curso: el modelo usa otras 12 variables, con anomalías en vez de percentiles; ver contrato 1)
   - `altitud_m`, `pct_urbano`, `temp_normal`, `incid_hist_semana`, `anios_con_brote_5`.
   - `sem_sin` y `sem_cos`.
   - `lluvia_2s`, `lluvia_4s`, `temp_2s`, `humedad_2s`, como percentil del municipio.
   - `oni`.
   - Ninguna puede ver datos posteriores a t.
-- [ ] Partición temporal: entrenar 2012–2021, umbral e hiperparámetros con 2022, test 2023–2024 **una sola vez**.
-- [ ] Las 5 alternativas:
+- [ ] Partición temporal: entrenar 2012–2021, umbral e hiperparámetros con 2022, test 2023–2024 **una sola vez**. (en curso: la partición se cumple, pero la prueba se miró más de una vez; ver `ml/README.md`, "Decisiones")
+- [x] Las 5 alternativas: → `ml/README.md`
   1. Canal endémico (referencia de C1).
   2. Persistencia estacional.
   3. Regresión logística balanceada.
   4. Random Forest (`max_depth` ≤ 12, ≤ 200 árboles, ONNX < 5 MB).
   5. SVM RBF calibrada.
-- [ ] Métricas:
+- [ ] Métricas: (en curso: faltan falsas alarmas por municipio y año, y con/sin 2020)
   - Recall, precisión, F1, PR-AUC, Brier y curva de calibración.
   - **Semanas de anticipación frente al canal endémico** y falsas alarmas por municipio y año.
   - Desglose por tamaño de municipio.
-  - Con y sin 2020.
+  - Con y sin 2020. (pendiente: no se hizo)
 - [ ] Experimentos para C3:
-  - Quitar el clima y medir cuánto aporta.
+  - Quitar el clima y medir cuánto aporta. (pendiente: no se hizo)
   - Versión con casos recientes, para mostrar cuánto aportaría si una secretaría conectara su flujo semanal.
   - IRCA como variable extra.
-- [ ] **Exportar** a `ml/export/`:
+- [x] **Exportar** a `ml/export/`: → `ml/export/`, `ml/README.md`, contrato 1
   - `modelo_riesgo.onnx`, `modelo_riesgo.json` (con umbrales bajo / medio / alto e importancias por permutación) y `casos_prueba_riesgo.json`.
   - **`backtest_2023_2024.csv`** (municipio, año, semana, probabilidad, nivel, casos reales), para que María Juliana pinte la serie y el mapa con predicciones reales.
 
 ### 4. Cifras para la presentación
 
-- [ ] Tabla de métricas por alternativa, para A y B.
-- [ ] Gráfica de semanas de anticipación frente al canal endémico, con un ejemplo de municipio real.
-- [ ] Curva de calibración del Modelo A.
-- [ ] Tabla de "dónde falla cada alternativa": municipios pequeños, brotes no climáticos, síntomas parecidos a otras virosis.
+- [x] Tabla de métricas por alternativa, para A y B. → `ml/README.md`, `ml/export/metricas_modelos.csv`
+- [ ] Gráfica de semanas de anticipación frente al canal endémico, con un ejemplo de municipio real. (en curso: hay histograma en la figura A9; falta el ejemplo de un municipio)
+- [x] Curva de calibración del Modelo A. → `ml/figuras/A9_anticipacion_calibracion_importancia.png`
+- [ ] Tabla de "dónde falla cada alternativa": municipios pequeños, brotes no climáticos, síntomas parecidos a otras virosis. (en curso: texto y tabla por tamaño en `ml/README.md`; no se midieron brotes no climáticos ni otras virosis)
 - [ ] La frase de C1 con números reales: "detecta X % de los brotes con Y semanas de anticipación frente al canal endémico, con Z falsas alarmas por municipio al año".
 - [ ] Guardar las figuras en `ml/figuras/` y pasarlas a María Juliana.
 
@@ -202,11 +203,11 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 ### 1. Arranque
 
 - [x] Correr la descarga completa: `python scripts/download_data.py`, unos 15–20 min, en segundo plano.
-- [ ] Bajar a mano la población del DANE (proyecciones municipales 2018–2042) a `data/raw/dane_poblacion_municipal.xlsx`.
+- [x] Población municipal: en lugar del Excel manual, Censo 2018 sumado por código desde la grilla del DANE (`download_data.py --only poblacion_grilla`); da `poblacion`, `pct_urbano` e incidencia en la serie y los paquetes, y exposición por comuna en `comunas.geojson`. → `data_pipeline/README.md`, contratos 2 y 7
 - [x] Borradores de los **contratos 2** (paquete del municipio), **4** (lote de sync, con Luis) y **7** (GeoJSON). Endpoints públicos (parte del contrato 3). → `docs/contratos.md`
 - [x] Esqueleto de `backend/`:
   - `app/main.py` con `/v1/salud`, `app/db.py`, `app/models.py` y `requirements.txt` con versiones fijas. → `backend/README.md`
-- [ ] Crear la base PostgreSQL en Supabase o Neon y el Web Service en Render. Variables de entorno: `DATABASE_URL`, `JWT_SECRET` y `CORS_ORIGINS`.
+- [ ] Crear la base PostgreSQL en Supabase o Neon y el Web Service en Render. (Supabase hecho y cargado; Web Service creado por Luis en https://alerta-dengue-api.onrender.com, base y login verificados; falta que despliegue `develop` y `CORS_ORIGINS` con las URLs de la app y el panel. → `backend/README.md`) Variables de entorno: `DATABASE_URL`, `JWT_SECRET` y `CORS_ORIGINS`.
 - [x] Esqueleto de `data_pipeline/` con `run.py` (`python -m data_pipeline.run`). → `data_pipeline/README.md`
 
 ### 2. Serie municipio × semana para Carol
@@ -219,7 +220,7 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
   - 2022: usar SIVIGILA y comparar contra OpenDengue (chequeo de calidad).
 - [x] Clima: `clima_nasa_power.csv` → semana epidemiológica (suma de lluvia, media de temperatura y humedad) y percentiles por municipio y mes.
 - [ ] Unir por DIVIPOLA: altitud (Open-Meteo Elevation), población y `pct_urbano` (DANE), ONI e IRCA. (Hecho menos población y `pct_urbano`: falta el Excel del DANE.)
-- [ ] **Entregar `municipio_semana.csv`** a Carol por la carpeta compartida. Que también se pueda regenerar con `python -m data_pipeline.run`.
+- [x] **Entregar `municipio_semana.csv`** a Carol por la carpeta compartida. Que también se pueda regenerar con `python -m data_pipeline.run`. → `data_pipeline/README.md`
 - [x] Ir anotando cada problema en `data_pipeline/reporte_calidad.md` (lo genera `python -m data_pipeline.run --solo serie`).
 
 ### 3. API y archivos para el frontend
@@ -241,25 +242,25 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
   - `departamentos.geojson`, `municipios.geojson` y `comunas.geojson` con solo código y nombre, en `frontend/panel/public/geo/`, y una copia de departamentos y municipios en `frontend/app/public/geo/`.
   - `municipios_coords.json` (código, nombre, lat, lon) en `frontend/app/public/`, para el GPS sin internet de Luis.
 - [x] Generar los `paquete_{cod}.json` (variables fijas, percentiles, centros) y cargarlos en la base.
-- [ ] Centros de salud de los municipios de la demo (Cali, Tuluá, Bucaramanga y los que elija el equipo), del REPS. Las coordenadas se toman de OpenStreetMap o se geocodifican.
+- [x] Centros de salud de los municipios de la demo (Cali, Tuluá, Bucaramanga y los que elija el equipo), del REPS. Las coordenadas se toman de OpenStreetMap o se geocodifican. → contrato 2, `data_pipeline/README.md`
 
 ### 4. Modelos reales y pruebas
 
 - [ ] Cargar los ONNX reales de Carol. Prueba de paridad con `casos_prueba_*.json`.
-- [ ] `/v1/admin/predicciones/recalcular`: predicción semanal de todos los municipios, guardada en `PrediccionRiesgo`. Es lo que pinta el mapa.
-- [ ] pytest:
+- [x] `/v1/admin/predicciones/recalcular`: predicción semanal de todos los municipios, guardada en `PrediccionRiesgo`. Es lo que pinta el mapa. → contrato 3, `backend/README.md`
+- [ ] pytest: (hecho todo menos la paridad de los modelos, que espera los ONNX de Carol)
   - Sync sin duplicados (enviar el mismo lote dos veces).
   - Rechazo de campos personales.
   - Paridad de los modelos.
   - `/v1/salud`.
-- [ ] Cerrar `reporte_calidad.md`. Por cada problema: cuántas filas afecta y qué se decidió. Totales anuales frente al INS (2022–2024 ya cuadran).
-- [ ] GitHub Actions que corra pytest en cada PR.
+- [x] Cerrar `reporte_calidad.md`. Por cada problema: cuántas filas afecta y qué se decidió. Totales anuales frente al INS (2022–2024 ya cuadran). → `data_pipeline/reporte_calidad.md` (sección "Validaciones", la genera `--solo calidad`)
+- [x] GitHub Actions que corra pytest en cada PR. → `backend/README.md`
 
 ### 5. Cierre: prueba final y presentación
 
 - [ ] Despertar la API (`/v1/salud`) antes de la prueba de punta a punta y 5 minutos antes de presentar.
-- [ ] Sección de datos del README: cómo reproducir desde cero, fuentes y el paso manual del DANE.
-- [ ] Diapositiva de ingeniería de datos (C2): fuentes, pipeline y problemas encontrados con cantidades.
+- [x] Sección de datos del README: cómo reproducir desde cero, fuentes y problemas. Ya no hay paso manual del DANE (población desde la grilla). → `README.md`, sección "Datos"
+- [x] Diapositiva de ingeniería de datos (C2): fuentes, pipeline y problemas encontrados con cantidades. → `docs/presentacion_datos.md` (texto, guion de 50 s y preguntas probables)
 - [ ] Hacer el merge `develop` → `main`, junto con María Juliana.
 
 **Listo cuando:**
@@ -279,36 +280,36 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 
 ### 1. Esqueleto y primer mapa
 
-- [ ] Crear `frontend/panel/` con Vite + React + TypeScript, react-router, TanStack Query, react-leaflet y Recharts.
-- [ ] **Primer mapa (gana tiempo y motiva al equipo):**
+- [x] Crear `frontend/panel/` con Vite + React + TypeScript, react-router, TanStack Query, react-leaflet y Recharts. → `frontend/panel/README.md`
+- [x] **Primer mapa (gana tiempo y motiva al equipo):** → `frontend/panel/README.md`
   - Mientras José David publica los GeoJSON, usar `data/raw/geo/geo_departamentos.geojson` y `geo_municipios.geojson`.
   - Pintar un coroplético con los casos de 2024 de `data/raw/sivigila_2022_2024.csv`, convertido a un JSON pequeño con un script local.
-- [ ] Borrador de los endpoints del panel y del mapa (parte del contrato 3).
+- [x] Borrador de los endpoints del panel y del mapa (parte del contrato 3). → contrato 3, "Panel y mapa"
 
 ### 2. Mapa por niveles
 
-- [ ] Mapa coroplético con 3 niveles (bajo, medio, alto) más gris para "sin datos" o "pocos datos".
-- [ ] Drill-down: país (departamentos) → clic → municipios del departamento → clic en una ciudad con comunas → comunas.
-- [ ] Ficha al hacer clic: nombre, nivel escrito, probabilidad, casos recientes y **fecha del dato**.
-- [ ] Leyenda con texto, no solo color. Por debajo del municipio dice "vulnerabilidad" o "población expuesta", no "riesgo predicho".
-- [ ] Datos de demostración (reportes y tests ficticios) rotulados como **simulados**.
+- [x] Mapa coroplético con 3 niveles (bajo, medio, alto) más gris para "sin datos" o "pocos datos". → `frontend/panel/README.md`
+- [x] Drill-down: país (departamentos) → clic → municipios del departamento → clic en una ciudad con comunas → comunas. → `frontend/panel/README.md`
+- [x] Ficha al hacer clic: nombre, nivel escrito, probabilidad, casos recientes y **fecha del dato**. → `frontend/panel/README.md`
+- [x] Leyenda con texto, no solo color. Por debajo del municipio dice "vulnerabilidad" o "población expuesta", no "riesgo predicho". → `frontend/panel/README.md`
+- [x] Datos de demostración (reportes y tests ficticios) rotulados como **simulados**. → `backend/README.md` (`app/features/panel/demo.py`)
 
 ### 3. Endpoints del panel
 
 Van en `backend/`, sobre las tablas y el login de José David.
 
-- [ ] `GET /v1/mapa/riesgo?nivel=departamento|municipio|comuna&semana=`: valores por código para pintar sobre el GeoJSON.
-- [ ] `GET /v1/panel/ranking?depto=&semana=`: prioridad = riesgo del Modelo A + cuestionarios con recomendación de prueba + reportes de los últimos 7 días.
-- [ ] `GET /v1/panel/zonas/{cod}/serie`: casos históricos, predicción (`backtest_2023_2024.csv` de Carol, luego `PrediccionRiesgo`) y señales de la app por semana.
-- [ ] `GET /v1/panel/estadisticas`, con la vista `estadistica_zona_semana`. **Grupos de menos de 5 → "pocos datos".**
-- [ ] `GET /v1/panel/reportes` y `PATCH /v1/panel/reportes/{id}`: estados recibido → verificado → atendido, o descartado, con motivo obligatorio y registro en `Auditoria`.
-- [ ] `GET /v1/panel/exportar.csv`.
-- [ ] pytest: un usuario `entidad` solo ve sus municipios, y los grupos de menos de 5 salen ocultos.
+- [ ] `GET /v1/mapa/riesgo?nivel=departamento|municipio|comuna&semana=`: valores por código para pintar sobre el GeoJSON. (en curso: departamento y municipio listos; comuna responde 501)
+- [x] `GET /v1/panel/ranking?depto=&semana=`: prioridad = riesgo del Modelo A + cuestionarios con recomendación de prueba + reportes de los últimos 7 días. → `backend/README.md`, contrato 3
+- [x] `GET /v1/panel/zonas/{cod}/serie`: casos históricos, predicción (`backtest_2023_2024.csv` de Carol, luego `PrediccionRiesgo`) y señales de la app por semana. → `backend/README.md`, contrato 3
+- [x] `GET /v1/panel/estadisticas`, con la vista `estadistica_zona_semana`. **Grupos de menos de 5 → "pocos datos".** → `backend/README.md`, contrato 3
+- [x] `GET /v1/panel/reportes` y `PATCH /v1/panel/reportes/{id}`: estados recibido → verificado → atendido, o descartado, con motivo obligatorio y registro en `Auditoria`. → `backend/README.md`, contrato 3
+- [x] `GET /v1/panel/exportar.csv`. → `backend/README.md`, contrato 3
+- [x] pytest: un usuario `entidad` solo ve sus municipios, y los grupos de menos de 5 salen ocultos. → `backend/tests/test_panel.py`
 
 ### 4. Pantallas y despliegue
 
-- [ ] Pantallas: login, mapa + ranking (P1), estadísticas por semana (P2), gestión de reportes (P3), serie del municipio con Recharts (P4) y exportar (P5).
-- [ ] Conectar con la API real y con las predicciones de Carol.
+- [x] Pantallas: login, mapa + ranking (P1), estadísticas por semana (P2), gestión de reportes (P3), serie del municipio con Recharts (P4) y exportar (P5). → `frontend/panel/README.md`
+- [x] Conectar con la API real y con las predicciones de Carol. → `frontend/panel/README.md`, `backend/README.md` (backtest)
 - [ ] Desplegar en Render como Static Site, con la regla de reescritura a `index.html`. Crear un usuario de demostración para el jurado.
 
 ### 5. Prueba, README y presentación
@@ -354,42 +355,42 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 ### 1. Esqueleto de la app (bloquea a Isabella y Luis)
 
-- [ ] Crear `frontend/app/` con Vite + React + TypeScript + Tailwind y react-router.
-- [ ] Carpetas acordadas:
+- [x] Crear `frontend/app/` con Vite + React + TypeScript + Tailwind y react-router. → frontend/app/README.md
+- [x] Carpetas acordadas: → frontend/app/README.md
   - `src/pages/` y `src/components/`: Juan José.
   - `src/logic/`: Isabella.
   - `src/offline/`: Luis.
   - `src/api/`: cliente HTTP compartido.
-- [ ] Layout móvil: barra superior con municipio y "pendientes por enviar", navegación inferior y tipografía grande y legible.
-- [ ] Acordar con Isabella y Luis las firmas (contrato 6) y crear **funciones simuladas** con esas firmas en `src/logic/mock.ts` y `src/offline/mock.ts`.
-- [ ] **Merge del esqueleto a `develop`** y avisar.
+- [x] Layout móvil: barra superior con municipio y "pendientes por enviar", navegación inferior y tipografía grande y legible. → frontend/app/README.md
+- [x] Acordar con Isabella y Luis las firmas (contrato 6) y crear **funciones simuladas** con esas firmas en `src/logic/mock.ts` y `src/offline/mock.ts`. → frontend/app/README.md
+- [ ] **Merge del esqueleto a `develop`** y avisar. (en curso: PR abierto)
 
 ### 2. Recorrido de riesgo
 
-- [ ] **Inicio:** elegir municipio (buscador sobre `municipios_coords.json`) o "usar mi ubicación".
-- [ ] **Cuestionario del lugar**, de 8 a 10 preguntas:
+- [x] **Inicio:** elegir municipio (buscador sobre `municipios_coords.json`) o "usar mi ubicación". → frontend/app/README.md
+- [x] **Cuestionario del lugar**, de 8 a 10 preguntas: → frontend/app/README.md
   - Zona urbana o rural.
   - Entorno: agua almacenada, cortes de agua, llantas, basura, recipientes, vegetación.
   - Lluvia de las últimas 2 semanas (nada, poca, normal, mucha).
   - Calor percibido (menos, igual o más que lo normal).
   - "¿Sabes de casos cerca?"
-- [ ] **Resultado de riesgo:** semáforo **con texto**, frecuencia ("3 de cada 10 semanas parecidas terminaron en brote"), los 3 factores, la fecha del dato y el aviso "no es una declaración oficial de brote".
-- [ ] **Precauciones:** lista de 5 a 8 acciones que devuelve el motor de Isabella.
-- [ ] **Primer recorrido completo** con las funciones simuladas.
+- [x] **Resultado de riesgo:** semáforo **con texto**, frecuencia ("3 de cada 10 semanas parecidas terminaron en brote"), los 3 factores, la fecha del dato y el aviso "no es una declaración oficial de brote". → frontend/app/README.md
+- [x] **Precauciones:** lista de 5 a 8 acciones que devuelve el motor de Isabella. → frontend/app/README.md
+- [x] **Primer recorrido completo** con las funciones simuladas. → frontend/app/README.md
 
 ### 3. Síntomas, centros, reportes y datos
 
-- [ ] **Cuestionario de síntomas:** aviso inicial de no diagnóstico, una pregunta por pantalla (sí, no, no sé), signos de alarma primero. Debe tomar menos de 2 minutos.
-- [ ] **Resultado de síntomas:** nivel (`urgencias`, `consulta_hoy`, `consulta_vigila`) con su mensaje, la recomendación de prueba cuando aplique, y el texto obligatorio de no diagnóstico y de no tomar ibuprofeno. Si es urgencias: línea 123 y centros. Preguntas extra para el modelo: días desde que empezaron los síntomas, edad, sexo y embarazo.
-- [ ] **Centros cercanos:** lista por distancia (funciona sin internet) y mapa Leaflet en línea, con "Cómo llegar" (enlace a Google Maps u OpenStreetMap).
-- [ ] **Mapa del departamento** (F5, en línea): GeoJSON del departamento con el municipio resaltado y su nivel.
-- [ ] **Reportar:** tipo (casos en la zona, criadero, fumigación pendiente), descripción de hasta 280 caracteres y casilla de consentimiento **sin marcar**.
-- [ ] **Mis datos:** lo guardado en el teléfono, botón "Enviar ahora" y botón "Borrar mis datos".
+- [x] **Cuestionario de síntomas:** aviso inicial de no diagnóstico, una pregunta por pantalla (sí, no, no sé), signos de alarma primero. Debe tomar menos de 2 minutos. → frontend/app/README.md
+- [x] **Resultado de síntomas:** nivel (`urgencias`, `consulta_hoy`, `consulta_vigila`) con su mensaje, la recomendación de prueba cuando aplique, y el texto obligatorio de no diagnóstico y de no tomar ibuprofeno. Si es urgencias: línea 123 y centros. Preguntas extra para el modelo: días desde que empezaron los síntomas, edad, sexo y embarazo. → frontend/app/README.md
+- [x] **Centros cercanos:** lista por distancia (funciona sin internet) y mapa Leaflet en línea, con "Cómo llegar" (enlace a Google Maps u OpenStreetMap). → frontend/app/README.md
+- [x] **Mapa del departamento** (F5, en línea): GeoJSON del departamento con el municipio resaltado y su nivel. → frontend/app/README.md
+- [x] **Reportar:** tipo (casos en la zona, criadero, fumigación pendiente), descripción de hasta 280 caracteres y casilla de consentimiento **sin marcar**. → frontend/app/README.md
+- [x] **Mis datos:** lo guardado en el teléfono, botón "Enviar ahora" y botón "Borrar mis datos". → frontend/app/README.md
 
 ### 4. Integración
 
-- [ ] Cambiar las funciones simuladas por las reales de Isabella y Luis.
-- [ ] Revisar accesibilidad: contraste, tamaño táctil de al menos 44 px y color nunca solo.
+- [ ] Cambiar las funciones simuladas por las reales de Isabella y Luis. (bloqueada: merge de feature/app-reglas; las de Luis ya están integradas)
+- [x] Revisar accesibilidad: contraste, tamaño táctil de al menos 44 px y color nunca solo. → frontend/app/README.md
 - [ ] Probar en un celular real (Android) con la app desplegada por Luis.
 
 ### 5. Cierre: prueba final y presentación
@@ -489,38 +490,38 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 ### 1. Contratos y base local
 
-- [ ] **Contrato 4** con José David: lote de `/v1/sync` por tipo de registro (`evaluacion_lugar`, `test_sintomas`, `reporte`) y respuesta con ids aceptados.
-- [ ] **Contrato 6** con Isabella: firmas de las funciones de Luis. Propuesta:
+- [x] **Contrato 4** con José David: lote de `/v1/sync` por tipo de registro (`evaluacion_lugar`, `test_sintomas`, `reporte`) y respuesta con ids aceptados → docs/contratos.md (contrato 4).
+- [ ] **Contrato 6** con Isabella: firmas de las funciones de Luis (en curso: borrador en docs/contratos.md, falta revisión de Isabella). Propuesta:
   - `guardarRegistro(registro)`, `pendientes() → number` y `enviarAhora()`.
   - `ubicacionActual() → {lat, lon, cod_divipola, celda_geo}`.
   - `paqueteMunicipio(cod)` y `borrarMisDatos()`.
-- [ ] Esquema Dexie (IndexedDB):
+- [x] Esquema Dexie (IndexedDB) → frontend/app/src/offline/db.ts, frontend/app/README.md:
   - `paquetes`: `cod`, `version`, `json`, `actualizado_en`.
-  - `evaluaciones`, `tests` y `reportes`: `id` UUID, `creado_en`, `estado_sync` (`local`, `pendiente` o `enviado`).
+  - `evaluaciones`, `tests` y `reportes`: `id` UUID, `creado_en`, `estado_sync` (`local`, `pendiente`, `enviado` o `error`).
 
 ### 2. PWA y datos locales
 
-- [ ] `vite-plugin-pwa` sobre el esqueleto de Juan José:
+- [ ] `vite-plugin-pwa` sobre el esqueleto de Juan José (en curso: manifest, íconos y pwaConfig.ts listos; falta integrar en vite.config.ts cuando llegue package.json):
   - Manifest (nombre, íconos, `display: standalone`).
   - Service worker con precache de la app, los JSON de reglas y precauciones, `municipios_coords.json`, los ONNX y **el WASM de onnxruntime-web**.
-- [ ] `guardarRegistro`:
+- [x] `guardarRegistro` → frontend/app/src/offline/storage.ts, frontend/app/README.md:
   - UUID aleatorio por registro (`crypto.randomUUID()`).
   - `estado_sync = 'pendiente'` si hay consentimiento, `'local'` si no. Lo `local` nunca se envía.
-- [ ] Ubicación:
+- [x] Ubicación → frontend/app/src/offline/geo.ts, frontend/app/README.md:
   - GPS (funciona sin datos móviles) → municipio más cercano con `municipios_coords.json`.
   - **Redondear a la celda de 1 km** (lat y lon con 2 decimales) antes de guardar.
-- [ ] Distancia a los centros con haversine, sin internet.
+- [x] Distancia a los centros con haversine, sin internet → frontend/app/src/offline/geo.ts, frontend/app/README.md
 
 ### 3. Sincronización y despliegue
 
-- [ ] Servicio de sync:
+- [x] Servicio de sync → frontend/app/src/offline/sync.ts, frontend/app/README.md:
   - Se dispara al abrir la app, con el evento `online` y con el botón "Enviar ahora".
   - Lotes de hasta 50 a `POST /v1/sync`; marca `'enviado'` lo aceptado.
   - Reintento con espera creciente (1, 2, 4… hasta 60 s).
   - **No usar Background Sync** (no existe en Safari de iPhone).
-- [ ] Descarga del paquete del municipio y del manifiesto de modelos al abrir con internet, si tiene más de 24 h. Aviso en pantalla si el paquete tiene más de 14 días.
-- [ ] `borrarMisDatos()`: vacía IndexedDB y la caché de datos del usuario.
-- [ ] **Desplegar en Render** como Static Site, con la regla de reescritura de rutas a `index.html`. HTTPS es obligatorio para el service worker y el GPS.
+- [x] Descarga del paquete del municipio y del manifiesto de modelos al abrir con internet, si tiene más de 24 h. Aviso en pantalla si el paquete tiene más de 14 días → frontend/app/src/offline/paquetes.ts, frontend/app/README.md
+- [x] `borrarMisDatos()`: vacía IndexedDB y la caché de datos del usuario → frontend/app/src/offline/storage.ts, frontend/app/README.md
+- [ ] **Desplegar en Render** como Static Site, con la regla de reescritura de rutas a `index.html`. HTTPS es obligatorio para el service worker y el GPS (pendiente: tras integrar esqueleto Vite).
 
 ### 4. Prueba real
 

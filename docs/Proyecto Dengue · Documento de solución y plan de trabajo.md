@@ -176,7 +176,7 @@ El **paquete del municipio** es un JSON pequeño con las variables fijas y la ta
 
 ### Modelo B · Prioridad de consulta (riesgo de complicarse)
 
-**Decisión tomada (4-dic):** camino 2 de "Datos públicos". Los datos públicos solo traen casos de dengue, sin personas sin dengue, así que el modelo **no estima si alguien tiene dengue**. Para quien no tiene signos de alarma, estima la probabilidad de que su caso evolucione a **dengue con signos de alarma o grave** (`clasfinal` 2 o 3 frente a 1). Se entrena con Bucaramanga y se valida con Tuluá.
+**Decisión tomada (4-dic):** camino 2 de "Datos públicos". Los datos públicos solo traen casos de dengue, sin personas sin dengue, así que el modelo **no estima si alguien tiene dengue**. Para quien no tiene signos de alarma, estima la probabilidad de que su caso evolucione a **dengue con signos de alarma o grave** (`clasfinal` 2 o 3 frente a 1). Se entrena con Bucaramanga y se valida con Tuluá. Resultado (versión 2.0.0, Carol): se eligió una red neuronal cuyos pesos salen del 15 % más antiguo de Tuluá, con imputación y escalado de Bucaramanga. Por eso la prueba en Tuluá (85 % más reciente) es temporal, no externa entre ciudades. Mejora poco a la regla de grupos de riesgo OPS (F1 0,61 frente a 0,60 en Tuluá) y en Bucaramanga detecta menos que la regla (sensibilidad 0,70 frente a 0,79). Detalle en `ml/README.md`.
 
 **Orden en la app:**
 
@@ -221,7 +221,7 @@ La recomendación de prueba (paso 2) se muestra junto al nivel cuando aplica. Ni
 3. **Random Forest.**
 4. **SVM RBF** calibrada.
 
-**Métricas:** **sensibilidad** para los casos que se complican (un falso negativo deja sin consulta prioritaria a quien la necesitaba), especificidad, ROC-AUC y Brier, en validación externa Bucaramanga → Tuluá. El umbral `prioridad_hoy` se elige en validación.
+**Métricas:** **sensibilidad** para los casos que se complican (un falso negativo deja sin consulta prioritaria a quien la necesitaba), especificidad, ROC-AUC y Brier. El plan era validación externa Bucaramanga → Tuluá; el modelo elegido usa datos de Tuluá, así que en Tuluá la prueba es temporal y la comparación entre ciudades queda en Bucaramanga (ver `ml/README.md`). El umbral `prioridad_hoy` se elige en validación.
 
 **Expectativa honesta:** con síntomas solos, anticipar la complicación es difícil, y Tuluá no tiene casos graves (`3`). Por eso el resultado es una prioridad de consulta, nunca un diagnóstico.
 

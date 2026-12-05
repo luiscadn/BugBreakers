@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -9,12 +9,15 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from . import models  # noqa: F401  registra las tablas en Base.metadata
 from .config import get_settings
 from .db import crear_tablas
+from .features.admin.router import router as admin
 from .features.auth.router import router as auth
 from .features.centros.router import router as centros
 from .features.clima.router import router as clima
 from .features.evaluacion.router import router as evaluacion
 from .features.modelos.router import router as modelos
 from .features.municipios.router import router as municipios
+from .features.panel.mapa import router as mapa
+from .features.panel.router import router as panel
 from .features.salud.router import router as salud
 from .features.sync.router import router as sync
 from .seguridad import limiter
@@ -54,8 +57,13 @@ def _limite(_: Request, e: RateLimitExceeded):
     return JSONResponse({"detalle": "demasiadas peticiones; intenta en un minuto"}, status_code=429)
 
 
-for r in (salud, municipios, centros, clima, modelos, evaluacion, sync, auth):
+for r in (salud, municipios, centros, clima, modelos, evaluacion, sync, auth, admin, mapa, panel):
     app.include_router(r)
+
+
+@app.get("/", include_in_schema=False)
+def raiz() -> RedirectResponse:
+    return RedirectResponse("/docs")  # quien abra la URL de la API ve la documentación, no un 404
 
 if settings.modelos_dir.exists():
     app.mount("/static/modelos", StaticFiles(directory=settings.modelos_dir), name="modelos")

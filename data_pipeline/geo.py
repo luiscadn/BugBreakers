@@ -10,6 +10,7 @@ Salida (se versiona, es estático de producción):
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import pandas as pd
@@ -63,7 +64,42 @@ def comunas() -> dict:
             por_id[f["properties"]["id"]]["geometry"]["coordinates"].extend(polys)
         else:
             por_id[f["properties"]["id"]] = {**f, "geometry": {"type": "MultiPolygon", "coordinates": polys}}
-    return {"type": "FeatureCollection", "features": list(por_id.values())}
+    feats = list(por_id.values())
+    _exposicion(feats)
+    return {"type": "FeatureCollection", "features": feats}
+
+
+def _exposicion(feats: list[dict]) -> None:
+    """Agrega a cada comuna `personas`, `viviendas` y `densidad_km2` (Censo 2018), sumando las celdas de 1 km de la
+    grilla DANE cuyo centroide cae dentro. Es exposición (cuánta gente vive ahí), no riesgo predicho.
+
+    shortcut: asigna cada celda entera por su centroide; en los bordes reparte mal algunas celdas. Basta para colorear.
+    """
+    path = RAW / "geo" / "geo_grilla_comunas.geojson"
+    if not path.exists():
+        return
+    from shapely.geometry import Point, shape
+    from shapely.strtree import STRtree
+
+    celdas = json.loads(path.read_text(encoding="utf-8"))["features"]
+    formas = [shape(f["geometry"]) for f in feats]
+    arbol = STRtree(formas)
+    suma = [{"personas": 0, "viviendas": 0, "celdas": 0} for _ in feats]
+    for c in celdas:
+        pt = Point(c["geometry"]["coordinates"])
+        for i in arbol.query(pt, predicate="within"):
+            if feats[i]["properties"]["cod_mpio"] == c["properties"]["mpio_cod"]:
+                s = suma[i]
+                s["personas"] += int(c["properties"]["personas"] or 0)
+                s["viviendas"] += int(c["properties"]["viviendas"] or 0)
+                s["celdas"] += 1
+                break
+    for f, s, forma in zip(feats, suma, formas):
+        # área aproximada en km² (1° ≈ 111 km; corrige la longitud por la latitud)
+        lat = forma.centroid.y
+        area = forma.area * 111.32 ** 2 * math.cos(math.radians(lat))
+        f["properties"].update(personas=s["personas"] or None, viviendas=s["viviendas"] or None,
+                               densidad_km2=round(s["personas"] / area) if s["personas"] and area else None)
 
 
 def municipios_coords() -> list[dict]:

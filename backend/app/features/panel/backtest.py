@@ -1,0 +1,79 @@
+"""Carga el backtest del Modelo A (ml/export/backtest_2023_2024.csv) en `prediccion_riesgo`.
+
+    python -m app.features.panel.backtest            # carga o reemplaza el backtest
+    python -m app.features.panel.backtest --borrar   # lo quita
+
+Con esto la serie del municipio muestra lo que el modelo predijo en 2023–2024 junto a los casos reales.
+Son predicciones del modelo real sobre el periodo de prueba, no datos simulados. Se guardan con
+`version_modelo = "<versión>-backtest"` para distinguirlas de las predicciones semanales y poder reemplazarlas
+sin tocar las demás.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt
+import json
+from pathlib import Path
+
+from sqlalchemy import delete, insert, select
+
+from ... import models as m
+from ...config import get_settings
+from ...db import SessionLocal, crear_tablas
+
+SUFIJO = "-backtest"
+ARCHIVO = "backtest_2023_2024.csv"
+
+
+def borrar(db) -> None:
+    db.execute(delete(m.PrediccionRiesgo).where(m.PrediccionRiesgo.version_modelo.like(f"%{SUFIJO}")))
+
+
+def cargar_backtest(carpeta: Path | None = None) -> dict:
+    carpeta = carpeta or get_settings().modelos_dir
+    ruta = carpeta / ARCHIVO
+    if not ruta.exists():
+        raise SystemExit(f"No está {ruta}. Lo exporta el notebook del Modelo A (ml/).")
+    meta = carpeta / "modelo_riesgo.json"
+    version = json.loads(meta.read_text(encoding="utf-8")).get("version", "?") if meta.exists() else "?"
+    ahora = dt.datetime.now(dt.timezone.utc)
+
+    crear_tablas()
+    with SessionLocal() as db:
+        validos = set(db.scalars(select(m.Municipio.cod_divipola)))
+        filas, sin_municipio = [], set()
+        with open(ruta, encoding="utf-8", newline="") as archivo:
+            for f in csv.DictReader(archivo):
+                cod = f["cod_divipola"].strip().zfill(5)
+                if cod not in validos:
+                    sin_municipio.add(cod)
+                    continue
+                filas.append({"cod_divipola": cod, "anio": int(f["anio"]), "semana_epi": int(f["semana_epi"]),
+                              "probabilidad": float(f["probabilidad"]), "nivel": f["nivel"], "factores": [],
+                              "version_modelo": f"{version}{SUFIJO}"[:20], "emitida_en": ahora})
+        borrar(db)
+        for i in range(0, len(filas), 5_000):
+            db.execute(insert(m.PrediccionRiesgo), filas[i:i + 5_000])
+        db.commit()
+    return {"filas": len(filas), "municipios": len({f["cod_divipola"] for f in filas}),
+            "sin_municipio_en_la_base": len(sin_municipio)}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--borrar", action="store_true")
+    if ap.parse_args().borrar:
+        crear_tablas()
+        with SessionLocal() as db:
+            borrar(db)
+            db.commit()
+        print("ok backtest borrado")
+        return
+    for clave, valor in cargar_backtest().items():
+        print(f"ok {clave}: {valor:,}")
+
+
+if __name__ == "__main__":
+    main()
