@@ -100,4 +100,15 @@ python -m app.features.panel.demo --borrar                                      
 - Si no hay ninguna predicción, crea predicciones con `version_modelo = "demo"` para que el mapa tenga tres niveles. Con cualquiera de las dos cosas, la API responde `"simulado": true`. Nunca toca registros ni predicciones reales.
 - En una base local vacía carga además los municipios (de `municipios_coords.json`) y los casos (de `data/raw/sivigila_2022_2024.csv`, sin incidencia ni canal endémico), para poder trabajar sin correr el pipeline.
 
+Backtest del Modelo A (`app/features/panel/backtest.py`, prueba en `tests/test_backtest.py`):
+
+```bash
+python -m app.features.panel.backtest            # carga ml/export/backtest_2023_2024.csv en prediccion_riesgo
+python -m app.features.panel.backtest --borrar
+```
+
+- Con esto la serie del municipio muestra lo que el modelo predijo en 2023–2024 junto a los casos reales (142 municipios, 14.200 filas).
+- Son predicciones del modelo real, no simuladas. Van con `version_modelo = "1.0.0-backtest"`, así se reemplazan sin tocar las predicciones semanales del recálculo.
+- **Falta correrlo contra la base de producción.** Mientras no haya recálculo de la semana actual, el mapa toma la última semana del backtest (48 de 2024).
+
 Qué falta: el nivel comuna del mapa (`501`).

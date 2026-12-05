@@ -308,8 +308,8 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 ### 4. Pantallas y despliegue
 
-- [ ] Pantallas: login, mapa + ranking (P1), estadísticas por semana (P2), gestión de reportes (P3), serie del municipio con Recharts (P4) y exportar (P5). (en curso: login, mapa + ranking y serie listos; faltan estadísticas, reportes y exportar)
-- [ ] Conectar con la API real y con las predicciones de Carol. (en curso: el mapa ya lee `/v1/mapa/riesgo`; faltan las demás pantallas y el Modelo A real)
+- [x] Pantallas: login, mapa + ranking (P1), estadísticas por semana (P2), gestión de reportes (P3), serie del municipio con Recharts (P4) y exportar (P5). → `frontend/panel/README.md`
+- [x] Conectar con la API real y con las predicciones de Carol. → `frontend/panel/README.md`, `backend/README.md` (backtest)
 - [ ] Desplegar en Render como Static Site, con la regla de reescritura a `index.html`. Crear un usuario de demostración para el jurado.
 
 ### 5. Prueba, README y presentación
