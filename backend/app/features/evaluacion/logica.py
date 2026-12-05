@@ -9,6 +9,8 @@ Síntomas (documento de solución, "Modelo B"):
 
 from __future__ import annotations
 
+import math
+
 from ..modelos.servicio import cargar
 
 VERSION_REGLAS = "ops-2026.1"
@@ -62,24 +64,56 @@ TEXTO_FACTOR = {
 }
 
 
-def variables_lugar(paquete: dict, respuestas: dict, clima_pct: dict | None, semana: int) -> dict:
-    """Junta en un dict todo lo que puede pedir el Modelo A; el modelo toma las de su JSON (faltantes = NaN)."""
-    fijas = paquete["variables_fijas"]
-    v = {"altitud_m": fijas.get("altitud_m"), "pct_urbano": fijas.get("pct_urbano"),
-         "anios_con_brote_5": fijas.get("anios_con_brote_5"),
-         "casos_hist_semana": fijas.get("casos_hist_semana", {}).get(str(semana)),
-         "oni_anom": (paquete.get("oni") or {}).get("valor")}
-    lp = LLUVIA_PCT.get(respuestas.get("lluvia_2s"))
-    v |= {"lluvia_2s_pct": lp, "lluvia_4s_pct": lp, "temp_2s_pct": CALOR_PCT.get(respuestas.get("calor"))}
-    if clima_pct:  # clima real de NASA POWER, la misma fuente de los percentiles: reemplaza a las respuestas
-        v |= {f"{k}_pct": x for k, x in clima_pct.items()}
+def _mes_de_semana(semana: int) -> int:
+    # shortcut: mes aproximado de la semana epidemiológica (±3 días en los cambios de mes); basta para elegir la tabla.
+    return min(12, int((semana - 0.5) * 7 // 30.44) + 1)
+
+
+def variables_lugar(paquete: dict, respuestas: dict, clima: dict | None, semana: int) -> dict:
+    """Las 12 variables del Modelo A (contrato 1) con sus nombres; lo que no se pueda calcular queda None (= NaN).
+
+    `clima` es la respuesta de /v1/clima/{cod}/reciente (mm, °C, % y percentiles). Sin clima real, la lluvia y la
+    temperatura salen del cuestionario: la respuesta se traduce al valor de ese percentil en el municipio y mes.
+    También deja `lluvia_pct` y `temp_pct` para explicar los factores, y los factores del entorno.
+    """
+    f = paquete["variables_fijas"]
+    sw = str(min(semana, 53))
+    normal = (f.get("normales_semana") or {}).get(sw, {})
+    tablas = paquete.get("percentiles_clima", {}).get("mes", {}).get(str(_mes_de_semana(semana)), {})
+    lp, tp = LLUVIA_PCT.get(respuestas.get("lluvia_2s")), CALOR_PCT.get(respuestas.get("calor"))
+
+    def del_pct(var: str, p: int | None) -> float | None:
+        return (tablas.get(var) or {}).get(f"p{p}") if p is not None else None
+
+    if clima:  # clima real de NASA POWER, la misma fuente de las tablas: reemplaza a las respuestas
+        l2, l4, t2, h2 = clima.get("lluvia_2s"), clima.get("lluvia_4s"), clima.get("temp_2s"), clima.get("humedad_2s")
+        pcts = clima.get("percentiles", {})
+        lp, tp = pcts.get("lluvia_2s", lp), pcts.get("temp_2s", tp)
+    else:
+        l2, l4, t2, h2 = del_pct("lluvia_2s", lp), del_pct("lluvia_4s", lp), del_pct("temp_2s", tp), None
+
+    def menos(x: float | None, ref: float | None) -> float | None:
+        return x - ref if x is not None and ref is not None else None
+
+    v = {"sem_sin": math.sin(2 * math.pi * semana / 52), "sem_cos": math.cos(2 * math.pi * semana / 52),
+         "lluvia_2s": l2, "lluvia_4s": l4,
+         "lluvia_anom_4s": menos(l4, normal.get("lluvia_4s")),
+         "temp_anom_2s": menos(t2, normal.get("temp")),
+         # el cuestionario no pregunta humedad: 0 = normal (contrato 1)
+         "hum_anom_2s": menos(h2, normal.get("hum")) if h2 is not None else 0.0,
+         "elevacion": f.get("altitud_m"),
+         "log_casos_hist_semana": (f.get("log_casos_hist_semana") or {}).get(sw),
+         "log_casos_hist_anual": f.get("log_casos_hist_anual"),
+         "oni": (paquete.get("oni") or {}).get("valor"),
+         "irca_prev": f.get("irca_prev"),
+         "lluvia_pct": lp, "temp_pct": tp, "anios_con_brote_5": f.get("anios_con_brote_5")}
     v |= {k: (1.0 if respuestas[k] else 0.0) for k in ENTORNO if k in respuestas}
     return v
 
 
-def evaluar_lugar(paquete: dict, respuestas: dict, clima_pct: dict | None, semana: int) -> dict:
+def evaluar_lugar(paquete: dict, respuestas: dict, clima: dict | None, semana: int) -> dict:
     m = cargar("riesgo")
-    v = variables_lugar(paquete, respuestas, clima_pct, semana)
+    v = variables_lugar(paquete, respuestas, clima, semana)
     prob = round(m.probabilidad(v), 4)
     u = {**UMBRALES_LUGAR_DEFECTO, **{k: x for k, x in m.umbrales.items() if k in ("medio", "alto")}}
     i = 2 if prob >= u["alto"] else 1 if prob >= u["medio"] else 0
@@ -90,9 +124,9 @@ def evaluar_lugar(paquete: dict, respuestas: dict, clima_pct: dict | None, seman
         ajustes.append("casos_cerca")
     i = min(2, i + len(ajustes))  # cada regla sube un escalón; es regla, no IA
     factores = []
-    if (v.get("lluvia_2s_pct") or 0) >= 60:
+    if (v.get("lluvia_pct") or 0) >= 60:
         factores.append("lluvia")
-    if (v.get("temp_2s_pct") or 0) >= 75:
+    if (v.get("temp_pct") or 0) >= 75:
         factores.append("calor")
     factores += [k for k in ENTORNO if respuestas.get(k)]
     if (v.get("anios_con_brote_5") or 0) >= 2:
@@ -100,4 +134,6 @@ def evaluar_lugar(paquete: dict, respuestas: dict, clima_pct: dict | None, seman
     return {"probabilidad": prob, "nivel": NIVELES[i], "frecuencia": f"{round(prob * 10)} de cada 10",
             "factores": [{"variable": f, "texto": TEXTO_FACTOR[f]} for f in factores[:3]],
             "ajustes_reglas": ajustes, "version_modelo": m.version, "version_reglas": VERSION_REGLAS,
+            # con clima real, la lluvia y el calor medidos reemplazan a las respuestas del cuestionario
+            "fuente_clima": "nasa-power" if clima else "cuestionario",
             "aviso": "Es una estimación con datos públicos, no una declaración oficial de brote."}
