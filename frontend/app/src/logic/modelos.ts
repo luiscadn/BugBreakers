@@ -1,7 +1,21 @@
 // Carga y ejecución de los modelos ONNX en el teléfono (onnxruntime-web, sin internet).
 // Formato de los archivos: documento de solución, "Exportación y uso de los modelos".
-import * as ort from 'onnxruntime-web';
 import { ModeloNoDisponible } from './tipos';
+
+// onnxruntime-web pesa: se importa solo cuando hace falta calcular (no al abrir la app).
+type Ort = typeof import('onnxruntime-web');
+let ortCargado: Promise<Ort> | null = null;
+function cargarOrt(): Promise<Ort> {
+  if (!ortCargado) {
+    ortCargado = import('onnxruntime-web').then((ort) => {
+      // Sin hilos: Render no envía las cabeceras COOP/COEP que exige SharedArrayBuffer.
+      ort.env.wasm.numThreads = 1;
+      return ort;
+    });
+    ortCargado.catch(() => { ortCargado = null; });
+  }
+  return ortCargado;
+}
 
 export type NombreModelo = 'sintomas' | 'riesgo';
 
@@ -55,8 +69,6 @@ export function configurarFuente(f: Fuente): void {
   cache.clear();
 }
 
-// Sin hilos: Render no envía las cabeceras COOP/COEP que exige SharedArrayBuffer.
-ort.env.wasm.numThreads = 1;
 
 export function vectorEntrada(meta: MetaModelo, variables: Record<string, number | null | undefined>): Float32Array {
   return Float32Array.from(meta.variables, (v) => {
@@ -67,6 +79,7 @@ export function vectorEntrada(meta: MetaModelo, variables: Record<string, number
 
 async function crear(nombre: NombreModelo): Promise<Modelo> {
   const meta = await fuente.json(`modelo_${nombre}.json`);
+  const ort = await cargarOrt();
   const sesion = await ort.InferenceSession.create(await fuente.binario(`modelo_${nombre}.onnx`));
   const entrada = meta.entrada_onnx || sesion.inputNames[0];
   // skl2onnx con zipmap=False: salidas `label` y `probabilities`.
