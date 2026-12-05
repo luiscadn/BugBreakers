@@ -4,15 +4,17 @@ Guía para quien siga trabajando en `ml/`: cómo correr todo, cómo probar una i
 
 Las metas y su estado actual están en `metas_rendimiento.md`. Los resultados de la versión 4, en `README.md`, sección "Versión 4".
 
-## 1. Estado al 4-dic-2026
+## 1. Estado al 5-dic-2026
 
-| Modelo | En producción | Versión | ¿Mínimos? | Qué le falta |
+Las metas se reformularon el 5-dic para medirse contra referencias y con intervalos: ver `metas_rendimiento.md`.
+
+| Modelo | En producción | Versión | Metas | Qué le falta |
 | --- | --- | --- | --- | --- |
-| A base (sin casos recientes) | App y API (mapa, cuestionario) | 1.0.0 | No | Sin casos recientes ninguna variante pasa de ROC-AUC 0,70 |
-| **A conectado** (con casos hasta t-2) | API: manifiesto y backtest de la serie del panel | **4.1.0** | **Sí** (prueba 2023–2024) | Precisión 0,83 frente a 0,85 ideal; falsos positivos 33 % frente a 15 % ideal; prueba limpia en 2025 |
-| B síntomas | App y API | 2.0.0 | No | ROC-AUC 0,72 frente a 0,75; Brier 0,21 frente a 0,20 |
+| A base (sin casos recientes) | App y API (cuestionario) | 1.0.0 | Solo ordena mejor que el azar | Sin casos recientes ninguna variante pasa de ROC-AUC 0,70: no se presenta como alerta |
+| **A conectado** (con casos hasta t-2) | API: mapa del panel y backtest de la serie del municipio | **4.2.0** | **7 de 8** | Semanas de falsa alarma en validación (6,1 frente a 6); falla en años con pocos brotes; prueba limpia en 2025 |
+| B síntomas | App y API | 2.0.0 | Sin medir con intervalo | ROC-AUC 0,72 o menos con cualquier algoritmo: faltan variables |
 
-El conectado 4.1.0 es el del experimento X1 (límite del canal futuro) con el umbral del 85 % de sensibilidad (X2). Lo exporta la celda X5 de `experimentos_v4_mejoras.py`.
+El conectado 4.2.0 es el del experimento X1 (límite del canal futuro) con el umbral del 85 % de sensibilidad (X2/X5) y la histéresis elegida en X10 ("medio" con dos semanas seguidas sobre el umbral).
 
 ## 2a. En un Mac o Linux: un solo comando
 
