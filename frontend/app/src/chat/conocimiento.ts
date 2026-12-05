@@ -2,9 +2,9 @@
  * Lo que sabe Zancu. Fuentes: OPS/OMS (Dengue: guías para la atención de enfermos en la Región de las Américas,
  * 2.ª ed., 2016) y MinSalud (Estrategia de Gestión Integrada para arbovirosis). Textos cortos, en lenguaje claro.
  * Reglas: nunca diagnostica, nunca recomienda ibuprofeno, naproxeno ni aspirina, y ante un signo de alarma manda a urgencias.
- * Los mensajes obligatorios salen de reglas_ops.json (mensajes()) para que sean idénticos en toda la app.
+ * Los mensajes obligatorios salen de reglas_ops.json (mensajes() en chat/reglas.ts) para que sean idénticos en toda la app.
  */
-import { mensajes } from '../logic'
+import { mensajes } from './reglas'
 
 export type Accion =
   | { tipo: 'ir'; a: string; texto: string }
