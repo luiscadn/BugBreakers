@@ -75,7 +75,7 @@ GEM TREQ (edificios, microzonas, licuación), USGS (ShakeMap, réplicas, estacio
 
 ## 4. API para el mapa
 
-**Estado (4-dic):** implementado `GET /v1/mapa/nacional` (contrato 3.0) y las capas `centros_salud.geojson` (3.333 puntos asignados a su municipio) y `agua.geojson` (319 municipios con eventos de 2025). Falta el visor del panel con MapLibre + deck.gl. El JSON de abajo fue la propuesta; la forma final está en el contrato 3.0.
+**Estado (4-dic):** implementado `GET /v1/mapa/nacional` (contrato 3.0) y las capas `centros_salud.geojson` (3.333 puntos asignados a su municipio) y `agua.geojson` (319 municipios con eventos de 2025). El visor del panel con MapLibre + deck.gl quedó en `frontend/panel/src/features/ranking-mapa/` (detalle en `frontend/panel/README.md`). El JSON de abajo fue la propuesta; la forma final está en el contrato 3.0.
 
 Hoy el mapa necesita varias llamadas (`/v1/mapa/riesgo`, ranking, paquete por municipio). Para el visor nacional conviene **una sola respuesta por municipio** con todo lo que se pinta:
 

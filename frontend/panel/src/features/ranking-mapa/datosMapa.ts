@@ -1,38 +1,13 @@
-// Carga de polígonos y valores del mapa.
-// Polígonos: public/geo/*.geojson, publicados por el pipeline (docs/contratos.md, contrato 7).
-// Valores: GET /v1/mapa/riesgo (contrato 3.1). Si la API no responde o está vacía, el mapa cae a
+// Datos del mapa nacional.
+// Valores: GET /v1/mapa/nacional (contrato 3.0). Si la API no responde, el mapa cae a
 // public/demo/casos_2024.json (scripts/preparar_mapa_demo.py) y lo dice en pantalla.
+// Capas: public/geo/*.geojson, publicadas por data_pipeline/geo.py (contrato 7).
 import { useQuery } from '@tanstack/react-query'
-import type { FeatureCollection, Geometry } from 'geojson'
+import type { Feature, FeatureCollection, Geometry, Point } from 'geojson'
 import { api } from '../../shared/api'
-import type { Nivel } from './niveles'
+import type { Municipio } from './logica'
 
-/** Forma única que usa el panel, sin importar el nivel. */
-export type PropsZona = {
-  /** Código del departamento (2), del municipio (5) o id de la comuna ("76001-05"). */
-  cod: string
-  nombre: string
-  cod_depto: string
-  cod_mpio?: string
-  /** Solo en comunas. */
-  tipo?: string
-  personas?: number | null
-  viviendas?: number | null
-  densidad_km2?: number | null
-}
-export type Zonas = FeatureCollection<Geometry, PropsZona>
-
-/** Una zona en la respuesta de GET /v1/mapa/riesgo. */
-export type ValorZona = {
-  cod: string
-  nombre: string
-  probabilidad: number | null
-  nivel_riesgo: Nivel
-  casos_4s: number | null
-  incidencia_100k: number | null
-}
-export type RespuestaMapa = {
-  nivel: 'departamento' | 'municipio'
+export type RespuestaNacional = {
   anio: number | null
   semana: number | null
   fecha_dato: string | null
@@ -40,41 +15,48 @@ export type RespuestaMapa = {
   simulado: boolean
   /** Hasta qué semana llegan los casos observados (el SIVIGILA se publica con retraso). */
   casos_hasta: { anio: number; semana: number; semanas: number } | null
-  valores: ValorZona[]
+  anio_casos: number | null
+  municipios: Municipio[]
 }
+
+export type PropsMunicipio = { cod_mpio: string; cod_dpto: string; nombre: string }
+export type PropsDepartamento = { cod_dpto: string; nombre: string }
+export type PropsComuna = {
+  id: string
+  cod_mpio: string
+  nombre: string
+  tipo: string
+  personas: number | null
+  viviendas: number | null
+  densidad_km2: number | null
+}
+export type PropsCentro = { nombre: string | null; tipo: string; urgencias: boolean; cod_mpio: string }
+export type PropsAgua = { cod_mpio: string; eventos: number; personas: number; ultima: string }
+
+export type Capa<P, G extends Geometry = Geometry> = FeatureCollection<G, P>
+export type CapaAgua = Capa<PropsAgua, Point> & { desde: string; hasta: string }
 
 export type CasosDemo = {
   anio: number
-  fuente: string
   fecha_dato: string
   semanas_4s: string
   municipios: Record<string, number>
-  departamentos: Record<string, number>
-  casos_4s: { municipios: Record<string, number>; departamentos: Record<string, number> }
+  casos_4s: { municipios: Record<string, number> }
 }
 
 export type Senal = { reportes_7d: number; tests_7d: number; tests_recomendacion_7d: number }
-export type SenalesDemo = {
-  simulado: boolean
-  nota: string
-  comunas: Record<string, Senal>
-  municipios: Record<string, Senal>
+export type SenalesDemo = { simulado: boolean; comunas: Record<string, Senal> }
+
+export type ClimaReciente = {
+  hasta: string
+  lluvia_2s: number
+  temp_2s: number
+  humedad_2s: number
+  percentiles: { lluvia_2s: number; temp_2s: number; humedad_2s: number }
 }
 
 /** Privacidad: un grupo con menos de 5 registros no se muestra. */
 export const MINIMO_GRUPO = 5
-
-// Propiedades tal como vienen en los GeoJSON del contrato 7.
-type PropsGeo = {
-  cod_dpto?: string
-  cod_mpio?: string
-  id?: string
-  nombre: string
-  tipo?: string
-  personas?: number | null
-  viviendas?: number | null
-  densidad_km2?: number | null
-}
 
 const MINUSCULAS = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y'])
 
@@ -93,58 +75,77 @@ async function leerJson<T>(ruta: string): Promise<T> {
   return r.json() as Promise<T>
 }
 
-async function leerZonas(ruta: string): Promise<Zonas> {
-  const geo = await leerJson<FeatureCollection<Geometry, PropsGeo>>(ruta)
-  return {
-    type: 'FeatureCollection',
-    features: geo.features.map((f) => {
-      const p = f.properties
-      return {
-        ...f,
-        properties: {
-          cod: p.id ?? p.cod_mpio ?? p.cod_dpto ?? '',
-          nombre: nombreTitulo(p.nombre),
-          cod_depto: p.cod_dpto ?? p.cod_mpio?.slice(0, 2) ?? '',
-          cod_mpio: p.cod_mpio,
-          tipo: p.tipo,
-          personas: p.personas,
-          viviendas: p.viviendas,
-          densidad_km2: p.densidad_km2,
-        },
-      }
-    }),
-  }
-}
-
-const fijo = { staleTime: Infinity }
-const zonas = (nombre: string, activo = true) => ({
+const fijo = { staleTime: Infinity, retry: 1 }
+const geo = <T>(nombre: string, activo = true) => ({
   queryKey: ['geo', nombre],
-  queryFn: () => leerZonas(`/geo/${nombre}.geojson`),
+  queryFn: () => leerJson<T>(`/geo/${nombre}.geojson`),
   enabled: activo,
   ...fijo,
 })
 
-export const useDepartamentos = () => useQuery(zonas('departamentos'))
-export const useMunicipios = (activo: boolean) => useQuery(zonas('municipios', activo))
-export const useComunas = (activo: boolean) => useQuery(zonas('comunas', activo))
+export const useDepartamentos = () => useQuery(geo<Capa<PropsDepartamento>>('departamentos'))
+export const useMunicipiosGeo = () => useQuery(geo<Capa<PropsMunicipio>>('municipios'))
+export const useComunas = () => useQuery(geo<Capa<PropsComuna>>('comunas'))
+export const useCentros = () => useQuery(geo<Capa<PropsCentro, Point>>('centros_salud'))
+export const useAgua = () => useQuery(geo<CapaAgua>('agua'))
 
-/** Valores de la API para el país (sin `depto`) o para los municipios de un departamento. */
-export const useRiesgo = (depto: string | null, activo = true) =>
+export const useNacional = () =>
   useQuery({
-    queryKey: ['mapa', 'riesgo', depto ?? 'pais'],
-    queryFn: () =>
-      api<RespuestaMapa>(depto ? `/v1/mapa/riesgo?nivel=municipio&depto=${depto}` : '/v1/mapa/riesgo?nivel=departamento'),
-    enabled: activo,
+    queryKey: ['mapa', 'nacional'],
+    queryFn: () => api<RespuestaNacional>('/v1/mapa/nacional'),
     retry: 0, // si la API no está, se pasa de una vez al archivo de respaldo
     staleTime: 5 * 60 * 1000,
   })
 
-export const useCasos = () =>
-  useQuery({ queryKey: ['demo', 'casos'], queryFn: () => leerJson<CasosDemo>('/demo/casos_2024.json'), ...fijo })
+export const useCasosDemo = (activo: boolean) =>
+  useQuery({ queryKey: ['demo', 'casos'], queryFn: () => leerJson<CasosDemo>('/demo/casos_2024.json'), enabled: activo, ...fijo })
 
 export const useSenales = () =>
+  useQuery({ queryKey: ['demo', 'senales'], queryFn: () => leerJson<SenalesDemo>('/demo/senales_simuladas.json'), ...fijo })
+
+/** Clima de las últimas 2 semanas (NASA POWER, en vivo); tarda unos segundos y puede fallar. */
+export const useClima = (cod: string | null) =>
   useQuery({
-    queryKey: ['demo', 'senales'],
-    queryFn: () => leerJson<SenalesDemo>('/demo/senales_simuladas.json'),
-    ...fijo,
+    queryKey: ['clima', cod],
+    queryFn: () => api<ClimaReciente>(`/v1/clima/${cod}/reciente`),
+    enabled: cod !== null,
+    retry: 0,
+    staleTime: 30 * 60 * 1000,
   })
+
+/** Caja [oeste, sur, este, norte] de una geometría. */
+export function caja(g: Geometry): [number, number, number, number] {
+  const c = [Infinity, Infinity, -Infinity, -Infinity] as [number, number, number, number]
+  const recorrer = (x: unknown): void => {
+    if (Array.isArray(x) && typeof x[0] === 'number') {
+      const [lon, lat] = x as number[]
+      c[0] = Math.min(c[0], lon)
+      c[1] = Math.min(c[1], lat)
+      c[2] = Math.max(c[2], lon)
+      c[3] = Math.max(c[3], lat)
+    } else if (Array.isArray(x)) x.forEach(recorrer)
+  }
+  const todas = (x: Geometry): unknown => ('coordinates' in x ? x.coordinates : x.geometries.map(todas))
+  recorrer(todas(g))
+  return c
+}
+
+export const centroCaja = (g: Geometry): [number, number] => {
+  const [o, s, e, n] = caja(g)
+  return [(o + e) / 2, (s + n) / 2]
+}
+
+/** Respaldo sin API: casos de 2024 guardados en el panel, sobre los polígonos del DANE. */
+export function municipiosDeRespaldo(geoMun: Capa<PropsMunicipio>, casos: CasosDemo): Municipio[] {
+  return geoMun.features.map((f: Feature<Geometry, PropsMunicipio>) => {
+    const p = f.properties
+    const [lon, lat] = centroCaja(f.geometry)
+    return {
+      cod: p.cod_mpio, cod_dpto: p.cod_dpto, nombre: p.nombre, departamento: '', lat, lon,
+      nivel: 'sin_datos', probabilidad: null,
+      casos_4s: casos.casos_4s.municipios[p.cod_mpio] ?? 0, incidencia_4s: null,
+      casos_anio: casos.municipios[p.cod_mpio] ?? 0,
+      poblacion: null, pct_urbano: null, altitud_m: null, irca: null, anios_con_brote_5: null, senales_7d: null,
+    }
+  })
+}
