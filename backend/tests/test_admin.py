@@ -3,7 +3,7 @@ from app.seguridad import crear_token
 
 
 def test_recalcular_solo_admin_y_actualiza_paquete(client, monkeypatch):
-    monkeypatch.setattr(admin, "_clima_por_municipio", lambda paquetes: {"76834": {"lluvia_2s": 90, "lluvia_4s": 80}})
+    monkeypatch.setattr(admin, "_clima_por_municipio", lambda paquetes: {"76834": {"lluvia_2s": 70.0, "lluvia_4s": 140.0, "temp_2s": 19.0, "humedad_2s": 85.0, "percentiles": {"lluvia_2s": 90, "lluvia_4s": 80, "temp_2s": 70, "humedad_2s": 60}}})
     entidad, _ = crear_token(1, "entidad", ["76834"])
     assert client.post("/v1/admin/predicciones/recalcular",
                        headers={"Authorization": f"Bearer {entidad}"}).status_code == 403

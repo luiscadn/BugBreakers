@@ -51,7 +51,7 @@ El modelo elegido es una red neuronal (ver `modelo` en `modelo_sintomas.json`, v
 | 11 | `oni` | °C | Anomalía ONI del último trimestre publicado (`oni_ultimo`, o `oni.valor` del paquete de José David) |
 | 12 | `irca_prev` | 0–100 | IRCA del año anterior del municipio (`irca_prev` del paquete) |
 
-Los valores por municipio (`elevacion`, `irca_prev`, `oni_ultimo`, `log_casos_hist_semana`, `log_casos_hist_anual`, `normales_semana` y `percentiles_mes`) están en `ml/export/paquetes_municipios.json`, por código DIVIPOLA, para 150 municipios. El modelo se entrenó y probó (y el backtest cubre) 142 de ellos; sin backtest: `13468, 73443, 76233, 76318, 76563, 76622, 76736, 94001`. Hoy el paquete de `GET /v1/municipios/{cod}/paquete` (contrato 2) usa otros nombres (`altitud_m`, `casos_hist_semana` en casos, `temp_normal`) y no trae `normales_semana` de lluvia y humedad ni `irca_prev`: **hay que acordar con José David si se agregan esos campos al paquete** o si la API los toma de `paquetes_municipios.json`. Mientras tanto, lo que falte va en `NaN`.
+Los valores por municipio van en el paquete del contrato 2 (`GET /v1/municipios/{cod}/paquete`), para los 1.122 municipios, dentro de `variables_fijas`: `altitud_m` (= `elevacion`), `irca_prev` (IRCA más reciente publicado), `log_casos_hist_semana`, `log_casos_hist_anual` y `normales_semana` (`lluvia_4s`, `temp`, `hum`), calculados como en el cuaderno de Carol (verificado contra `ml/export/paquetes_municipios.json`: mismos valores en Cali, Bucaramanga y Medellín). `oni` es `oni.valor` del paquete y los percentiles del cuestionario están en `percentiles_clima.mes[mes]` (`humedad_2s` en lugar de `hum_2s`). `ml/export/paquetes_municipios.json` (150 municipios) queda como referencia del cuaderno; la app y la API usan el paquete. El modelo se entrenó con 142 municipios: en los demás la predicción es una extrapolación.
 
 ### Modelo A conectado · `modelo_riesgo_conectado.onnx`
 
@@ -61,7 +61,7 @@ Solo se usa con internet, cuando la API entrega los casos recientes del municipi
 - Las 5 nuevas usan los casos reportados hasta la semana t-2 (`rezago_semanas` del JSON). Su definición exacta está en `definicion_variables_nuevas` del JSON: `log_casos_rez`, `log_casos_4s_rez`, `tendencia_rez`, `sobre_canal_rez`, `razon_canal_rez`.
 - Umbral: `umbrales.medio`.
 
-**Pendiente en la API (4-dic):** `backend/app/features/evaluacion/logica.py` arma variables con otros nombres (`altitud_m`, `lluvia_2s_pct`, …) y ninguna coincide con las 12 de arriba. Con el ONNX real todas llegan en `NaN` y la respuesta no cambia con la entrada. Hay que mapearlas antes de desplegar este modelo.
+**En la API (4-dic, noche):** `variables_lugar` en `backend/app/features/evaluacion/logica.py` arma las 12 variables con estos nombres (prueba: `backend/tests/test_modelo_riesgo.py`, paridad y que la respuesta cambia con el cuestionario). Con `usar_clima_real` (por defecto), la lluvia, la temperatura y la humedad medidas (NASA POWER) reemplazan las respuestas, y la respuesta lo dice en `fuente_clima`. El modelo conectado todavía no se usa: no hay casos semanales recientes (la serie pública llega a 2024).
 
 ## 2. Paquete del municipio · José David
 
@@ -85,7 +85,11 @@ Lo sirve `GET /v1/municipios/{cod}/paquete`. La app (Luis) lo guarda en IndexedD
     "anios_con_brote_5": 3,
     "casos_hist_semana": {"1": 12.4, "2": 13.1, "...": 0, "53": 10.2},
     "incid_hist_semana": {"1": 0.69, "2": 0.73, "...": 0, "53": 0.57},
-    "temp_normal": {"1": 24.1, "2": 24.3, "...": 0, "53": 23.9}
+    "temp_normal": {"1": 24.1, "2": 24.3, "...": 0, "53": 23.9},
+    "irca_prev": 7.1,
+    "log_casos_hist_semana": {"1": 5.35, "...": 0, "53": 5.24},
+    "log_casos_hist_anual": 9.56,
+    "normales_semana": {"1": {"lluvia_4s": 77.98, "temp": 16.1, "hum": 84.88}, "...": {}}
   },
   "percentiles_clima": {
     "mes": {
@@ -151,7 +155,7 @@ Notas de la implementación (4-dic, 21:00):
 - `GET /v1/auth/yo` con el token devuelve `usuario_id`, `rol` y `municipios`. Login limitado a 10 por minuto por IP.
 - `GET /v1/centros`: los centros con coordenadas se filtran por radio; los del REPS sin coordenadas se agregan para el municipio más cercano al punto, con `distancia_km` = `null`.
 - Clima reciente de **NASA POWER**, la misma fuente de los percentiles del paquete. Open-Meteo se descartó para esto: en la validación de 2023 dio entre 1,4 y 2,5 veces más lluvia y unos 5 °C más en Cali, así que siempre caía en percentiles altos (`reporte_calidad.md`, "Validaciones").
-- `POST /v1/riesgo/evaluar` con `usar_clima_real`: los percentiles reales de lluvia, temperatura y humedad reemplazan las respuestas del cuestionario.
+- `POST /v1/riesgo/evaluar` con `usar_clima_real` (por defecto `true`): la lluvia, temperatura y humedad medidas reemplazan las respuestas del cuestionario. La respuesta trae `fuente_clima` (`nasa-power` o `cuestionario`). Con `false`, mandan las respuestas.
 - Mientras no estén los ONNX en `ml/export/`, los modelos son falsos (0,5) y `version_modelo` = `"falso"`.
 
 ### Administración · José David (implementado)
