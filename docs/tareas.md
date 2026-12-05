@@ -351,7 +351,9 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 - [ ] Video de respaldo de la demo, por si falla el wifi.
 - [ ] Ensayo cronometrado con alguien externo.
-- [ ] Repartir las preguntas probables del jurado (tabla del documento de solución) entre los responsables de cada parte.
+- [ ] Repartir las preguntas probables del jurado (tabla del documento de solución) entre los responsables de cada parte. (en curso: guion y preguntas con cifras en `docs/presentacion.md`; falta asignar nombres y ensayar)
+- [x] Cierre del ciclo app ↔ panel: estado de mis reportes en "Mis datos" (`POST /v1/reportes/estado`), paquete sin predicción vacía, Zancu sin tapar "Empezar" y casilla de consentimiento. → `docs/contratos.md` (4.1), `backend/README.md`, `frontend/app/README.md`
+- [x] Figura del conectado en Cali, Tuluá y Bucaramanga y QR para la demo en vivo. → `ml/README.md`, `docs/presentacion.md`, `docs/presentacion/`
 - [x] Modelo de intención para el chat de Zancu (clasificador en el teléfono, comparado con las palabras clave). → `frontend/app/README.md`, sección "Modelo de intención de Zancu"; `ml/README.md`
 
 ### 6. Correcciones del panel (5-dic, repartidas con José David)

@@ -52,3 +52,22 @@ def test_sync_acepta_edad_desconocida(client):
          "dias_enfermedad": None, "signo_alarma": False, "recomienda_prueba": False, "nivel": "consulta_vigila",
          "probabilidad": 0.2, "version_modelo": "2.0.0", "version_reglas": "ops-2026.1"}
     assert client.post("/v1/sync", json={"registros": [r]}).json()["aceptados"] == [r["id"]]
+
+
+def test_estado_de_mis_reportes(client):
+    """El teléfono ve en qué va su reporte; lo que cambia la entidad en el panel le llega."""
+    from app.db import SessionLocal
+    from app.models import ReporteComunitario
+    from app.seguridad import limiter
+    limiter.reset()
+    mio, otro = reg(descripcion="Lote con llantas"), str(uuid.uuid4())
+    client.post("/v1/sync", json={"registros": [mio]})
+    r = client.post("/v1/reportes/estado", json={"ids": [mio["id"], otro]}).json()
+    assert r == {"estados": {mio["id"]: "recibido"}}          # el id desconocido no aparece; solo sale el estado
+    with SessionLocal() as db:
+        db.get(ReporteComunitario, mio["id"]).estado = "atendido"
+        db.commit()
+    assert client.post("/v1/reportes/estado", json={"ids": [mio["id"]]}).json()["estados"][mio["id"]] == "atendido"
+    assert client.post("/v1/reportes/estado", json={"ids": []}).json() == {"estados": {}}
+    assert client.post("/v1/reportes/estado", json={"ids": ["no-es-uuid"]}).status_code == 422
+    assert client.post("/v1/reportes/estado", json={"ids": [str(uuid.uuid4()) for _ in range(51)]}).status_code == 422
