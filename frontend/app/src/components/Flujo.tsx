@@ -137,14 +137,14 @@ function Numero({ q, inicial, onOk }: { q: PreguntaNumero; inicial: number; onOk
   return (
     <div className="mt-auto space-y-4 pt-8">
       <div className="flex items-center justify-between gap-3">
-        <button type="button" onClick={() => ajustar(-1)} disabled={v <= q.min} aria-label="Restar uno" className={PASO}>−</button>
+        <button type="button" onClick={() => ajustar(-1)} disabled={v <= q.min} aria-label="Restar uno" className={PASO}><Icono nombre="menos" /></button>
         <div className="min-w-0 flex-1">
           <input type="number" inputMode="numeric" min={q.min} max={q.max} value={v} aria-label={q.unidad} name={q.id} autoComplete="off"
             onChange={(e) => setV(Math.min(q.max, Math.max(q.min, Math.round(Number(e.target.value)) || 0)))}
             className="campo text-center font-display text-display" />
           <p className="mt-1 text-center text-aux text-petroleo-suave">{q.unidad}</p>
         </div>
-        <button type="button" onClick={() => ajustar(1)} disabled={v >= q.max} aria-label="Sumar uno" className={PASO}>+</button>
+        <button type="button" onClick={() => ajustar(1)} disabled={v >= q.max} aria-label="Sumar uno" className={PASO}><Icono nombre="mas" /></button>
       </div>
       <button type="button" className="btn btn-primario" onClick={() => onOk(v)}>Continuar</button>
       {q.permitirNoSe && <button type="button" className="btn btn-secundario" onClick={() => onOk(null)}>No sé</button>}

@@ -63,7 +63,7 @@ export default function ResultadoSintomasPantalla() {
   return (
     <div className="space-y-8 pt-2">
       <section aria-live="polite" className="space-y-3">
-        <h1 className="flex items-center gap-3"><Icono nombre="info" className="h-8 w-8 shrink-0 text-turquesa" />{TITULO[resultado.nivel]}</h1>
+        <h1 className="flex items-center gap-3"><Icono nombre="info" className="h-8 w-8 shrink-0 text-turquesa-texto" />{TITULO[resultado.nivel]}</h1>
         <p className="font-display text-h3">{titular}</p>
         {ajustes.map((m) => <p key={m}>{m}</p>)}
       </section>

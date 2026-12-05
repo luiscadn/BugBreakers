@@ -11,6 +11,8 @@ import { infoNivel, type NivelAnillos } from '../../components/riesgo'
 import { TEXTOS } from '../../components/Avisos'
 import { useEnLinea } from '../../components/useEnLinea'
 import { useApp } from '../../state/AppState'
+import { deCadaDiez } from '../../api/normalizarRiesgo'
+import { riesgoDepartamento, type RiesgoDepartamento } from '../../api/riesgoDepartamento'
 
 // Paleta cartográfica de DESIGN.md.
 const RELLENO: Record<NivelAnillos, string> = { bajo: '#A8D5BA', medio: '#F4D35E', alto: '#D95335', sin_datos: '#D5DBDE' }
@@ -87,12 +89,29 @@ export default function MapaDepartamento() {
     return () => { vigente = false }
   }, [dpto, intento])
 
+  // Riesgo de todos los municipios del departamento (API). Si falla, queda solo el tuyo (paquete offline).
+  const [riesgo, setRiesgo] = useState<RiesgoDepartamento | null>(null)
+  const [falloRiesgo, setFalloRiesgo] = useState(false)
+  useEffect(() => {
+    if (!dpto) return
+    const control = new AbortController()
+    setRiesgo(null); setFalloRiesgo(false)
+    riesgoDepartamento(dpto, control.signal)
+      .then(setRiesgo)
+      .catch(() => { if (!control.signal.aborted) setFalloRiesgo(true) })
+    return () => control.abort()
+  }, [dpto, intento])
+
   const prediccion = paquete?.prediccion_vigente ?? null
   const nivel: NivelAnillos = prediccion?.nivel ?? 'sin_datos'
   const limites = useMemo(() => (datos ? L.geoJSON(datos).getBounds() : null), [datos])
   const nombreDpto = municipio ? titulo(municipio.depto) : 'tu departamento'
 
-  const nivelDe = (cod: string): NivelAnillos => (cod === municipio?.cod ? nivel : 'sin_datos')
+  const nivelDe = (cod: string): NivelAnillos => {
+    const r = riesgo?.porCod[cod]
+    if (r) return r.nivel
+    return cod === municipio?.cod ? nivel : 'sin_datos'
+  }
 
   const estilo = (f?: Feature) => {
     const p = f?.properties as Props | undefined
@@ -106,11 +125,13 @@ export default function MapaDepartamento() {
     }
   }
 
-  // Tabla accesible: tu municipio primero, el resto por nombre.
+  // Alternativa tabular: de mayor a menor probabilidad; los que no tienen dato van al final, por nombre.
   const filas = useMemo(() => {
     const l = (datos?.features ?? []).map((f) => f.properties as Props)
-    return l.sort((a, b) => Number(b.cod_mpio === municipio?.cod) - Number(a.cod_mpio === municipio?.cod) || a.nombre.localeCompare(b.nombre))
-  }, [datos, municipio])
+    const p = (cod: string) => riesgo?.porCod[cod]?.probabilidad ?? -1
+    return l.sort((a, b) => p(b.cod_mpio) - p(a.cod_mpio) || a.nombre.localeCompare(b.nombre))
+  }, [datos, riesgo])
+  const hayRiesgo = riesgo !== null && Object.keys(riesgo.porCod).length > 0
 
   return (
     <RequiereMunicipio>
@@ -133,7 +154,7 @@ export default function MapaDepartamento() {
             <div className="mapa-claro h-80" role="region" aria-label={`Mapa de ${nombreDpto}. Debajo hay una tabla con la misma información`}>
               <MapContainer bounds={limites} className="h-full w-full" scrollWheelZoom={false}>
                 {enLinea && <TileLayer attribution="© OpenStreetMap" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" opacity={0.55} />}
-                <GeoJSON key={`${municipio?.cod}-${nivel}`} data={datos} style={estilo}
+                <GeoJSON key={`${municipio?.cod}-${nivel}-${riesgo ? 'api' : 'local'}`} data={datos} style={estilo}
                   onEachFeature={(f, capa) => {
                     const p = f.properties as Props
                     capa.bindTooltip(`${titulo(p.nombre)}: ${infoNivel(nivelDe(p.cod_mpio)).etiqueta}`, { sticky: true })
@@ -171,9 +192,19 @@ export default function MapaDepartamento() {
               </li>
             ))}
           </ul>
+          {riesgo?.simulado && (
+            <p className="text-aux font-bold text-petroleo">Datos de demostración: no son una estimación real.</p>
+          )}
+          {falloRiesgo && (
+            <p role="status" className="text-aux text-petroleo">
+              {enLinea
+                ? 'No pudimos traer el riesgo de los demás municipios. Solo se ve el tuyo; los otros quedan sin datos.'
+                : 'Sin internet solo vemos el riesgo de tu municipio; los otros quedan sin datos.'}
+            </p>
+          )}
           <p className="text-aux text-petroleo-suave">
             Fuente: Modelo A, con casos del SIVIGILA y clima de NASA POWER. El riesgo se estima por municipio para las próximas 2 a 4 semanas.
-            Tu municipio lleva el borde oscuro grueso.
+            {riesgo?.fechaDato && ` Dato del ${fechaLarga(riesgo.fechaDato)}.`} Tu municipio lleva el borde oscuro grueso.
           </p>
         </section>
 
@@ -185,17 +216,19 @@ export default function MapaDepartamento() {
               <thead>
                 <tr className="border-b border-petroleo/10 text-aux text-petroleo-suave">
                   <th scope="col" className="py-2 pr-2 font-bold">Municipio</th>
-                  <th scope="col" className="py-2 font-bold">Nivel</th>
+                  <th scope="col" className="py-2 font-bold">Nivel{hayRiesgo ? ' y frecuencia' : ''}</th>
                 </tr>
               </thead>
               <tbody>
                 {filas.map((p) => {
                   const n = nivelDe(p.cod_mpio)
+                  const r = riesgo?.porCod[p.cod_mpio]
                   return (
                     <tr key={p.cod_mpio} className="border-b border-petroleo/10 last:border-0">
                       <th scope="row" className={`py-2 pr-2 ${p.cod_mpio === municipio?.cod ? 'font-bold' : 'font-normal'}`}>{titulo(p.nombre)}</th>
                       <td className="py-2 text-aux">
                         <span aria-hidden="true" className="mr-1 font-bold">{infoNivel(n).simbolo}</span>{infoNivel(n).etiqueta}
+                        {r && <span className="block text-petroleo-suave">{deCadaDiez(r.probabilidad)} de cada 10</span>}
                       </td>
                     </tr>
                   )

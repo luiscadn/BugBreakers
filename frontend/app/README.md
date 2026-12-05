@@ -313,4 +313,44 @@ Especificación en [`DESIGN.md`](DESIGN.md). Qué quedó:
 - **Mis datos:** estado de envío arriba con la píldora compartida (`PildoraEstado`, también usada en `Layout`) y una frase por estado; "Enviar ahora" deshabilitado con motivo cuando no hay pendientes o internet; registros como filas con estado en símbolo + palabra (Solo en tu teléfono, Por enviar, Enviado, No se pudo enviar); vigencia del paquete en días; "Borrar mis datos" pide confirmación en `HojaInferior` (focus trap, Escape y toque fuera cierran, devuelve el foco).
 - **Estados vacíos:** `EstadoVacio` (qué pasó, qué hacer, una acción) en `RequiereMunicipio`, la 404, Centros, Mapa y Mis datos.
 - **Barrido:** no quedan clases `slate-`, `red-`, `amber-`, `green-`, `marca-`, `tarjeta`, `btn-peligro` ni `btn-suave` en `src/`; se eliminaron los alias de `index.css`. Nuevas: `.btn-compacto`, `.btn-destructivo`, `.fila-lista`, `.interruptor`, `.hoja`, `.mapa-claro`, `.muestra-nivel`.
-- **Pendiente:** sin revisión visual en dispositivo real. El mapa solo puede pintar otros municipios cuando se consuma `GET /v1/mapa/riesgo` (requiere decisión sobre llamarlo desde `services.ts`).
+- **Pendiente:** sin revisión visual en dispositivo real. El mapa solo puede pintar otros municipios cuando se consuma `GET /v1/mapa/riesgo` (requiere decisión sobre llamarlo desde `services.ts`). *(Resuelto en D4.)*
+
+### Rediseño "Dengue en Claro", fase D4 (pulido final)
+
+- **Mapa del departamento:** `src/api/riesgoDepartamento.ts` llama a `GET /v1/mapa/riesgo?nivel=municipio&depto=NN` con `construirUrlApi` (ahora re-exportada por `services.ts`). El normalizador (`src/api/normalizarRiesgo.ts`, probado en `src/tests/app/riesgoDepartamento.test.ts`) descarta filas inválidas y pasa los códigos a 5 dígitos. Se pintan todos los municipios que vengan; los demás quedan "sin datos" con patrón. La leyenda muestra la fecha del dato y "Datos de demostración" si `simulado` es true. La lista accesible va de mayor a menor probabilidad con símbolo, palabra y "x de cada 10". Si la llamada falla, se ve solo tu municipio (paquete offline) con aviso.
+- **Intro de síntomas:** "Empezar" vive en una barra fija sobre la navegación (marfil, borde superior fino, safe-area); el aviso de no diagnóstico es texto simple y "llamar al 123" sigue en el contenido.
+- **Stepper numérico:** sin flechas nativas (CSS), iconos `menos` y `mas` de `Iconos.tsx`, `inputMode="numeric"`.
+- **Layout:** en Inicio con municipio elegido no se repite el municipio en la barra superior.
+- **Centros:** marcadores de 28 px; el más cercano es turquesa y de 40 px, y su fila va primera con "El más cercano". El mapa ajusta el zoom al conjunto (`fitBounds`, margen 40 px).
+- **Píldora de estado:** `enviarAhora` (en `services.ts`) emite `envio-iniciado` y, al terminar, `registros-cambiaron` con `detail.errorRed`; `AppState` enciende y apaga `enviando` y `errorEnvio` con ambos.
+- **Contraste verificado:** ver la tabla de abajo. Se oscurecieron dos tokens para cumplir sobre el fondo agua: `petroleo-suave` #517172 → #4A6A6B y texto turquesa nuevo `turquesa-texto` #226F6C (el turquesa #287C79 queda para bordes y rellenos, donde basta 3:1).
+### Contraste verificado
+
+Calculado con `node scripts/contraste.mjs` (fórmula WCAG 2.x). Todas cumplen AA (≥ 4.5:1).
+
+| Pareja | Contraste |
+|---|---|
+| Petróleo sobre marfil  (#103E43 / #F8F5EB) | 10.74:1 |
+| Petróleo sobre blanco  (#103E43 / #FFFFFF) | 11.72:1 |
+| Petróleo sobre agua  (#103E43 / #D3E8E4) | 9.17:1 |
+| Petróleo sobre brote (botón)  (#103E43 / #BDE78D) | 8.36:1 |
+| Petróleo 72 % sobre marfil (calculado)  (#517172 / #F8F5EB) | 4.87:1 |
+| Petróleo suave #517172 sobre marfil  (#4A6A6B / #F8F5EB) | 5.40:1 |
+| Petróleo suave #517172 sobre blanco  (#4A6A6B / #FFFFFF) | 5.89:1 |
+| Petróleo suave #517172 sobre agua  (#4A6A6B / #D3E8E4) | 4.61:1 |
+| Turquesa (bordes) sobre marfil  (#287C79 / #F8F5EB) | 4.53:1 |
+| Turquesa (bordes) sobre blanco  (#287C79 / #FFFFFF) | 4.94:1 |
+| Turquesa texto sobre agua  (#226F6C / #D3E8E4) | 4.62:1 |
+| Turquesa texto sobre marfil  (#226F6C / #F8F5EB) | 5.41:1 |
+| Riesgo bajo sobre su fondo  (#245B40 / #E0F0E4) | 6.71:1 |
+| Riesgo moderado sobre su fondo  (#765008 / #FFF0C2) | 6.33:1 |
+| Riesgo alto sobre su fondo  (#9B381E / #FCE4D8) | 5.78:1 |
+| Urgencia sobre su fondo  (#A61B29 / #FDE8EB) | 6.38:1 |
+| Sin datos sobre su fondo  (#435457 / #E8EDED) | 6.72:1 |
+| Riesgo bajo sobre marfil  (#245B40 / #F8F5EB) | 7.28:1 |
+| Riesgo moderado sobre marfil  (#765008 / #F8F5EB) | 6.59:1 |
+| Riesgo alto sobre marfil  (#9B381E / #F8F5EB) | 6.46:1 |
+| Urgencia sobre marfil  (#A61B29 / #F8F5EB) | 6.85:1 |
+| Botón urgente: blanco sobre urgencia  (#FFFFFF / #A61B29) | 7.47:1 |
+| Botón urgente (pulsado): blanco sobre urgencia oscuro  (#FFFFFF / #8F1723) | 9.07:1 |
+- **Revisión con `web-design-guidelines`:** sin hallazgos que corregir en lo tocado salvo `scroll-padding` inferior, subido a 160 px porque la barra fija de Intro y la navegación podían tapar el foco.

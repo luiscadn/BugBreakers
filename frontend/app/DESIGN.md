@@ -34,7 +34,7 @@ no pega "→" a los botones, no separa metadatos con " · ".
 | `agua` | `#D3E8E4` | Contenedores informativos y superficies secundarias. |
 | `blanco` | `#FFFFFF` | Superficies elevadas (hojas, inputs, opciones). |
 
-Texto secundario: petróleo al 72 % (`#103E43B8`) sobre marfil; comprobar 4.5:1. Bordes: petróleo al 14 %.
+Texto secundario: `petroleo-suave` `#4A6A6B` (≥ 4.6:1 sobre marfil, blanco y agua). Texto turquesa: `turquesa-texto` `#226F6C`; el turquesa `#287C79` solo para bordes, rellenos y foco (no llega a 4.5:1 sobre agua). Bordes: petróleo al 14 %. Verificado con `node scripts/contraste.mjs`.
 
 ### Semantic (estados; nunca se usan como marca)
 | Estado | Texto / icono | Fondo | Símbolo | Anillos |

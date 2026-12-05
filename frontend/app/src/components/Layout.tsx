@@ -46,12 +46,15 @@ export default function Layout() {
           </Link>
           <PildoraEnvio estado={estado} pendientes={pendientes} />
         </div>
-        <Link to="/" className="-mt-2 flex min-h-tactil items-center gap-2 truncate pb-1 text-aux text-petroleo-suave no-underline">
-          <Icono nombre="zona" className="h-4 w-4 shrink-0" />
-          <span className="truncate">
-            {municipio ? `${titulo(municipio.nombre)}, ${titulo(municipio.depto)}` : 'Elige tu municipio'}
-          </span>
-        </Link>
+        {/* En Inicio con municipio elegido, el municipio ya está en el hero: no se repite. */}
+        {!(pathname === '/' && municipio) && (
+          <Link to="/" className="-mt-2 flex min-h-tactil items-center gap-2 truncate pb-1 text-aux text-petroleo-suave no-underline">
+            <Icono nombre="zona" className="h-4 w-4 shrink-0" />
+            <span className="truncate">
+              {municipio ? `${titulo(municipio.nombre)}, ${titulo(municipio.depto)}` : 'Elige tu municipio'}
+            </span>
+          </Link>
+        )}
       </header>
 
       <main id="contenido" className="flex-1 px-5 pb-[calc(64px+env(safe-area-inset-bottom)+24px)] pt-4">
