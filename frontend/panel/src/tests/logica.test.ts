@@ -3,9 +3,11 @@ import {
   MODOS,
   VISTAS,
   csvMunicipios,
+  esPropio,
   escalaPercentil,
   fiabilidad,
   indicadores,
+  municipiosPropios,
   nivelPorTerciles,
   pintor,
   rampa,
@@ -138,5 +140,26 @@ describe('ranking, indicadores, fiabilidad y descarga', () => {
     expect(textoIrca(3.3)).toBe('sin riesgo')
     expect(textoIrca(40.5)).toBe('riesgo alto')
     expect(textoIrca(null)).toBe('sin dato')
+  })
+})
+
+describe('mapa según el rol', () => {
+  it('una entidad ve a detalle solo sus municipios; el administrador y la entidad sin lista ven todo', () => {
+    const entidad = municipiosPropios({ rol: 'entidad', municipios: ['76834'] })
+    expect(esPropio('76834', entidad)).toBe(true)
+    expect(esPropio('76001', entidad)).toBe(false)
+    expect(municipiosPropios({ rol: 'admin', municipios: ['76834'] })).toBeNull()
+    expect(municipiosPropios({ rol: 'entidad', municipios: [] })).toBeNull()
+    expect(municipiosPropios(null)).toBeNull()
+    expect(esPropio('76001', null)).toBe(true)
+  })
+
+  it('lo ajeno no entra en el ranking, los indicadores ni el CSV', () => {
+    const propios = municipiosPropios({ rol: 'entidad', municipios: ['76834'] })
+    const todos = [mun('76001', { observado: { casos_anio: 900 } }), mun('76834', { observado: { casos_anio: 9 } })]
+    const mios = todos.filter((x) => esPropio(x.cod, propios))
+    expect(ranking(mios, 'casos_anio').map((x) => x.cod)).toEqual(['76834'])
+    expect(indicadores(mios, {}, {}).real.casosAnio).toBe(9)
+    expect(csvMunicipios(mios, 'casos_anio')).not.toContain('76001')
   })
 })

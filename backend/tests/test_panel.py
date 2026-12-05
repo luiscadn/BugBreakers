@@ -189,6 +189,19 @@ def test_mapa_nacional(client):
     assert tulua["observado"]["anios_con_brote_5"] == 4
 
 
+def test_mapa_nacional_segun_rol(client, entidad, admin):
+    """Con token de entidad, las señales de la app salen solo en sus municipios; los casos siguen para todos."""
+    r = client.get("/v1/mapa/nacional", headers=entidad)
+    assert r.status_code == 200 and r.headers["cache-control"].startswith("private")
+    mun = {x["cod"]: x for x in r.json()["municipios"]}
+    assert mun["76834"]["comunidad"]["senales_7d"] == 8  # Tuluá es suyo
+    assert mun["76001"]["comunidad"]["senales_7d"] is None  # Cali no
+    assert mun["76001"]["observado"]["casos_anio"] == sum(range(148, 153))  # datos abiertos
+    todos = {x["cod"]: x for x in client.get("/v1/mapa/nacional", headers=admin).json()["municipios"]}
+    assert todos["76001"]["comunidad"]["senales_7d"] == 7
+    assert client.get("/v1/mapa/nacional", headers={"Authorization": "Bearer malo"}).status_code == 401
+
+
 def test_backtest_no_entra_al_mapa(client):
     """Una predicción del backtest más reciente que la vigente no puede salir como predicción del mapa."""
     with SessionLocal() as db:
