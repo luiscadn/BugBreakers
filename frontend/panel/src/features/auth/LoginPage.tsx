@@ -5,7 +5,7 @@ import { useSesion } from '../../shared/sesion'
 export default function LoginPage() {
   const { sesion, entrar } = useSesion()
   const navegar = useNavigate()
-  const destino = (useLocation().state as { desde?: string } | null)?.desde ?? '/mapa'
+  const destino = (useLocation().state as { desde?: string } | null)?.desde ?? '/resumen'
   const [email, setEmail] = useState('')
   const [clave, setClave] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -42,7 +42,7 @@ export default function LoginPage() {
           <input type="password" value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="current-password" required />
         </label>
         {error && <p role="alert" className="error">{error}</p>}
-        <button type="submit" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
+        <button type="submit" className="btn btn-primario" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
         <p className="pista">El panel solo muestra conteos agregados; nunca datos de personas.</p>
       </form>
     </main>

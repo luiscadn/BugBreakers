@@ -50,7 +50,8 @@ export type Entrada = {
   alClicComuna: (id: string) => void
 }
 
-const OSCURO: [number, number, number] = [14, 16, 19]
+// Sobre el mapa base claro: bordes y halos blancos, y la selección en el verde azulado del logo.
+const HALO: [number, number, number] = [255, 255, 255]
 
 export function capasDeck(e: Entrada): Layer[] {
   const L: Layer[] = []
@@ -69,11 +70,11 @@ export function capasDeck(e: Entrada): Layer[] {
         getFillColor: (f) => {
           const cod = f.properties.cod_mpio
           const m = e.porCod[cod]
-          const color = m ? e.pintor.color(m) : [92, 100, 112]
+          const color = m ? e.pintor.color(m) : [213, 219, 222]
           const alfa = !enDepto(cod) ? 45 : hayComunas && cod === e.elegido ? 40 : real && e.capas.columnas ? 120 : 215
           return [...color, alfa] as [number, number, number, number]
         },
-        getLineColor: (f) => (f.properties.cod_mpio === e.elegido ? [255, 255, 255, 255] : [14, 16, 19, 110]),
+        getLineColor: (f) => (f.properties.cod_mpio === e.elegido ? [2, 72, 75, 255] : [255, 255, 255, 200]),
         getLineWidth: (f) => (f.properties.cod_mpio === e.elegido ? 3 : 0.5),
         lineWidthUnits: 'pixels',
         onClick: (i: PickingInfo<Feature<Geometry, PropsMunicipio>>) => i.object && e.alClicMunicipio(i.object.properties.cod_mpio),
@@ -96,7 +97,7 @@ export function capasDeck(e: Entrada): Layer[] {
         stroked: true,
         filled: true,
         getFillColor: (f) => [...rampa(t(f.properties.personas ?? undefined) ?? 0), 200] as [number, number, number, number],
-        getLineColor: (f) => (f.properties.id === e.comuna ? [255, 255, 255, 255] : [240, 240, 240, 150]),
+        getLineColor: (f) => (f.properties.id === e.comuna ? [2, 72, 75, 255] : [255, 255, 255, 230]),
         getLineWidth: (f) => (f.properties.id === e.comuna ? 3 : 1),
         lineWidthUnits: 'pixels',
         onClick: (i: PickingInfo<Feature<Geometry, PropsComuna>>) => i.object && e.alClicComuna(i.object.properties.id),
@@ -112,7 +113,7 @@ export function capasDeck(e: Entrada): Layer[] {
         data: e.geoDep,
         stroked: true,
         filled: false,
-        getLineColor: (f) => (f.properties.cod_dpto === e.depto ? [255, 255, 255, 255] : [225, 230, 236, 150]),
+        getLineColor: (f) => (f.properties.cod_dpto === e.depto ? [2, 72, 75, 255] : [2, 72, 75, 140]),
         getLineWidth: (f) => (f.properties.cod_dpto === e.depto ? 2.5 : 1.1),
         lineWidthUnits: 'pixels',
         updateTriggers: { getLineColor: e.depto, getLineWidth: e.depto },
@@ -163,9 +164,9 @@ export function capasDeck(e: Entrada): Layer[] {
         getPosition: (f: CapaAgua['features'][number]) => f.geometry.coordinates as [number, number],
         getRadius: (f: CapaAgua['features'][number]) => 4 + 2.5 * Math.sqrt(f.properties.eventos),
         radiusUnits: 'pixels',
-        getFillColor: [80, 160, 255, 170],
+        getFillColor: [37, 99, 200, 185],
         stroked: true,
-        getLineColor: [220, 235, 255, 230],
+        getLineColor: [255, 255, 255, 235],
         lineWidthUnits: 'pixels',
         getLineWidth: 1,
       }),
@@ -181,9 +182,9 @@ export function capasDeck(e: Entrada): Layer[] {
         getPosition: (f: Feature<Point, PropsCentro>) => f.geometry.coordinates as [number, number],
         getRadius: e.depto ? 4 : 2.5,
         radiusUnits: 'pixels',
-        getFillColor: (f: Feature<Point, PropsCentro>) => (f.properties.urgencias ? [62, 207, 142, 230] : [62, 207, 142, 150]),
+        getFillColor: (f: Feature<Point, PropsCentro>) => (f.properties.urgencias ? [123, 75, 160, 235] : [123, 75, 160, 160]),
         stroked: true,
-        getLineColor: OSCURO,
+        getLineColor: HALO,
         lineWidthUnits: 'pixels',
         getLineWidth: 1,
       }),
@@ -204,11 +205,11 @@ export function capasDeck(e: Entrada): Layer[] {
         getPosition: (r: (typeof rotulos)[number]) => r.pos,
         getText: (r: (typeof rotulos)[number]) => r.texto,
         getSize: e.depto ? 13 : 11,
-        getColor: [255, 255, 255],
+        getColor: [2, 72, 75],
         fontFamily: 'system-ui, "Segoe UI", Roboto, sans-serif',
         fontWeight: 700,
         outlineWidth: 3,
-        outlineColor: OSCURO,
+        outlineColor: HALO,
         fontSettings: { sdf: true },
         characterSet: 'auto',
         billboard: true,

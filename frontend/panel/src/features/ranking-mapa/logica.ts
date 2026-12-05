@@ -84,20 +84,22 @@ export type RGB = [number, number, number]
 
 /** Colores de los niveles (mismos de niveles.ts, en RGB para deck.gl). */
 export const RGB_NIVEL: Record<Nivel, RGB> = {
-  bajo: [86, 178, 122],
+  bajo: [168, 213, 186],
   medio: [244, 211, 94],
-  alto: [229, 72, 52],
-  sin_datos: [92, 100, 112],
+  alto: [217, 83, 53],
+  sin_datos: [213, 219, 222],
 }
 
 // Rampa del visor de DataBridge: de azul petróleo (poco) a rojo (mucho).
 export const RAMPA: RGB[] = [
-  [38, 70, 83],
-  [42, 157, 143],
-  [233, 196, 106],
-  [244, 162, 97],
-  [231, 111, 81],
-  [200, 30, 30],
+  // Un solo tono, del menta al verde azulado del logo: los modos de casos no usan verde-amarillo-rojo,
+  // que queda reservado para el riesgo.
+  [226, 241, 236],
+  [202, 231, 225],
+  [143, 203, 193],
+  [72, 160, 153],
+  [20, 110, 110],
+  [2, 72, 75],
 ]
 
 export function rampa(t: number): RGB {
