@@ -9,7 +9,7 @@ import RequiereMunicipio from '../../components/RequiereMunicipio'
 import { etiquetaNivel } from '../../components/Semaforo'
 import { useEnLinea } from '../../components/useEnLinea'
 import { useApp } from '../../state/AppState'
-import type { NivelLugar } from '../../types'
+import type { NivelRiesgo as NivelLugar } from '../../services'
 
 const COLOR: Record<NivelLugar, string> = { bajo: '#15803d', medio: '#d97706', alto: '#b91c1c' }
 const FORMA: Record<NivelLugar, string> = { bajo: '●', medio: '▲', alto: '■' }

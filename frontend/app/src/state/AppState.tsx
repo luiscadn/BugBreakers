@@ -2,9 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { cargarMunicipios } from '../api/municipios'
 import {
   EVENTO_REGISTROS, iniciarAutoSync, paqueteMunicipio, pendientes as contarPendientes,
-  redondearCeldaGeo, ubicacionActual, verificarManifiestoModelos,
+  redondearCeldaGeo, ubicacionActual, verificarManifiestoModelos, type PaqueteLocal,
 } from '../services'
-import type { Municipio, PaqueteMunicipio } from '../types'
+import type { Municipio } from '../types'
 
 const CLAVE_MUNICIPIO = 'alerta-dengue:municipio'
 
@@ -12,7 +12,7 @@ interface Estado {
   municipio: Municipio | null
   /** Celda de ~1 km (2 decimales) de donde está la persona; nunca la coordenada exacta. */
   celda: string | null
-  paquete: PaqueteMunicipio | null
+  paquete: PaqueteLocal | null
   /** true si el paquete tiene más de 14 días (hay que abrir la app con internet). */
   paqueteDesactualizado: boolean
   cargandoPaquete: boolean
@@ -28,7 +28,7 @@ const Ctx = createContext<Estado | null>(null)
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [municipio, setMunicipio] = useState<Municipio | null>(null)
   const [celda, setCelda] = useState<string | null>(null)
-  const [paquete, setPaquete] = useState<PaqueteMunicipio | null>(null)
+  const [paquete, setPaquete] = useState<PaqueteLocal | null>(null)
   const [paqueteDesactualizado, setDesactualizado] = useState(false)
   const [cargandoPaquete, setCargando] = useState(false)
   const [errorPaquete, setError] = useState<string | null>(null)

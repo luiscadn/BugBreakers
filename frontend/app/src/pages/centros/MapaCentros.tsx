@@ -4,7 +4,7 @@ import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
 import icono from 'leaflet/dist/images/marker-icon.png'
 import icono2x from 'leaflet/dist/images/marker-icon-2x.png'
 import sombra from 'leaflet/dist/images/marker-shadow.png'
-import type { Centro } from '../../types'
+import type { Centro } from '../../services'
 
 L.Icon.Default.mergeOptions({ iconUrl: icono, iconRetinaUrl: icono2x, shadowUrl: sombra })
 
