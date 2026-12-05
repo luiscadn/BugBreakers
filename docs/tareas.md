@@ -326,7 +326,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 - [x] Pantallas: login, mapa + ranking (P1), estadísticas por semana (P2), gestión de reportes (P3), serie del municipio con Recharts (P4) y exportar (P5). → `frontend/panel/README.md`
 - [x] Mapa de reportes en P3: zonas de ~1 km por estado, clic para filtrar la lista. → `frontend/panel/README.md`, sección "Mapa de reportes"
 - [x] Conectar con la API real y con las predicciones de Carol. → `frontend/panel/README.md`, `backend/README.md` (backtest)
-- [ ] Desplegar en Render como Static Site, con la regla de reescritura a `index.html`. Crear un usuario de demostración para el jurado. (en curso: usuario de demostración creado en producción y servicio definido en `render.yaml`; falta crearlo en Render y anotar la URL)
+- [x] Desplegar en Render como Static Site, con la regla de reescritura a `index.html`. Crear un usuario de demostración para el jurado. → `README.md`, sección «Pruébalo»: https://alerta-dengue-panel.onrender.com
 
 ### 5. Prueba, README y presentación
 
@@ -337,7 +337,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
   4. Quitar el modo avión y ver "0 pendientes".
   5. Ver los 3 registros en el panel, una sola vez.
   - Anotar fallas y repartirlas en el grupo.
-- [ ] **README final:** qué hace, para quién, arquitectura, enlaces desplegados (app, panel, API), usuario de demostración, cómo correr cada parte, cómo reproducir datos y modelos, resultados y limitaciones.
+- [x] **README final:** qué hace, para quién, arquitectura, enlaces desplegados (app, panel, API), usuario de demostración, cómo correr cada parte, cómo reproducir datos y modelos, resultados y limitaciones. → `README.md` (la clave del usuario de demostración no se publica; se entrega al jurado)
 - [ ] **Presentación de 6 minutos** (estructura sugerida):
 
 | Tiempo | Contenido | Quién aporta |

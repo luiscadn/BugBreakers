@@ -1,0 +1,96 @@
+"""Corre un cuaderno de Colab en este PC, celda por celda, y deja el avance en un log.
+
+Uso (desde la raíz del repo, con el entorno de ml/.venv):
+    ml/.venv/Scripts/python ml/correr_notebook_local.py ml/notebooks/modelos_dengue_colab_v4.ipynb
+
+- Adapta lo propio de Colab: comenta las líneas `!pip`, cambia /content por data/ml_local/ y vuelve
+  opcional la descarga con google.colab.files.
+- Guarda el cuaderno ejecutado (con salidas) en data/ml_local/<nombre>_ejecutado.ipynb después de cada celda.
+- Avance: data/ml_local/avance.log (una línea por celda, con su tiempo). Para verlo en vivo:
+      Get-Content data/ml_local/avance.log -Wait -Tail 20
+- --extra archivo.py agrega al final las celdas de ese archivo (separadas por "# %%"), p. ej. experimentos.
+- Si una celda falla, se registra el error y se sigue con la siguiente (--parar-en-error para detenerse).
+"""
+import argparse
+import json
+import re
+import sys
+import time
+from pathlib import Path
+
+import nbformat
+from nbclient import NotebookClient
+from nbclient.exceptions import CellExecutionError
+
+RAIZ = Path(__file__).resolve().parents[1]
+SALIDA = RAIZ / 'data' / 'ml_local'
+
+
+def adaptar(fuente: str) -> str:
+    """Quita lo que solo funciona en Colab, sin cambiar la lógica del cuaderno."""
+    lineas = []
+    for l in fuente.splitlines():
+        if l.lstrip().startswith('!'):
+            l = re.sub(r'^(\s*)!', r'\1# (local) !', l)
+        lineas.append(l)
+    s = '\n'.join(lineas)
+    s = s.replace("Path('/content/dengue_ml')", f"Path(r'{SALIDA / 'dengue_ml'}')")
+    s = s.replace("Path('/content/nuevos')", f"Path(r'{SALIDA / 'nuevos'}')")
+    s = s.replace("'/content/nuevos_experimentos'", f"r'{SALIDA / 'nuevos_experimentos'}'")
+    # files.download solo existe en Colab
+    s = re.sub(r'^(\s*)from google\.colab import files\s*$', r'\1files = None', s, flags=re.M)
+    s = re.sub(r'^(\s*)files\.download\((.*)\)\s*$', r'\1print("(local) archivo listo:", \2)', s, flags=re.M)
+    return s
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument('cuaderno', type=Path)
+    ap.add_argument('--desde', type=int, default=0, help='primera celda (las anteriores no se corren)')
+    ap.add_argument('--parar-en-error', action='store_true')
+    ap.add_argument('--timeout', type=int, default=4 * 3600, help='segundos máximos por celda')
+    ap.add_argument('--extra', type=Path, help='archivo .py con celdas "# %%" que se agregan al final')
+    a = ap.parse_args()
+
+    SALIDA.mkdir(parents=True, exist_ok=True)
+    nb = nbformat.read(a.cuaderno, as_version=4)
+    for c in nb.cells:
+        if c.cell_type == 'code':
+            c.source = adaptar(c.source)
+            c.outputs, c.execution_count = [], None
+    if a.extra:
+        bloques = a.extra.read_text(encoding='utf-8').split('\n# %%')[1:]
+        nb.cells += [nbformat.v4.new_code_cell('# %%' + b) for b in bloques]
+    destino = SALIDA / f'{a.cuaderno.stem}_ejecutado.ipynb'
+    log = (SALIDA / 'avance.log').open('a', encoding='utf-8')
+
+    def escribir(msg: str) -> None:
+        linea = f'{time.strftime("%H:%M:%S")} {msg}'
+        print(linea, flush=True)
+        log.write(linea + '\n'); log.flush()
+
+    codigo = [i for i, c in enumerate(nb.cells) if c.cell_type == 'code' and i >= a.desde]
+    cliente = NotebookClient(nb, timeout=a.timeout, kernel_name='python3', resources={'metadata': {'path': str(RAIZ)}})
+    t_total = time.time()
+    escribir(f'INICIO {a.cuaderno.name}: {len(codigo)} celdas de código · cuaderno ejecutado en {destino}')
+    with cliente.setup_kernel():
+        for n, i in enumerate(codigo, 1):
+            primera = next((l for l in nb.cells[i].source.splitlines() if l.strip()), '')[:90]
+            escribir(f'[{n}/{len(codigo)}] celda {i} · empieza · {primera}')
+            t0 = time.time()
+            try:
+                cliente.execute_cell(nb.cells[i], i)
+                estado = 'ok'
+            except CellExecutionError as e:
+                estado = 'ERROR ' + str(e).strip().splitlines()[-1][:200]
+            escribir(f'[{n}/{len(codigo)}] celda {i} · {estado} · {time.time() - t0:.0f} s · total {(time.time() - t_total) / 60:.1f} min')
+            nbformat.write(nb, destino)
+            if estado != 'ok' and a.parar_en_error:
+                break
+    escribir(f'FIN · {(time.time() - t_total) / 60:.1f} min')
+    tiempos = SALIDA / 'tiempos.json'
+    tiempos.write_text(json.dumps({'cuaderno': a.cuaderno.name, 'minutos': round((time.time() - t_total) / 60, 1)}))
+
+
+if __name__ == '__main__':
+    sys.exit(main())

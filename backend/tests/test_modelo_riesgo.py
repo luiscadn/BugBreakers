@@ -44,3 +44,17 @@ def test_variables_completas_y_respuesta_cambia(modelo_real):
     alto = logica.evaluar_lugar(p, {"lluvia_2s": "mucha", "calor": "mas"}, None, 20)["probabilidad"]
     bajo = logica.evaluar_lugar(p, {"lluvia_2s": "nada", "calor": "menos"}, None, 20)["probabilidad"]
     assert alto != bajo
+
+
+def test_paridad_conectado(monkeypatch):
+    """El conectado (v4.1, con casos recientes y límite del canal futuro) reproduce las probabilidades del cuaderno."""
+    if not (EXPORT / "modelo_riesgo_conectado.onnx").exists():
+        pytest.skip("sin el ONNX del conectado")
+    monkeypatch.setattr(get_settings(), "modelos_dir", EXPORT)
+    servicio.cargar.cache_clear()
+    m = servicio.cargar("riesgo_conectado")
+    casos = json.loads((EXPORT / "casos_prueba_riesgo_conectado.json").read_text(encoding="utf-8"))
+    for c in casos:
+        assert abs(m.probabilidad(dict(zip(m.variables, c["x"]))) - c["p_esperada"]) < 1e-4
+    assert servicio.manifiesto()["riesgo_conectado"]["version"] == m.version
+    servicio.cargar.cache_clear()
