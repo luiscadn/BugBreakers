@@ -280,6 +280,8 @@ Corrida en Mac de `feature/mejoras` (`bash ml/correr_mejoras_mac.sh`, modo `--ra
 2. **Paquete del municipio:** para calcular las variables del límite futuro hace falta el límite del canal de las 53 semanas del año (`export/v5_local/canal_umbral_semana.json` lo trae para 2025).
 3. **Prueba limpia:** reentrenar con `ANIO_FIN = 2025` cuando el INS publique 2025, y evaluar ahí una sola vez, junto con la fase epidémica nacional (X13).
 
+La lista de datos que habría que conseguir para alimentarlo con señales recientes, y lo que probaría cada uno, está en `datos_faltantes.md`.
+
 ### Pendiente
 
 - Si se reentrena el Modelo A base: usar los 150 municipios y limitar el Random Forest para que pese menos de 5 MB.
