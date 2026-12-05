@@ -278,6 +278,10 @@ python ml/zancu/entrenar_zancu.py     # entrena, compara, exporta a frontend/app
 cd frontend/app && npm test           # paridad con Python y comparación contra las palabras clave
 ```
 
+- **Bot entrenador** (`python ml/zancu/entrenador.py`): conversación en la terminal. Escribes una frase como la diría una persona, el bot muestra las tres intenciones que entiende el modelo del teléfono y tú confirmas con Enter o corriges (`2`, `3` o el nombre de la intención; `?` las lista; `s` salta). Al salir guarda las frases nuevas en `frases_entrenamiento.json`, vuelve a entrenar y muestra las cifras de antes y después. Con `--archivo frases.txt` revisa un archivo con una frase por línea; con `--no-entrenar` solo guarda.
+  - No guarda frases que ya estén en la prueba, para no contaminarla. No escribir nombres, teléfonos ni direcciones.
+  - Después de entrenar hay que correr `cd frontend/app && npm test`. Si las cifras empeoran, el bot dice cómo deshacer.
+  - **Límite:** el umbral de tema es sensible con tan pocas frases. En la corrida de ensayo, 4 frases nuevas lo movieron de 0,48 a 0,58 y el modelo pasó de decidir el 61 % de las frases de prueba al 48 %. Mirar la fila `acepta_%` antes de subir un modelo nuevo.
 - **Datos:** 597 frases de entrenamiento y 230 de prueba (`zancu/frases_*.json`), redactadas para el proyecto con ayuda de IA. No son preguntas de usuarios reales. El script comprueba que ninguna frase de prueba esté en el entrenamiento.
 - **Alternativas** (`export/zancu/metricas_zancu.json`; validación cruzada de 5 pliegues sobre el entrenamiento):
 
