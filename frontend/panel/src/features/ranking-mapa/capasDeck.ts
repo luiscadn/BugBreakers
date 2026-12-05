@@ -73,7 +73,7 @@ export function capasDeck(e: Entrada): Layer[] {
         filled: true,
         getFillColor: (f) => {
           const cod = f.properties.cod_mpio
-          if (!propio(cod)) return [225, 229, 231, 110] // gris claro: fuera de los municipios de la entidad
+          if (!propio(cod)) return [196, 203, 207, 150] // gris de contexto: fuera de los municipios de la entidad (sin datos ni clic)
           const m = e.porCod[cod]
           const color = m ? e.pintor.color(m) : [213, 219, 222]
           const alfa = !enDepto(cod) ? 45 : hayComunas && cod === e.elegido ? 40 : real && e.capas.columnas ? 120 : 215
