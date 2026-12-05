@@ -1,13 +1,13 @@
 # Rendimiento de los modelos: actual frente a la meta
 
-Fecha del análisis: 4 de diciembre de 2026.
+Fecha del análisis: 4 de diciembre de 2026. Actualizado el 5 de diciembre con la versión 4.1 del conectado.
 
 ## Resumen
 
 | Modelo | ¿Está en la app? | ¿Llega al mínimo? | Qué pasa |
 | --- | --- | --- | --- |
 | A base (riesgo del lugar) | Sí | **No** | Rinde casi igual que alertar siempre |
-| A conectado (con casos recientes) | No | Casi | Cumple los mínimos salvo las falsas alarmas |
+| A conectado (con casos recientes) | API (manifiesto y backtest del panel), versión 4.1.0 | **Sí**, en 2023–2024 | La v4.1 (límite del canal futuro y umbral por sensibilidad) cumple todos los mínimos: sensibilidad 0,91, precisión 0,83, F1 0,87, falsos positivos 33 %, ROC-AUC 0,91, PR-AUC 0,95, Brier 0,12. Detalle en `README.md`, "Versión 4" |
 | B (síntomas) | Sí | **No** | Mejora muy poco a la regla de la OPS |
 
 **Las metas no son un estándar oficial.** Son una propuesta del equipo de ML, comparando con dos referencias: "alertar siempre" y lo que se hace hoy (canal endémico en el Modelo A, regla de grupos de riesgo OPS en el B). Se definieron **después** de ver los resultados, así que sirven como vara para la próxima versión, que debe evaluarse con datos que no se hayan mirado.

@@ -1,6 +1,6 @@
 """Corre un cuaderno de Colab en este PC, celda por celda, y deja el avance en un log.
 
-Uso (desde la raíz del repo, con el entorno de ml/.venv):
+Uso (desde la raíz del repo, con el entorno de ml/.venv; fija PYTHONUTF8=1 para que los archivos se lean y escriban en UTF-8 como en Colab):
     ml/.venv/Scripts/python ml/correr_notebook_local.py ml/notebooks/modelos_dengue_colab_v4.ipynb
 
 - Adapta lo propio de Colab: comenta las líneas `!pip`, cambia /content por data/ml_local/ y vuelve
@@ -12,6 +12,7 @@ Uso (desde la raíz del repo, con el entorno de ml/.venv):
 - Si una celda falla, se registra el error y se sigue con la siguiente (--parar-en-error para detenerse).
 """
 import argparse
+import os
 import json
 import re
 import sys
@@ -44,6 +45,7 @@ def adaptar(fuente: str) -> str:
 
 
 def main() -> None:
+    os.environ.setdefault('PYTHONUTF8', '1')  # el kernel hereda: archivos en UTF-8 como en Colab (en Windows sería cp1252)
     ap = argparse.ArgumentParser()
     ap.add_argument('cuaderno', type=Path)
     ap.add_argument('--desde', type=int, default=0, help='primera celda (las anteriores no se corren)')

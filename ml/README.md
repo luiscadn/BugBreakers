@@ -251,7 +251,7 @@ La prueba 2023–2024 ya se había mirado antes y los cinco criterios de umbral 
 
 ### Qué falta para usar la v4
 
-1. **Que Carol revise X1 y X2** y decida si el conectado con límite futuro reemplaza al conectado v1. Hay que exportarlo a ONNX: el cuaderno todavía exporta el conectado v4 sin límite futuro.
+1. **Hecho (5-dic):** la celda X5 exportó el conectado con límite futuro como `export/modelo_riesgo_conectado.onnx`, versión 4.1.0. Reemplaza al conectado v1, que no se usaba en ningún lado. Umbrales: medio 0,3143 (sensibilidad del 85 % en la validación) y alto 0,5479 (probabilidad calibrada ≥ 0,5). Por nivel en 2023–2024: el 19 % de las semanas en "bajo" terminó en brote, el 52 % de las de "medio" y el 91 % de las de "alto". También van `backtest_conectado_2023_2024.csv`, `variables_conectado_muestra.csv` y `vecinos.json`. Que Carol lo revise igual.
 2. **Paquete del municipio:** debe llevar el límite del canal de las 53 semanas del año. La API o la app calculan con él `log_lim_fut_*` y las brechas.
 3. **Casos recientes:** el conectado sigue necesitando casos semanales, y no hay datos públicos después de 2024. En la API y en la app sigue el modelo base.
 4. **Prueba limpia:** reentrenar con `ANIO_FIN = 2025` cuando el INS publique 2025, y evaluar ahí una sola vez.
