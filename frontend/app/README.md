@@ -22,7 +22,7 @@ npm run build            # tsc + vite build (genera dist/ y el service worker)
 | `/lugar` → `/lugar/resultado` | Cuestionario del lugar (10 preguntas) → semáforo con texto, frecuencia, 3 factores, fecha del dato, precauciones | F1, F2, F3 |
 | `/sintomas` → `/sintomas/preguntas` → `/sintomas/resultado` | Aviso de no diagnóstico → signos de alarma primero → síntomas, días, edad, sexo y embarazo → nivel `urgencias` / `consulta_hoy` / `consulta_vigila` y recomendación de prueba | F4 |
 | `/centros` | Lista por distancia (offline) y mapa Leaflet (en línea), "Cómo llegar", "Llamar" | F5 |
-| `/mapa` | Municipios del departamento con el del usuario resaltado y su nivel | F5 |
+| `/mapa` | Municipios del departamento coloreados por riesgo comparado (tercios), con el del usuario rotulado; se toca un municipio para ver su dato | F5 |
 | `/reportar` | Tipo, descripción de hasta 280 caracteres y consentimiento obligatorio | F6 |
 | `/mis-datos` | Registros guardados, "Enviar ahora", fecha del paquete, "Borrar mis datos" | — |
 
@@ -69,6 +69,16 @@ Eventos: Luis debe disparar `window.dispatchEvent(new Event('registros-cambiaron
 - Color nunca solo: semáforo con forma y texto; estado de registros con texto; filtro de centros con "✓".
 - Inputs con `label` (visible o `sr-only`); resultados y errores en regiones `role="status"` / `role="alert"`; enlaces repetidos ("Llamar", "Cómo llegar") con `aria-label` que nombra el centro.
 - Revisión por lectura de código; **falta** pasar un lector de pantalla y Lighthouse en el celular.
+
+### Mapa del departamento (`/mapa`): riesgo comparado, toque y rótulo (María Juliana, 5-dic)
+
+- **Color por riesgo comparado.** El Modelo A base pone a casi todos los municipios en "alto", así que un mapa por nivel sale de un solo color. Ahora el color reparte los municipios del departamento en tres grupos según su probabilidad (`src/api/riesgoComparado.ts`): entre los de mayor riesgo, en el grupo del medio y entre los de menor riesgo. Arriba va una frase: "Tuluá está en el grupo del medio de Valle del Cauca: puesto 24 de 42". El texto aclara que el color compara municipios entre sí y no dice que haya un brote. El nivel del modelo sigue en la sección del municipio y en la lista.
+  - Si hay menos de 3 municipios con dato, todos tienen la misma probabilidad o no hay internet, el mapa vuelve al nivel del modelo, como antes.
+  - **Límite:** es un orden hecho con un modelo que distingue poco (ver `ml/README.md`). Sirve para comparar, no para afirmar que un municipio está bien o mal.
+- **Se toca, no se pasa el cursor.** Tocar un municipio muestra debajo del mapa su nombre, su nivel y su puesto, con "Volver a mi municipio". El mapa es fijo (sin arrastre ni zoom) para que el dedo siga bajando por la página. Los municipios muy pequeños cuestan de tocar: para eso está la lista de abajo, que ahora trae el puesto.
+- **Rótulo "Tu municipio"** fijo sobre el municipio de la persona.
+- Si el paquete del municipio no trae estimación, la sección del municipio usa la que llega de la API para el departamento.
+- Prueba: `src/tests/app/riesgoComparado.test.ts`. Se revisó dibujado en Edge sin interfaz con Tuluá contra la API desplegada; **falta probar el toque en un celular real**.
 
 ## Pendiente / límites conocidos
 - `/mapa` solo colorea el municipio del usuario (viene del paquete). Cuando María Juliana publique `GET /v1/mapa/riesgo?nivel=municipio`, se pintan los demás municipios del departamento.

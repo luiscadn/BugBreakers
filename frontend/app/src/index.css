@@ -100,6 +100,9 @@
   .mapa-claro .leaflet-tile-pane { filter: grayscale(1) contrast(.9) brightness(1.05); }
   .mapa-claro .leaflet-container { background: theme('colors.agua'); }
   .marcador-centro { background: none; border: 0; }
+  /* Rótulo fijo sobre el municipio de la persona en el mapa del departamento. */
+  .mapa-claro .rotulo-mi-municipio { @apply rounded-[6px] border-0 bg-petroleo px-2 py-1 text-aux font-bold text-white shadow-none; }
+  .mapa-claro .rotulo-mi-municipio::before { border-top-color: theme('colors.petroleo'); }
 
   /* Leyenda y tabla del mapa. */
   .muestra-nivel { @apply inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border border-petroleo/30 text-aux font-bold leading-none; }
