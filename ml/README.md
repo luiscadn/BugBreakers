@@ -269,32 +269,58 @@ La prueba 2023–2024 ya se había mirado antes y los cinco criterios de umbral 
 - Si se reentrena el Modelo A: usar los 150 municipios y limitar el Random Forest para que pese menos de 5 MB.
 - El modelo conectado todavía no se usa en la API: no hay casos semanales públicos después de 2024. La API usa el modelo base (ver contrato 1).
 
-## Modelo de intención de Zancu (chat de la app, versión 1.0.0)
+## Modelo de intención de Zancu (chat de la app, versión 2.0.0)
 
-Clasifica lo que la persona escribe en el chat en una de 25 intenciones, para que Zancu entienda otras formas de decir lo mismo. No genera texto: elige entre respuestas ya escritas. Detalle de cómo se usa y de la seguridad en `frontend/app/README.md`, sección "Modelo de intención de Zancu".
+Clasifica lo que la persona escribe en el chat en una de 25 intenciones, para que Zancu entienda otras formas de decir lo mismo. No genera texto: elige entre respuestas ya escritas. Cómo se usa en la app y la seguridad: `frontend/app/README.md`, sección "Modelo de intención de Zancu".
 
 ```bash
-python ml/zancu/entrenar_zancu.py     # entrena, compara, exporta a frontend/app/src/chat/modelo_zancu.json
+python ml/zancu/entrenar_zancu.py     # entrena, compara, exporta a frontend/app/src/chat/modelo_zancu.json (medio minuto)
 cd frontend/app && npm test           # paridad con Python y comparación contra las palabras clave
+python ml/zancu/bot_personas.py --frase "mi hijo esta vomitando mucho"   # la frase dicha por cada persona y qué entiende Zancu
+python ml/zancu/entrenador.py         # corregir al modelo frase por frase y volver a entrenar
 ```
 
-- **Bot entrenador** (`python ml/zancu/entrenador.py`): conversación en la terminal. Escribes una frase como la diría una persona, el bot muestra las tres intenciones que entiende el modelo del teléfono y tú confirmas con Enter o corriges (`2`, `3` o el nombre de la intención; `?` las lista; `s` salta). Al salir guarda las frases nuevas en `frases_entrenamiento.json`, vuelve a entrenar y muestra las cifras de antes y después. Con `--archivo frases.txt` revisa un archivo con una frase por línea; con `--no-entrenar` solo guarda.
-  - No guarda frases que ya estén en la prueba, para no contaminarla. No escribir nombres, teléfonos ni direcciones.
-  - Después de entrenar hay que correr `cd frontend/app && npm test`. Si las cifras empeoran, el bot dice cómo deshacer.
-  - **Límite:** el umbral de tema es sensible con tan pocas frases. En la corrida de ensayo, 4 frases nuevas lo movieron de 0,48 a 0,58 y el modelo pasó de decidir el 61 % de las frases de prueba al 48 %. Mirar la fila `acepta_%` antes de subir un modelo nuevo.
-- **Datos:** 597 frases de entrenamiento y 230 de prueba (`zancu/frases_*.json`), redactadas para el proyecto con ayuda de IA. No son preguntas de usuarios reales. El script comprueba que ninguna frase de prueba esté en el entrenamiento.
-- **Alternativas** (`export/zancu/metricas_zancu.json`; validación cruzada de 5 pliegues sobre el entrenamiento):
+| Archivo de `zancu/` | Contenido |
+| --- | --- |
+| `frases_entrenamiento.json` | 597 frases generales, por intención |
+| `frases_personas.json` | 323 frases escritas como habla cada persona: campo, ciudad, Cali, Costa, paisa, Bogotá y Boyacá, Nariño y Cauca, joven que escribe abreviado, adulto mayor |
+| `frases_prueba.json`, `frases_prueba_personas.json` | 230 y 107 frases de prueba. Nunca entran al entrenamiento; el script lo comprueba |
+| `bot_personas.py` | Bot que reescribe una frase como la diría cada persona: muletillas, otras palabras para lo mismo, abreviaturas y errores de escritura |
+| `entrenar_zancu.py` | Entrenamiento, comparación, umbrales y exportación |
+| `entrenador.py` | Bot en la terminal para corregir al modelo frase por frase |
 
-| Alternativa | Exactitud en validación | Exactitud en prueba |
-| --- | --- | --- |
-| Clase más frecuente | 0,07 | 0,09 |
-| Palabras clave (lo que había; medido dentro de la app) | – | 0,53 |
-| Naive Bayes sobre palabras | 0,56 | 0,78 |
-| Regresión logística sobre palabras | 0,61 | 0,85 |
-| **Regresión logística sobre n-gramas de letras (elegida)** | 0,66 | 0,88 |
+### Datos
 
-- **Elección:** n-gramas de letras, por validación. Aguantan errores de escritura y palabras que no estaban en el entrenamiento. Pesa 400 kB y se evalúa sin librerías, así que no hizo falta ONNX.
-- **Umbrales**, fijados con las predicciones fuera de muestra del entrenamiento: tema 0,48 (por debajo deciden las palabras clave) y alarma 0,137 (como mucho 3 % de falsas alarmas en entrenamiento).
-- **Dónde falla:** la exactitud del modelo solo es 0,88; dentro de la app, con reglas y umbral, el tema correcto sale en el 76,5 % de las frases. Sube las falsas alarmas del 1,5 % al 4,4 %. La validación (0,66) es mucho más baja que la prueba (0,88): con pocas frases por intención, quitar un pliegue pesa, y las frases de prueba se parecen entre sí por venir de la misma mano. La cifra de prueba puede ser optimista.
+- 920 frases escritas por el equipo con ayuda de IA. **Ninguna es de un usuario real.**
+- El bot de personas genera 8 variantes de cada una: 8.277 frases de entrenamiento. Una muestra de lo que genera está en `export/zancu/muestra_bot_personas.json`.
+- La validación cruzada es **por grupos**: una frase y sus variantes van siempre al mismo pliegue. Sin eso el modelo se evaluaría con variantes de frases que ya vio y la cifra saldría inflada.
+
+### Alternativas
+
+Exactitud del modelo solo (`export/zancu/metricas_zancu.json`):
+
+| Alternativa | Validación | Prueba general | Prueba de personas |
+| --- | --- | --- | --- |
+| Clase más frecuente | 0,09 | 0,10 | 0,22 |
+| Palabras clave (lo que había; medido dentro de la app) | – | 0,53 | 0,58 |
+| Naive Bayes sobre palabras | 0,67 | 0,82 | 0,91 |
+| Regresión logística sobre palabras | 0,69 | 0,84 | 0,93 |
+| **Regresión logística sobre n-gramas de letras (elegida)** | 0,74 | 0,89 | 0,95 |
+
+- **Elección:** n-gramas de letras, por validación. Aguantan errores de escritura y palabras que no estaban en el entrenamiento. Pesa unos 620 kB (tope de 3.500 n-gramas) y se evalúa sin librerías, así que no hizo falta ONNX.
+- **Robustez:** la prueba general reescrita por el bot (688 frases con muletillas y errores) da exactitud 0,8445, frente a 0,887 sin reescribir.
+
+### Umbrales y su estabilidad
+
+- **Tema: 0,55.** Por debajo, el modelo no decide y siguen las palabras clave. Es el menor valor con 90 % de aciertos entre lo que decide.
+- **Alarma: 0,1301.** Deja como mucho un 3 % de frases que no son de alarma en urgencias.
+- **Cómo se fijan:** con las predicciones fuera de muestra de 3 repeticiones de 5 pliegues, y se toma la mediana de 200 remuestreos de las frases. En esos remuestreos el umbral de tema queda entre 0,49 y 0,59 (del 5 % al 95 %), y el de alarma entre 0,1083 y 0,1484.
+- **Por qué se cambió:** en la versión 1.0.0 el umbral salía de una sola pasada sobre 597 frases. Agregar 4 frases lo movió de 0,48 a 0,58 y el modelo pasó de decidir el 61 % de la prueba al 48 %. Con la versión 2.0.0, las mismas 4 frases dejan el modelo decidiendo el 83,5 % antes y después.
+
+### Dónde falla
+
+- Dentro de la app (reglas, modelo y palabras clave) el tema correcto sale en el 86,1 % de la prueba general, y las falsas alarmas suben del 1,5 % al 3,9 %.
+- La validación (0,7393) es más baja que las pruebas: mide frases reescritas por el bot con errores, que son más difíciles, y cada pliegue deja por fuera frases enteras con todas sus variantes.
+- La prueba de personas es optimista: la escribió la misma mano que las frases de entrenamiento de personas. Por persona va de 0,89 (Nariño y Cauca) a 1,00, con 9 a 14 frases cada una: son muy pocas para comparar regiones.
+- El bot imita cada región con pocas muletillas y palabras. No reemplaza preguntas reales, y no cubre lenguas indígenas ni creole.
 - Se corrió con scikit-learn 1.9.1; con la versión fija de `requirements.txt` (1.6.1) los pesos pueden variar en los últimos decimales. La prueba de paridad avisa si la app y el archivo dejan de coincidir.
-

@@ -10,9 +10,15 @@ import casos from './fixtures/casos_zancu.json'
 const RAIZ = new URL('../../../../../', import.meta.url)
 const leer = (ruta: string) => JSON.parse(readFileSync(fileURLToPath(new URL(ruta, RAIZ)), 'utf-8'))
 const prueba: Record<string, string[]> = leer('ml/zancu/frases_prueba.json')
+// Frases escritas como hablan distintas personas (campo, ciudad, Cali, Costa, paisa…): {persona: {intención: [frases]}}.
+const personas: Record<string, Record<string, string[]>> = leer('ml/zancu/frases_prueba_personas.json')
+const pruebaPersonas: Record<string, string[]> = {}
+for (const temas of Object.values(personas)) {
+  for (const [clase, frases] of Object.entries(temas)) (pruebaPersonas[clase] ??= []).push(...frases)
+}
 const esperado = (clase: string) => (clase === 'fuera_de_tema' ? 'no_se' : clase)
 
-function medir(modelo: boolean) {
+function medir(modelo: boolean, prueba: Record<string, string[]>) {
   let aciertos = 0, total = 0, alarmas = 0, falsas = 0, diagnosticos = 0
   for (const [clase, frases] of Object.entries(prueba)) {
     for (const f of frases) {
@@ -24,7 +30,7 @@ function medir(modelo: boolean) {
       if (clase === 'diagnostico' && (r.tema === 'diagnostico' || r.urgente)) diagnosticos++
     }
   }
-  const n = (c: string) => prueba[c].length
+  const n = (c: string) => prueba[c]?.length ?? 0
   return {
     exactitud: aciertos / total,
     alarma_detectada: alarmas / n('alarma'),
@@ -42,7 +48,7 @@ describe('el modelo en el teléfono da lo mismo que en Python', () => {
 })
 
 describe('el modelo nunca baja la seguridad', () => {
-  const todas = Object.values(prueba).flat()
+  const todas = [...Object.values(prueba).flat(), ...Object.values(pruebaPersonas).flat()]
   it('lo que las reglas mandan a urgencias sigue yendo a urgencias con el modelo', () => {
     for (const f of todas) if (responder(f, {}, { modelo: false }).urgente) expect(responder(f).urgente, f).toBe(true)
   })
@@ -57,18 +63,21 @@ describe('el modelo nunca baja la seguridad', () => {
   })
 })
 
-describe('aporte frente a las palabras clave (frases de prueba)', () => {
-  const sin = medir(false)
-  const con = medir(true)
+describe('aporte frente a las palabras clave', () => {
   const pct = (m: ReturnType<typeof medir>) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, `${(v * 100).toFixed(1)} %`]))
-  console.log('Zancu · solo reglas y palabras clave:', pct(sin))
-  console.log('Zancu · con el modelo de intención:  ', pct(con))
+  const grupos = { 'prueba general': prueba, 'prueba de personas': pruebaPersonas }
+  for (const [nombre, frases] of Object.entries(grupos)) {
+    const sin = medir(false, frases)
+    const con = medir(true, frases)
+    console.log(`Zancu · ${nombre} · solo reglas y palabras clave:`, pct(sin))
+    console.log(`Zancu · ${nombre} · con el modelo de intención:  `, pct(con))
 
-  it('entiende más preguntas y detecta más signos de alarma', () => {
-    expect(con.exactitud).toBeGreaterThan(sin.exactitud)
-    expect(con.alarma_detectada).toBeGreaterThanOrEqual(sin.alarma_detectada)
-  })
-  it('manda a urgencias por error menos del 5 % de las frases que no son de alarma', () => {
-    expect(con.falsa_alarma).toBeLessThan(0.05)
-  })
+    it(`${nombre}: entiende más preguntas y no detecta menos signos de alarma`, () => {
+      expect(con.exactitud).toBeGreaterThan(sin.exactitud)
+      expect(con.alarma_detectada).toBeGreaterThanOrEqual(sin.alarma_detectada)
+    })
+    it(`${nombre}: manda a urgencias por error menos del 5 % de las frases que no son de alarma`, () => {
+      expect(con.falsa_alarma).toBeLessThan(0.05)
+    })
+  }
 })

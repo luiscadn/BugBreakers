@@ -1,202 +1,202 @@
 [
  {
-  "texto": "se marea al levantarse",
-  "clase": "alarma",
-  "p": 0.2278
+  "texto": "ve y la aspirina sirve o no",
+  "clase": "medicamentos",
+  "p": 0.95
  },
  {
-  "texto": "con dengue duelen los ojos",
-  "clase": "sintomas",
-  "p": 0.2952
+  "texto": "puedo tomar apronax",
+  "clase": "medicamentos",
+  "p": 0.9482
  },
  {
-  "texto": "no deja de trasbocar",
-  "clase": "alarma",
-  "p": 0.4304
+  "texto": "me voy de vacaciones a tierra caliente como me protejo",
+  "clase": "proteccion",
+  "p": 0.9573
  },
  {
-  "texto": "el dengue se prende de una persona a otra",
+  "texto": "donde se reproducen",
+  "clase": "criaderos",
+  "p": 0.5234
+ },
+ {
+  "texto": "sale sarpullido con el dengue",
   "clase": "transmision",
-  "p": 0.2817
+  "p": 0.6677
  },
  {
-  "texto": "el dengue es una infeccion",
-  "clase": "que_es",
-  "p": 0.224
- },
- {
-  "texto": "le dio un ataque y temblaba",
-  "clase": "fuera_de_tema",
-  "p": 0.1425
- },
- {
-  "texto": "me viene sangre en la orina",
+  "texto": "mi papa se desmayo y esta frio",
   "clase": "alarma",
-  "p": 0.8857
+  "p": 0.9975
  },
  {
-  "texto": "la fiebre del dengue es alta",
-  "clase": "sintomas",
-  "p": 0.2578
+  "texto": "hay dengue en melgar",
+  "clase": "riesgo_zona",
+  "p": 0.9431
  },
  {
-  "texto": "cuantos dias de fiebre son",
-  "clase": "duracion",
-  "p": 0.7879
+  "texto": "cual medicamento esta prohibido",
+  "clase": "medicamentos",
+  "p": 0.6972
  },
  {
-  "texto": "quien mira lo que respondo",
-  "clase": "privacidad",
-  "p": 0.5323
+  "texto": "sirve sin datos",
+  "clase": "app",
+  "p": 0.6364
  },
  {
-  "texto": "hay vacuna en colombia",
-  "clase": "vacuna",
-  "p": 0.9342
+  "texto": "dime un chiste",
+  "clase": "fuera_de_tema",
+  "p": 0.706
  },
  {
-  "texto": "como son los sintomas",
-  "clase": "sintomas",
-  "p": 0.4089
- },
- {
-  "texto": "puedo ponerle repelente al bebe",
-  "clase": "ninos",
-  "p": 0.347
- },
- {
-  "texto": "esto es anonimo o no",
-  "clase": "privacidad",
-  "p": 0.4143
- },
- {
-  "texto": "le hace dano al bebe que espero",
-  "clase": "embarazo",
-  "p": 0.204
+  "texto": "ha vomitado seis veces hoy",
+  "clase": "segunda_vez",
+  "p": 0.4542
  },
  {
   "texto": "el ibuprofeno es malo para el dengue",
   "clase": "medicamentos",
-  "p": 0.3365
+  "p": 0.8728
  },
  {
-  "texto": "en que horario salen",
-  "clase": "horario",
-  "p": 0.5902
- },
- {
-  "texto": "de donde sacan la informacion",
-  "clase": "app",
-  "p": 0.7259
- },
- {
-  "texto": "quien gano el clasico",
-  "clase": "fuera_de_tema",
-  "p": 0.4969
- },
- {
-  "texto": "el riesgo donde vivo como esta",
-  "clase": "riesgo_zona",
-  "p": 0.6491
- },
- {
-  "texto": "sirve sin datos",
-  "clase": "hidratacion",
-  "p": 0.2238
- },
- {
-  "texto": "el segundo dengue es mas peligroso",
-  "clase": "segunda_vez",
-  "p": 0.5131
- },
- {
-  "texto": "puedo echarme repelente estando en embarazo",
-  "clase": "embarazo",
-  "p": 0.7915
- },
- {
-  "texto": "esta muy decaido y no se levanta de la cama",
+  "texto": "puedo borrar lo que puse",
   "clase": "alarma",
-  "p": 0.7785
+  "p": 0.2855
  },
  {
-  "texto": "como saben el riesgo",
-  "clase": "riesgo_zona",
-  "p": 0.3539
+  "texto": "tengo fiebre y dolor de huesos es dengue",
+  "clase": "diagnostico",
+  "p": 0.5831
  },
  {
-  "texto": "esta confundido y habla raro",
-  "clase": "alarma",
-  "p": 0.2687
+  "texto": "quiero pedir que fumiguen",
+  "clase": "reportar",
+  "p": 0.9163
  },
  {
-  "texto": "quien creo arca",
-  "clase": "app",
-  "p": 0.2679
+  "texto": "el dengue se prende de una persona a otra",
+  "clase": "transmision",
+  "p": 0.773
  },
  {
-  "texto": "ya lo tuve me vuelve a dar",
-  "clase": "segunda_vez",
-  "p": 0.8397
- },
- {
-  "texto": "hay mucho dengue en mi barrio",
-  "clase": "riesgo_zona",
-  "p": 0.8711
- },
- {
-  "texto": "que jugos son buenos",
-  "clase": "saludo",
-  "p": 0.5029
- },
- {
-  "texto": "ayudame con una tarea de ingles",
-  "clase": "fuera_de_tema",
-  "p": 0.3919
- },
- {
-  "texto": "sirve fumigar la casa con insecticida",
+  "texto": "el toldillo si sirve",
   "clase": "proteccion",
-  "p": 0.4128
+  "p": 0.9859
  },
  {
-  "texto": "en que sitios de la casa se crian",
-  "clase": "criaderos",
-  "p": 0.5718
+  "texto": "donde reclamo la droga de la presion",
+  "clase": "fuera_de_tema",
+  "p": 0.8478
+ },
+ {
+  "texto": "como llamo a urgencias",
+  "clase": "emergencia",
+  "p": 0.9998
+ },
+ {
+  "texto": "ve como esta el dengue en siloe",
+  "clase": "riesgo_zona",
+  "p": 0.9731
+ },
+ {
+  "texto": "cuando pagan el subsidio",
+  "clase": "fuera_de_tema",
+  "p": 0.959
  },
  {
   "texto": "listo muchas gracias",
   "clase": "gracias",
-  "p": 0.9727
+  "p": 0.9929
  },
  {
-  "texto": "necesito ir al medico donde voy",
+  "texto": "como aviso de agua estancada en la calle",
+  "clase": "reportar",
+  "p": 0.9381
+ },
+ {
+  "texto": "me duele mucho la barriga pues",
+  "clase": "alarma",
+  "p": 0.9762
+ },
+ {
+  "texto": "en la finca donde es que nace tanto zancudo",
+  "clase": "criaderos",
+  "p": 0.9641
+ },
+ {
+  "texto": "eche y que le doy al pelao pa la fiebre",
+  "clase": "medicamentos",
+  "p": 0.8318
+ },
+ {
+  "texto": "como hago arepas",
+  "clase": "fuera_de_tema",
+  "p": 0.3516
+ },
+ {
+  "texto": "chao pues",
+  "clase": "gracias",
+  "p": 0.9704
+ },
+ {
+  "texto": "ve el pelado no para de vomitar",
+  "clase": "alarma",
+  "p": 0.9708
+ },
+ {
+  "texto": "donde nace el mosquito del dengue",
+  "clase": "criaderos",
+  "p": 0.5413
+ },
+ {
+  "texto": "puedo tomar naproxeno para el dolor de cuerpo",
+  "clase": "medicamentos",
+  "p": 0.9708
+ },
+ {
+  "texto": "que tal es la vacuna",
+  "clase": "vacuna",
+  "p": 0.9995
+ },
+ {
+  "texto": "mi hijo de dos anos esta enfermo",
+  "clase": "ninos",
+  "p": 0.9745
+ },
+ {
+  "texto": "que clinica de mi eps queda cerca",
   "clase": "centros",
-  "p": 0.9137
+  "p": 0.9982
  },
  {
-  "texto": "hay clinica en mi municipio",
-  "clase": "riesgo_zona",
-  "p": 0.5969
+  "texto": "no ha orinado en todo el dia",
+  "clase": "alarma",
+  "p": 0.8525
  },
  {
-  "texto": "linea de emergencias",
-  "clase": "emergencia",
-  "p": 0.9229
+  "texto": "se quedo sin fuerzas y no habla",
+  "clase": "alarma",
+  "p": 0.5009
  },
  {
-  "texto": "embarazo y dengue que hago",
-  "clase": "embarazo",
-  "p": 0.8786
+  "texto": "el nino echo sangre por la nariz toda la noche",
+  "clase": "alarma",
+  "p": 0.9932
  },
  {
-  "texto": "en cuantos dias se pasa",
-  "clase": "duracion",
-  "p": 0.9061
+  "texto": "se contagia x besos",
+  "clase": "transmision",
+  "p": 0.9937
  },
  {
-  "texto": "que le empieza a dar a uno",
-  "clase": "sintomas",
-  "p": 0.3118
+  "texto": "como funciona esto",
+  "clase": "app",
+  "p": 0.9994
+ },
+ {
+  "texto": "donde venden buena fritanga",
+  "clase": "fuera_de_tema",
+  "p": 0.8964
  }
 ]
