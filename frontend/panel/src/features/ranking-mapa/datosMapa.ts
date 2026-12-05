@@ -58,16 +58,7 @@ export type ClimaReciente = {
 /** Privacidad: un grupo con menos de 5 registros no se muestra. */
 export const MINIMO_GRUPO = 5
 
-const MINUSCULAS = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y'])
-
-/** Los nombres vienen en mayúsculas, como en el DANE: "VALLE DEL CAUCA" → "Valle del Cauca". */
-export function nombreTitulo(nombre: string): string {
-  return nombre
-    .toLocaleLowerCase('es')
-    .split(' ')
-    .map((p, i) => (i > 0 && MINUSCULAS.has(p) ? p : p.charAt(0).toLocaleUpperCase('es') + p.slice(1)))
-    .join(' ')
-}
+export { titulo as nombreTitulo } from '../../shared/municipios'
 
 async function leerJson<T>(ruta: string): Promise<T> {
   const r = await fetch(ruta)

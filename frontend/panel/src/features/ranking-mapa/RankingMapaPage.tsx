@@ -37,6 +37,7 @@ import {
   type Municipio,
 } from './logica'
 import { NIVELES, ORDEN_NIVELES } from './niveles'
+import Simulado from '../../shared/ui/Simulado'
 
 const ESTILO_ONLINE = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
 // Sin internet (o si CARTO no responde en 4 s): fondo plano; los polígonos del DANE dibujan el país.
@@ -70,10 +71,6 @@ async function estiloBase(): Promise<string | StyleSpecification> {
     /* sin internet */
   }
   return ESTILO_OFFLINE
-}
-
-function Simulado() {
-  return <span className="simulado">Simulado</span>
 }
 
 type Paso = {

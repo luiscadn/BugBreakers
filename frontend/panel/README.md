@@ -27,7 +27,14 @@ La URL de la API se configura con `VITE_API_URL` (ver `.env.example`; por defect
 | `/municipio/:cod` | Serie del municipio (P4) | Listo: casos, canal endémico, predicción y señales |
 | `/exportar` | Exportar CSV (P5) | Listo: descarga con la sesión del usuario |
 
-Carpetas: `src/features/<pantalla>/` por funcionalidad y `src/shared/` para lo común (`Layout`, cliente `api.ts`).
+Carpetas:
+
+- `src/features/<pantalla>/`: una carpeta por pantalla, con su página y su lógica.
+- `src/shared/`: lo común que no es visual (`api.ts`, `sesion.tsx`, `municipios.ts`, `FiltroZona.tsx`, `Layout.tsx`).
+- `src/shared/ui/`: componentes visuales reutilizables, cada uno con su CSS al lado: `BarraNavegacion`, `BuscadorMunicipio`, `Icono`, `Simulado`.
+- `src/index.css`: solo la base (fuente, fondo, tablas, filtros) y los estilos de las pantallas que aún no se han partido.
+
+Deuda conocida: las páginas son largas (el mapa tiene unas 550 líneas) y sus estilos siguen en `index.css`. Lo siguiente a extraer sería la ficha del municipio, la leyenda y el ranking del mapa, y un `Boton` y una `Tabla` comunes.
 
 ## Despliegue en Render (Static Site)
 

@@ -20,6 +20,7 @@ import { api } from '../../shared/api'
 import { useSesion } from '../../shared/sesion'
 import { nombreTitulo } from '../ranking-mapa/datosMapa'
 import { NIVELES, type Nivel } from '../ranking-mapa/niveles'
+import Simulado from '../../shared/ui/Simulado'
 
 type Punto = {
   anio: number
@@ -146,7 +147,7 @@ export default function SerieMunicipioPage() {
         <>
           {serie.data.simulado && (
             <p className="aviso">
-              <span className="simulado">Simulado</span> Esta serie incluye datos de demostración: señales de la app
+              <Simulado /> Esta serie incluye datos de demostración: señales de la app
               ficticias o predicciones que no vienen del Modelo A.
             </p>
           )}
@@ -198,7 +199,7 @@ export default function SerieMunicipioPage() {
             {serie.data.fecha_dato && ` Última predicción emitida el ${serie.data.fecha_dato}.`}
           </p>
 
-          <h2>Señales de la app por semana {serie.data.simulado && <span className="simulado">Simulado</span>}</h2>
+          <h2>Señales de la app por semana {serie.data.simulado && <Simulado />}</h2>
           {conSenales.length === 0 ? (
             <p className="pista">Aún no hay cuestionarios ni reportes de la app en este municipio.</p>
           ) : (

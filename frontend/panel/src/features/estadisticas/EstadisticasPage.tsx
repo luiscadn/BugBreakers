@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../../shared/api'
 import FiltroZona, { consultaDe, filtroListo, type Filtro } from '../../shared/FiltroZona'
+import Simulado from '../../shared/ui/Simulado'
 
 type Semana = {
   anio: number
@@ -46,7 +47,7 @@ export default function EstadisticasPage() {
           <p className="pista">
             Del {consulta.data.desde} al {consulta.data.hasta}
             {consulta.data.cod ? ` · municipio ${consulta.data.cod}` : ' · todos tus municipios'}.{' '}
-            {consulta.data.simulado && <span className="simulado">Simulado</span>}
+            {consulta.data.simulado && <Simulado />}
           </p>
           {semanas.length === 0 ? (
             <p>No hay cuestionarios ni reportes en ese periodo.</p>

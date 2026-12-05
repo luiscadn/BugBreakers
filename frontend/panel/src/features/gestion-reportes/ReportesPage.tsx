@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../shared/api'
 import { titulo } from '../../shared/municipios'
+import Simulado from '../../shared/ui/Simulado'
 
 type Estado = 'recibido' | 'verificado' | 'atendido' | 'descartado'
 type Tipo = 'casos_en_zona' | 'criadero' | 'fumigacion_pendiente'
@@ -114,7 +115,7 @@ export default function ReportesPage() {
                 {lista.data.reportes.map((r) => (
                   <tr key={r.id}>
                     <td>{fecha.format(new Date(r.creado_en))}</td>
-                    <td>{TIPOS[r.tipo] ?? r.tipo} {r.simulado && <span className="simulado">Simulado</span>}</td>
+                    <td>{TIPOS[r.tipo] ?? r.tipo} {r.simulado && <Simulado />}</td>
                     <td>{r.municipio ? titulo(r.municipio) : r.cod_divipola}<br /><small>{r.celda_geo ?? 'sin zona'}</small></td>
                     <td>{r.descripcion ?? <em>Sin descripción</em>}</td>
                     <td>

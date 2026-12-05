@@ -1,0 +1,80 @@
+/* Barra superior. Su alto vive en --alto-barra (index.css) porque el visor del mapa lo descuenta. */
+.barra {
+  min-height: var(--alto-barra);
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.6rem 1.5rem;
+  background: #fff;
+  border-bottom: 1px solid #E3E8E4;
+}
+
+.barra-marca { display: flex; align-items: center; gap: 0.7rem; color: #02484B; text-decoration: none; flex: none; }
+.barra-marca img { height: 2.6rem; width: auto; }
+.barra-marca span { display: grid; line-height: 1.15; }
+.barra-marca strong { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.01em; }
+.barra-marca small { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #4F6468; }
+
+.barra-secciones { display: flex; gap: 0.4rem; margin-left: 1.5rem; }
+.barra-secciones a {
+  padding: 0.45rem 0.8rem;
+  border-radius: 10px;
+  font-weight: 700;
+  color: #4F6468;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.barra-secciones a:hover { color: #02484B; background: #F1F4F1; }
+/* La sección actual: más oscura y con una línea lima, no solo con color. */
+.barra-secciones a.active { color: #02484B; box-shadow: inset 0 -3px 0 #C1EF7D; }
+
+.barra-acciones { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+
+.buscador {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 17rem;
+  min-width: 9rem;
+  padding: 0 0.9rem;
+  height: 2.9rem;
+  border-radius: 12px;
+  background: #F1F4F1;
+  color: #4F6468;
+  border: 1px solid transparent;
+}
+.buscador:focus-within { border-color: #02484B; background: #fff; }
+.buscador input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; color: #12313A; outline: none; }
+.buscador input::placeholder { color: #4F6468; }
+
+.barra-principal, .barra-salir {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.9rem;
+  padding: 0 1.1rem;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+}
+.barra-principal { background: #C1EF7D; color: #02484B; border: 1px solid #C1EF7D; }
+.barra-principal:hover { background: #B2E36A; }
+.barra-salir { background: #fff; color: #02484B; border: 1px solid #C9D4CE; }
+.barra-salir:hover { background: #F1F4F1; }
+
+.barra :focus-visible { outline: 3px solid #02484B; outline-offset: 2px; }
+.icono { flex: none; }
+.solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 1100px) {
+  .barra { flex-wrap: wrap; gap: 0.6rem 1rem; }
+  .barra-secciones { order: 3; width: 100%; margin-left: 0; overflow-x: auto; }
+  .buscador { width: 12rem; }
+}
+@media (max-width: 640px) {
+  .buscador { display: none; }
+  .barra-marca small { display: none; }
+}

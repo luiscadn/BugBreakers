@@ -1,23 +1,15 @@
 :root {
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Manrope, la misma fuente de la app; se sirve con el panel (sin CDN). */
+  font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --alto-barra: 4.6rem;
   color: #1f2933;
   background: #FCF8F1;
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
 .app { min-height: 100vh; display: flex; flex-direction: column; }
-.barra {
-  display: flex; flex-wrap: wrap; gap: 1rem; align-items: center;
-  padding: 0.75rem 1.25rem; background: #fff; border-bottom: 1px solid #d9e2ec;
-}
-.barra nav { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-.barra a {
-  padding: 0.4rem 0.75rem; border-radius: 6px; color: #334e68; text-decoration: none;
-}
-.barra a.active { background: #02484B; color: #fff; }
 .contenido { flex: 1; padding: 1.25rem; }
 .aviso { background: #fff8e1; border: 1px solid #f0c36d; border-radius: 6px; padding: 0.6rem 0.8rem; }
-.simulado { display: inline-block; background: #02484B; color: #fff; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; border-radius: 4px; padding: 0.05rem 0.35rem; vertical-align: middle; }
 .migas button { border: 1px solid #9fb3c8; background: #fff; border-radius: 6px; padding: 0.3rem 0.6rem; cursor: pointer; }
 .mapa-y-lado { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1rem; align-items: start; }
 @media (max-width: 800px) { .mapa-y-lado { grid-template-columns: 1fr; } }
@@ -60,8 +52,7 @@ body { margin: 0; }
 .capas button[aria-pressed='true'] { background: #02484B; border-color: #02484B; color: #fff; }
 
 /* Sesión: usuario en la barra y pantalla de login. */
-.usuario { margin-left: auto; display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; color: #52606d; }
-.usuario button, .tarjeta-login button { border: 1px solid #02484B; background: #02484B; color: #fff; border-radius: 6px; padding: 0.4rem 0.9rem; cursor: pointer; font: inherit; }
+.tarjeta-login button { border: 1px solid #02484B; background: #02484B; color: #fff; border-radius: 6px; padding: 0.4rem 0.9rem; cursor: pointer; font: inherit; }
 .tarjeta-login button:disabled { opacity: 0.6; cursor: wait; }
 .login { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
 .tarjeta-login { width: min(24rem, 100%); background: #fff; border: 1px solid #d9e2ec; border-radius: 12px; padding: 1.5rem; display: grid; gap: 0.9rem; }
@@ -103,19 +94,15 @@ body { margin: 0; }
 .cambio-estado label { display: grid; gap: 0.25rem; font-weight: 600; }
 
 /* Marca: logo y nombre en la barra y en el login. Colores del logo: #02484B, #C1EF7D, #CAE7E1 y #FCF8F1. */
-.marca { display: flex; align-items: center; gap: 0.5rem; color: #02484B; }
-.marca img { height: 2.25rem; width: auto; }
-.marca span { color: #52606d; font-size: 0.9rem; }
 .logo-login { height: 6rem; width: auto; justify-self: center; }
 .tarjeta-login h1 { text-align: center; color: #02484B; }
-.barra a.active { background: #02484B; }
 
 /* Visor del mapa nacional: panel lateral y mapa a la derecha, con la paleta del logo
    (#02484B verde azulado, #C1EF7D lima, #CAE7E1 menta, #FCF8F1 crema). */
 .contenido:has(.visor) { padding: 0; }
 .visor { --fondo: #EEF3F1; --panel: #FCF8F1; --tarjeta: #FFFFFF; --linea: #D5DFDA; --texto: #12313A; --suave: #4F6468;
   --acento: #02484B; --lima: #C1EF7D; --menta: #CAE7E1; --alerta: #A8371C;
-  display: grid; grid-template-columns: 380px minmax(0, 1fr); height: calc(100vh - 4.2rem); min-height: 34rem; background: var(--fondo); color: var(--texto); }
+  display: grid; grid-template-columns: 380px minmax(0, 1fr); height: calc(100vh - var(--alto-barra) - 1px); min-height: 34rem; background: var(--fondo); color: var(--texto); }
 .visor :focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
 .visor-lado { overflow-y: auto; padding: 1rem 1.1rem 1.5rem; background: var(--panel); border-right: 1px solid var(--linea); }
 .visor-lado h1 { font-size: 1.25rem; margin: 0 0 0.2rem; color: var(--acento); }
