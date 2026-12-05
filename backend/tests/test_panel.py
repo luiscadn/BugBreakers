@@ -173,12 +173,36 @@ def test_mapa_nacional(client):
     assert r.json()["senales_simuladas"] is False  # los registros de esta prueba no son demo-…
     assert r.status_code == 200 and "max-age" in r.headers["cache-control"]
     d = r.json()
-    assert (d["anio"], d["semana"], d["anio_casos"]) == (2024, 48, 2024)
+    assert d["observado"]["anio_casos"] == 2024 and d["observado"]["casos_hasta"]["semana"] == 52
+    assert (d["modelo"]["anio"], d["modelo"]["semana"]) == (2024, 48) and "umbrales" in d["modelo"]
     mun = {x["cod"]: x for x in d["municipios"]}
     cali, tulua = mun["76001"], mun["76834"]
-    assert cali["cod_dpto"] == "76" and cali["nivel"] == "alto" and cali["probabilidad"] == 0.62
-    assert cali["casos_4s"] == 149 + 150 + 151 + 152 and cali["casos_anio"] == sum(range(148, 153))
-    assert cali["poblacion"] == 2_200_000 and cali["irca"] is None  # Cali no tiene paquete en las pruebas
+    # Lo observado, lo estimado, el contexto y la comunidad van en bloques separados.
+    assert set(cali) >= {"observado", "modelo", "contexto", "comunidad"}
+    assert cali["modelo"] == {"nivel": "alto", "probabilidad": 0.62}
+    assert cali["observado"]["casos_4s"] == 149 + 150 + 151 + 152 and cali["observado"]["casos_anio"] == sum(range(148, 153))
+    assert cali["observado"]["semanas_sobre_canal_4s"] == 4  # 149-152 casos sobre un canal de 80
+    assert tulua["observado"]["semanas_sobre_canal_4s"] == 0  # sin canal calculado
+    assert cali["contexto"]["poblacion"] == 2_200_000 and cali["contexto"]["irca"] is None
     # Señales de 7 días: Cali 7 reportes; Tuluá 6 tests + 2 reportes. De 1 a 4 saldría null.
-    assert cali["senales_7d"] == 7 and tulua["senales_7d"] == 8
-    assert tulua["anios_con_brote_5"] == 4 and tulua["altitud_m"] is None  # del paquete y de la tabla municipio
+    assert cali["comunidad"]["senales_7d"] == 7 and tulua["comunidad"]["senales_7d"] == 8
+    assert tulua["observado"]["anios_con_brote_5"] == 4
+
+
+def test_backtest_no_entra_al_mapa(client):
+    """Una predicción del backtest más reciente que la vigente no puede salir como predicción del mapa."""
+    with SessionLocal() as db:
+        db.add(m.PrediccionRiesgo(cod_divipola="76834", anio=2025, semana_epi=1, probabilidad=0.99, nivel="alto",
+                                  version_modelo="1.0.0-backtest"))
+        db.commit()
+    try:
+        d = client.get("/v1/mapa/nacional").json()
+        assert (d["modelo"]["anio"], d["modelo"]["semana"]) == (2024, 48)
+        tulua = next(x for x in d["municipios"] if x["cod"] == "76834")
+        assert tulua["modelo"]["probabilidad"] == 0.1
+        assert client.get("/v1/mapa/riesgo?nivel=municipio").json()["semana"] == 48
+    finally:
+        with SessionLocal() as db:
+            db.query(m.PrediccionRiesgo).filter(m.PrediccionRiesgo.version_modelo.like("%-backtest")).delete(
+                synchronize_session=False)
+            db.commit()
