@@ -90,3 +90,51 @@ tabla_u.to_csv(EXPORT / 'experimentos_umbral_modelo_a.csv', index=False)
 tabla_bx.to_csv(EXPORT / 'experimentos_modelo_b.csv', index=False)
 pd.DataFrame([r['fila'] for r in list(res4.values()) + list(res_x.values())]).to_csv(EXPORT / 'experimentos_limite_futuro.csv', index=False)
 print('Guardado en', EXPORT)
+
+# %% X5 · Exportar el ganador: conectado v4 + límite futuro, umbral por sensibilidad del 85 % (fuera de muestra)
+# Niveles: "medio" = umbral que detecta el 85 % de los brotes en la validación temporal (cumple los mínimos en 2023-2024).
+#          "alto"  = probabilidad calibrada (isotónica fuera de muestra) >= 0,5 (15 % de falsos positivos en 2023-2024).
+r = dict(res_x['conectado v4 + límite futuro'])
+oof, ok = r['oof'], ~np.isnan(r['oof'])
+u_medio = umbral_recall(y4[ok], oof[ok], meta=0.85)
+cand = np.unique(oof[ok]); u_alto = float(cand[r['iso'].predict(cand) >= 0.5].min())
+r['u'] = (u_medio, u_alto)
+nombre = 'modelo_riesgo_conectado'
+exportar_v4(r, nombre, f'requiere casos hasta t-{REZAGO} del municipio, su departamento y vecinos, y el límite del canal de t+2 a t+4')
+
+pt = r['pt']; yt = y4[TEST4]
+nivel_t = np.where(pt >= u_alto, 'alto', np.where(pt >= u_medio, 'medio', 'bajo'))
+m_medio = metricas(yt, (pt >= u_medio).astype(int), pt)
+m_alto = metricas(yt, (pt >= u_alto).astype(int))
+por_nivel = {n: {'semanas_%': round(float((nivel_t == n).mean() * 100), 1), 'terminaron_en_brote': round(float(yt[nivel_t == n].mean()), 3)}
+             for n in ('bajo', 'medio', 'alto')}
+meta = json.loads((EXPORT / f'{nombre}.json').read_text(encoding='utf-8'))
+meta |= {'version': '4.1.0',
+         'modelo': 'HistGradientBoosting (Optuna, validación temporal) con el límite del canal futuro',
+         'criterio_umbrales': f'medio = sensibilidad del 85 % y alto = probabilidad calibrada >= 0,5, ambos fijados con las '
+                              f'predicciones fuera de muestra de {VAL_ANIOS}',
+         'metricas_test': {k: round(float(v), 4) for k, v in m_medio.items()} | {'Brier calibrado': round(float(r['fila']['Brier calibrado']), 4)},
+         'metricas_test_umbral_alto': {k: round(float(v), 4) for k, v in m_alto.items()},
+         'niveles_test': por_nivel,
+         'advertencia': 'La prueba 2023-2024 ya se había mirado y el criterio de umbral se eligió comparando 5 opciones en ella: '
+                        'las cifras pueden ser optimistas. La prueba limpia es 2025.'}
+meta['definicion_variables_nuevas'] |= {
+    'log_lim_fut_min': 'log(1 + mínimo del límite del canal endémico en t+2, t+3 y t+4); el límite sale de los 5 años anteriores',
+    'log_lim_fut_max': 'log(1 + máximo del límite del canal en t+2..t+4)',
+    'lim_fut_bajo3': '1 si el mínimo del límite en t+2..t+4 es menor que 3 (entonces manda la regla de 3 casos), si no 0',
+    'log_lim_vs_hist': 'log_lim_fut_min - log_casos_hist_semana',
+    'brecha_fut_rez': 'log_casos_rez - log_lim_fut_min',
+    'brecha_fut_4s_rez': 'log(1 + casos de t-5 a t-2 / 4) - log_lim_fut_min'}
+(EXPORT / f'{nombre}.json').write_text(json.dumps(meta, ensure_ascii=False, indent=2, default=str))
+
+# backtest 2023-2024 con el mismo formato que backtest_2023_2024.csv (lo carga la API en la serie del municipio)
+dt_ = D4[TEST4]
+pd.DataFrame({'cod_divipola': dt_.cod_mpio.values, 'anio': dt_.anio.values, 'semana_epi': dt_.semana.values,
+              'probabilidad': np.round(pt, 4), 'nivel': nivel_t, 'casos_reales': dt_.casos.values,
+              'brote_semana': dt_.brote_sem.values, 'brote_t2_t4': yt}).to_csv(EXPORT / 'backtest_conectado_2023_2024.csv', index=False)
+# muestra de variables con su llave para comprobar una implementación de las variables en la API o el pipeline
+idx = np.random.default_rng(SEMILLA).choice(np.where(TEST4)[0], 300, replace=False)
+D4.iloc[idx][['cod_mpio', 'anio', 'semana'] + r['feats']].assign(p_esperada=r['m'].predict_proba(
+    D4.iloc[idx][r['feats']].to_numpy(np.float32))[:, 1]).to_csv(EXPORT / 'variables_conectado_muestra.csv', index=False)
+print('umbrales', round(u_medio, 4), round(u_alto, 4), '· medio', {k: round(float(v), 3) for k, v in m_medio.items()})
+print('alto', {k: round(float(v), 3) for k, v in m_alto.items()}, '· niveles', por_nivel)

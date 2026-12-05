@@ -56,7 +56,8 @@ def cargar(nombre: str) -> Modelo:
 
 def manifiesto() -> dict:
     out = {}
-    for nombre in ("riesgo", "sintomas"):
+    # riesgo_conectado: Modelo A con casos recientes (v4.1). Solo lo usa quien tenga casos semanales; la app no lo descarga
+    for nombre in ("riesgo", "sintomas", "riesgo_conectado"):
         m = cargar(nombre)
         archivos = m.version != "falso"
         out[nombre] = {"version": m.version,
