@@ -23,6 +23,7 @@ Este archivo es el tablero de avance del equipo. Cada quien mantiene al día **s
 4. **Tarea a medias o bloqueada:** se deja `- [ ]` y se agrega al final `(en curso)` o `(bloqueada: motivo)`. Por ejemplo: `- [ ] Endpoint /v1/sync (bloqueada: falta contrato 4)`.
 5. **Hitos:** quien entrega un hito de "Orden de hitos" pone `✅` al inicio de su línea cuando lo cumple.
 6. **Tarea nueva que no estaba:** se agrega en el bloque que corresponde de tu sección, con `- [ ]`.
+7. **Librería nueva = dependencia en el mismo commit:** `backend/requirements.txt` (con versión fija), `scripts/requirements.txt` o el `package.json` de la app o del panel (con `npm install`, subiendo `package-lock.json`). Una tarea no se marca si la parte no instala en un entorno limpio. Detalle en `AGENTS.md`, regla 12.
 
 **Documentar (cada tarea deja rastro escrito):**
 - **Qué se hizo y cómo se usa:** en el README de tu carpeta (`backend/README.md`, `data_pipeline/README.md`, `ml/README.md`, `frontend/app/README.md`, `frontend/panel/README.md`). Debe decir cómo se corre, cómo se prueba y qué falta.
@@ -92,20 +93,20 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 
 ### 1. Datos y decisión del Modelo B
 
-- [ ] Abrir Colab y cargar los datos de síntomas. Opción rápida: `!git clone` del repo + `!python scripts/download_data.py --only casos_bucaramanga,casos_tulua,casos_casanare`.
-- [ ] Explorar `clasfinal`:
+- [x] Abrir Colab y cargar los datos de síntomas. Opción rápida: `!git clone` del repo + `!python scripts/download_data.py --only casos_bucaramanga,casos_tulua,casos_casanare`. → `ml/notebooks/modelos_dengue_colab.ipynb`, `ml/README.md`
+- [x] Explorar `clasfinal`: → `ml/README.md`, `ml/notebooks/modelos_dengue_colab.ipynb` (B1 y B2)
   - Unificar Bucaramanga: `1` y `DENGUE-89SIN-89SIGNOS-89DE-89ALARMA` → 1 (sin signos); `2` y `DENGUE-89CON-89SIGNOS...` → 2 (con signos); `3` y `DENGUE-89GRAVE` → 3 (grave). Descartar `0` y `-89`.
   - En Tuluá, `1.0` = `1` y `2.0` = `2`.
   - Contar clases por ciudad y por año.
-- [ ] **Proponer al equipo** el camino del Modelo B, con los conteos en la mano:
+- [x] **Proponer al equipo** el camino del Modelo B, con los conteos en la mano: → `AGENTS.md` sección 3
   - **Camino 1:** "¿me hago la prueba?", con negativos de Bangladesh o Ecuador. Requiere descargar y armonizar esas bases.
   - **Camino 2:** "¿riesgo de complicarse?" (con signos de alarma o grave, frente a sin signos), solo con datos de Colombia: entrenar con Bucaramanga y validar con Tuluá.
-- [ ] **Borrador del contrato 1:** variables de cada modelo con nombre, tipo, unidad, rango y orden. Si la decisión cambia algo, se actualiza y se avisa a Isabella y José David.
+- [x] **Borrador del contrato 1:** variables de cada modelo con nombre, tipo, unidad, rango y orden. Si la decisión cambia algo, se actualiza y se avisa a Isabella y José David. → `docs/contratos.md`, contrato 1
 - [ ] Llevar a los mentores de Loka la definición de brote y la pregunta del Modelo B.
 
 ### 2. Modelo B versión 0
 
-- [ ] Mapear las columnas SIVIGILA al esquema común:
+- [x] Mapear las columnas SIVIGILA al esquema común: → `ml/README.md`, `ml/notebooks/modelos_dengue_colab.ipynb` (B1)
 
 | SIVIGILA | Variable del modelo |
 | --- | --- |
@@ -117,60 +118,60 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
   **Decidido (4-dic): camino 2.** 10 variables en ese orden (contrato 1). Vómito, dolor abdominal y sangrado no entran: son signos de alarma.
 
   Los valores van `1` = sí y `2` = no, que se convierte a 0. Hay que revisar los valores raros, como `fiebre` = 3.
-- [ ] **Ojo con la fuga de información:** la etiqueta "con signos de alarma" se define por los signos de alarma. Por eso `dolor_abdo`, `vomito` persistente, `somnolenci`, `hipotensio`, `hepatomeg`, `hem_mucosa`, `caida_plaq`, `aum_hemato`, `acum_liqui`, `pac_hos_` y `conducta` **no pueden ser variables**. Solo se usan síntomas tempranos y edad.
-- [ ] Partición:
+- [x] **Ojo con la fuga de información:** la etiqueta "con signos de alarma" se define por los signos de alarma. Por eso `dolor_abdo`, `vomito` persistente, `somnolenci`, `hipotensio`, `hepatomeg`, `hem_mucosa`, `caida_plaq`, `aum_hemato`, `acum_liqui`, `pac_hos_` y `conducta` **no pueden ser variables**. Solo se usan síntomas tempranos y edad. → `ml/README.md`
+- [x] Partición: → `ml/README.md` (la red elegida usa además el 15 % más antiguo de Tuluá)
   - Entrenar con Bucaramanga y validar y probar con Tuluá (validación externa). Si hay tiempo, también partición temporal por `fec_not`.
-- [ ] Entrenar las 4 alternativas con la misma partición:
+- [ ] Entrenar las 4 alternativas con la misma partición: (en curso: en la alternativa 1 se usó la regla de grupos de riesgo de la OPS; la definición de caso se aplica en las reglas de la app, no como modelo. Ver `ml/README.md`)
   1. Definición de caso OPS (regla: fiebre + 2 síntomas típicos).
   2. Regresión logística calibrada.
   3. Random Forest.
   4. SVM RBF calibrada.
-- [ ] Métricas:
+- [x] Métricas: → `ml/README.md`, `ml/export/modelo_sintomas.json`
   - Sensibilidad para los casos que se complican (la prioritaria), especificidad, ROC-AUC y Brier.
   - `umbrales.prioridad_hoy` elegido en validación. El JSON lleva `variables`, `entrada_onnx` y `umbrales`.
-- [ ] **Exportar la versión 0** a `ml/export/`:
+- [x] **Exportar la versión 0** a `ml/export/`: → `ml/export/`, contrato 1 (exportado desde PyTorch por ser una red)
   - `modelo_sintomas.onnx` (skl2onnx, `zipmap=False`).
   - `modelo_sintomas.json` (formato del documento de solución).
   - `casos_prueba_sintomas.json` (20 entradas con la probabilidad esperada).
   - Verificar con `onnxruntime` en Colab que el ONNX da lo mismo que scikit-learn (diferencia < 0,0001).
-- [ ] PR a `develop` y avisar a Isabella y José David.
+- [x] PR a `develop` y avisar a Isabella y José David. → PR #3, contrato 1
 
 ### 3. Modelo A (riesgo de brote)
 
-- [ ] Recibir `municipio_semana.csv` de José David. Mientras llega, prototipar con `sivigila_2022_2024.csv` y `opendengue_colombia.csv`.
-- [ ] Construir la etiqueta: `brote = 1` si en alguna semana t+2 a t+4 los casos superan el percentil 75 del canal endémico de esa semana (5 años previos) **y** hay al menos 3 casos. Etiquetas desde 2012.
-- [ ] Variables del documento de solución:
+- [ ] Recibir `municipio_semana.csv` de José David. Mientras llega, prototipar con `sivigila_2022_2024.csv` y `opendengue_colombia.csv`. (en curso: la serie se construyó en el cuaderno desde OpenDengue y SIVIGILA; no se usó ese archivo)
+- [x] Construir la etiqueta: `brote = 1` si en alguna semana t+2 a t+4 los casos superan el percentil 75 del canal endémico de esa semana (5 años previos) **y** hay al menos 3 casos. Etiquetas desde 2012. → `ml/README.md`, cuaderno (A5)
+- [ ] Variables del documento de solución: (en curso: el modelo usa otras 12 variables, con anomalías en vez de percentiles; ver contrato 1)
   - `altitud_m`, `pct_urbano`, `temp_normal`, `incid_hist_semana`, `anios_con_brote_5`.
   - `sem_sin` y `sem_cos`.
   - `lluvia_2s`, `lluvia_4s`, `temp_2s`, `humedad_2s`, como percentil del municipio.
   - `oni`.
   - Ninguna puede ver datos posteriores a t.
-- [ ] Partición temporal: entrenar 2012–2021, umbral e hiperparámetros con 2022, test 2023–2024 **una sola vez**.
-- [ ] Las 5 alternativas:
+- [ ] Partición temporal: entrenar 2012–2021, umbral e hiperparámetros con 2022, test 2023–2024 **una sola vez**. (en curso: la partición se cumple, pero la prueba se miró más de una vez; ver `ml/README.md`, "Decisiones")
+- [x] Las 5 alternativas: → `ml/README.md`
   1. Canal endémico (referencia de C1).
   2. Persistencia estacional.
   3. Regresión logística balanceada.
   4. Random Forest (`max_depth` ≤ 12, ≤ 200 árboles, ONNX < 5 MB).
   5. SVM RBF calibrada.
-- [ ] Métricas:
+- [ ] Métricas: (en curso: faltan falsas alarmas por municipio y año, y con/sin 2020)
   - Recall, precisión, F1, PR-AUC, Brier y curva de calibración.
   - **Semanas de anticipación frente al canal endémico** y falsas alarmas por municipio y año.
   - Desglose por tamaño de municipio.
-  - Con y sin 2020.
+  - Con y sin 2020. (pendiente: no se hizo)
 - [ ] Experimentos para C3:
-  - Quitar el clima y medir cuánto aporta.
+  - Quitar el clima y medir cuánto aporta. (pendiente: no se hizo)
   - Versión con casos recientes, para mostrar cuánto aportaría si una secretaría conectara su flujo semanal.
   - IRCA como variable extra.
-- [ ] **Exportar** a `ml/export/`:
+- [x] **Exportar** a `ml/export/`: → `ml/export/`, `ml/README.md`, contrato 1
   - `modelo_riesgo.onnx`, `modelo_riesgo.json` (con umbrales bajo / medio / alto e importancias por permutación) y `casos_prueba_riesgo.json`.
   - **`backtest_2023_2024.csv`** (municipio, año, semana, probabilidad, nivel, casos reales), para que María Juliana pinte la serie y el mapa con predicciones reales.
 
 ### 4. Cifras para la presentación
 
-- [ ] Tabla de métricas por alternativa, para A y B.
-- [ ] Gráfica de semanas de anticipación frente al canal endémico, con un ejemplo de municipio real.
-- [ ] Curva de calibración del Modelo A.
-- [ ] Tabla de "dónde falla cada alternativa": municipios pequeños, brotes no climáticos, síntomas parecidos a otras virosis.
+- [x] Tabla de métricas por alternativa, para A y B. → `ml/README.md`, `ml/export/metricas_modelos.csv`
+- [ ] Gráfica de semanas de anticipación frente al canal endémico, con un ejemplo de municipio real. (en curso: hay histograma en la figura A9; falta el ejemplo de un municipio)
+- [x] Curva de calibración del Modelo A. → `ml/figuras/A9_anticipacion_calibracion_importancia.png`
+- [ ] Tabla de "dónde falla cada alternativa": municipios pequeños, brotes no climáticos, síntomas parecidos a otras virosis. (en curso: texto y tabla por tamaño en `ml/README.md`; no se midieron brotes no climáticos ni otras virosis)
 - [ ] La frase de C1 con números reales: "detecta X % de los brotes con Y semanas de anticipación frente al canal endémico, con Z falsas alarmas por municipio al año".
 - [ ] Guardar las figuras en `ml/figuras/` y pasarlas a María Juliana.
 
@@ -206,7 +207,7 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 - [x] Borradores de los **contratos 2** (paquete del municipio), **4** (lote de sync, con Luis) y **7** (GeoJSON). Endpoints públicos (parte del contrato 3). → `docs/contratos.md`
 - [x] Esqueleto de `backend/`:
   - `app/main.py` con `/v1/salud`, `app/db.py`, `app/models.py` y `requirements.txt` con versiones fijas. → `backend/README.md`
-- [ ] Crear la base PostgreSQL en Supabase o Neon y el Web Service en Render. (Supabase hecho y cargado; falta Render con `render.yaml`.) Variables de entorno: `DATABASE_URL`, `JWT_SECRET` y `CORS_ORIGINS`.
+- [ ] Crear la base PostgreSQL en Supabase o Neon y el Web Service en Render. (Supabase hecho y cargado; Web Service creado por Luis en https://alerta-dengue-api.onrender.com, base y login verificados; falta que despliegue `develop` y `CORS_ORIGINS` con las URLs de la app y el panel. → `backend/README.md`) Variables de entorno: `DATABASE_URL`, `JWT_SECRET` y `CORS_ORIGINS`.
 - [x] Esqueleto de `data_pipeline/` con `run.py` (`python -m data_pipeline.run`). → `data_pipeline/README.md`
 
 ### 2. Serie municipio × semana para Carol
@@ -258,7 +259,7 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 ### 5. Cierre: prueba final y presentación
 
 - [ ] Despertar la API (`/v1/salud`) antes de la prueba de punta a punta y 5 minutos antes de presentar.
-- [ ] Sección de datos del README: cómo reproducir desde cero, fuentes y el paso manual del DANE.
+- [x] Sección de datos del README: cómo reproducir desde cero, fuentes y problemas. Ya no hay paso manual del DANE (población desde la grilla). → `README.md`, sección "Datos"
 - [ ] Diapositiva de ingeniería de datos (C2): fuentes, pipeline y problemas encontrados con cantidades.
 - [ ] Hacer el merge `develop` → `main`, junto con María Juliana.
 
