@@ -33,6 +33,8 @@ export default function Centros() {
     return filtrada.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity) || a.nombre.localeCompare(b.nombre))
   }, [paquete, yo, soloUrgencias])
 
+  // La lista ya va ordenada por distancia: el primero con distancia conocida es el más cercano.
+  const cercanoId = lista[0]?.km != null ? lista[0].id : null
   const hayCoords = lista.some((c) => c.lat !== null)
   const nombreMunicipio = municipio ? titulo(municipio.nombre) : ''
 
@@ -57,7 +59,7 @@ export default function Centros() {
 
         {hayCoords && (enLinea ? (
           <Suspense fallback={<p role="status" className="text-petroleo-suave">Cargando mapa…</p>}>
-            <MapaCentros centros={lista} yo={yo} />
+            <MapaCentros centros={lista} yo={yo} cercanoId={cercanoId} />
           </Suspense>
         ) : (
           <Aviso tipo="alerta">
@@ -93,6 +95,11 @@ export default function Centros() {
               const tel = enlaceLlamar(c.telefono)
               return (
                 <li key={c.id} className="fila-lista">
+                  {c.id === cercanoId && (
+                    <p className="mb-1 inline-flex items-center gap-1 rounded-pill bg-agua px-3 text-aux font-bold text-petroleo">
+                      <Icono nombre="ubicacion" className="h-4 w-4 text-turquesa-texto" />El más cercano
+                    </p>
+                  )}
                   <div className="flex items-start justify-between gap-3">
                     <h2 className="text-label">{c.nombre}</h2>
                     {c.tiene_urgencias && (
@@ -118,7 +125,7 @@ export default function Centros() {
         )}
 
         <p className="text-aux text-petroleo-suave">
-          Ante una urgencia llama al <a href="tel:123" className="font-bold text-turquesa underline underline-offset-4">123</a>. Cómo llegar necesita internet.
+          Ante una urgencia llama al <a href="tel:123" className="font-bold text-turquesa-texto underline underline-offset-4">123</a>. Cómo llegar necesita internet.
         </p>
       </div>
     </RequiereMunicipio>

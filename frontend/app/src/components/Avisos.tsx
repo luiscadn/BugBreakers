@@ -32,7 +32,7 @@ export function AvisosResultado({ incluir, extra = [] }: { incluir: ('noDiagnost
   const textos = [...extra, ...incluir.map((k) => TEXTOS[k])].filter((t, i, l) => l.indexOf(t) === i)
   return (
     <aside className="contenedor-info space-y-3" aria-label="Avisos importantes">
-      {textos.map((t) => <p key={t} className="flex gap-3"><Icono nombre="info" className="mt-0.5 h-5 w-5 shrink-0 text-turquesa" /><span>{t}</span></p>)}
+      {textos.map((t) => <p key={t} className="flex gap-3"><Icono nombre="info" className="mt-0.5 h-5 w-5 shrink-0 text-turquesa-texto" /><span>{t}</span></p>)}
     </aside>
   )
 }
@@ -45,7 +45,7 @@ export function Aviso({ tipo = 'info', children }: { tipo?: 'info' | 'alerta' | 
   const icono = tipo === 'info' ? 'info' : 'alerta'
   return (
     <div role={tipo === 'info' ? 'note' : 'alert'} className={`flex gap-3 rounded-contenedor border-l-[6px] p-4 text-petroleo ${c}`}>
-      <Icono nombre={icono} className={`mt-0.5 h-5 w-5 shrink-0 ${tipo === 'error' ? 'text-urgencia' : tipo === 'alerta' ? 'text-riesgo-moderado' : 'text-turquesa'}`} />
+      <Icono nombre={icono} className={`mt-0.5 h-5 w-5 shrink-0 ${tipo === 'error' ? 'text-urgencia' : tipo === 'alerta' ? 'text-riesgo-moderado' : 'text-turquesa-texto'}`} />
       <div className="min-w-0">{children}</div>
     </div>
   )

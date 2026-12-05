@@ -7,10 +7,10 @@ export default {
     extend: {
       colors: {
         // 1) Primitivos de marca
-        petroleo: { DEFAULT: '#103E43', suave: '#517172' }, // suave = petróleo al 72 % sobre marfil (4.8:1)
+        petroleo: { DEFAULT: '#103E43', suave: '#4A6A6B' }, // suave: texto secundario, ≥4.6:1 sobre marfil, blanco y agua
         brote: { DEFAULT: '#BDE78D', oscuro: '#AED482' },
         marfil: '#F8F5EB',
-        turquesa: '#287C79',
+        turquesa: { DEFAULT: '#287C79', texto: '#226F6C' }, // texto: ≥4.6:1 también sobre agua
         arcilla: '#F1C29B', // solo acento gráfico, nunca texto
         agua: '#D3E8E4',
         blanco: '#FFFFFF',

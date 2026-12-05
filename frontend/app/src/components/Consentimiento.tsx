@@ -27,11 +27,13 @@ export default function Consentimiento({ etiquetaBoton, etiquetaConEnvio, obliga
       <div role="status" className="rounded-contenedor border-l-[6px] border-riesgo-bajo bg-riesgo-bajo-fondo p-5 text-petroleo">
         <p className="flex items-center gap-2 text-label"><Icono nombre="check" className="h-5 w-5 text-riesgo-bajo" />Guardado en tu teléfono</p>
         <p className="mt-1">
-          {guardado.consentimiento
-            ? enLinea
-              ? `Se enviará de forma anónima en unos segundos. Por enviar: ${pendientes}.`
-              : `Se enviará de forma anónima cuando haya internet. Por enviar: ${pendientes}.`
-            : 'Quedó solo en tu teléfono. No se enviará nada.'}
+          {!guardado.consentimiento
+            ? 'Quedó solo en tu teléfono. No se enviará nada.'
+            : pendientes === 0
+              ? 'Ya se envió de forma anónima.'
+              : enLinea
+                ? 'Se enviará de forma anónima en unos segundos.'
+                : 'Se enviará de forma anónima cuando haya internet.'}
         </p>
       </div>
     )

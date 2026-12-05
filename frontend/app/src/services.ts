@@ -13,7 +13,7 @@ export * from './logic/mock'
 
 export {
   ubicacionActual, paqueteMunicipio, iniciarAutoSync, verificarManifiestoModelos,
-  centrosOrdenados, haversineKm, redondearCeldaGeo, cargarMunicipiosCoords,
+  centrosOrdenados, haversineKm, redondearCeldaGeo, cargarMunicipiosCoords, construirUrlApi,
 } from './offline'
 export type {
   EstadoSync,
@@ -47,8 +47,22 @@ export async function listarRegistros(): Promise<Registro[]> {
 
 export const pendientes = offline.pendientes
 
+/** Aviso interno: empezó un envío manual (la píldora de la barra superior dice "Enviando…"). */
+export const EVENTO_ENVIO_INICIADO = 'envio-iniciado'
+
+/** Detalle de `registros-cambiaron` al terminar un envío: `errorRed` viene del error_red del resultado. */
+export interface DetalleFinEnvio { errorRed: boolean }
+
 export async function enviarAhora() {
-  try { return await offline.enviarAhora() } finally { avisarCambio() }
+  window.dispatchEvent(new Event(EVENTO_ENVIO_INICIADO))
+  let errorRed = true
+  try {
+    const r = await offline.enviarAhora()
+    errorRed = Boolean(r.error_red)
+    return r
+  } finally {
+    window.dispatchEvent(new CustomEvent<DetalleFinEnvio>(EVENTO_REGISTROS, { detail: { errorRed } }))
+  }
 }
 
 export async function borrarMisDatos(): Promise<void> {

@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { cargarMunicipios } from '../api/municipios'
 import {
-  EVENTO_REGISTROS, iniciarAutoSync, paqueteMunicipio, pendientes as contarPendientes,
-  redondearCeldaGeo, ubicacionActual, verificarManifiestoModelos, type PaqueteLocal,
+  EVENTO_ENVIO_INICIADO, EVENTO_REGISTROS, iniciarAutoSync, paqueteMunicipio, pendientes as contarPendientes,
+  redondearCeldaGeo, ubicacionActual, verificarManifiestoModelos, type DetalleFinEnvio, type PaqueteLocal,
 } from '../services'
 import type { Municipio } from '../types'
 
@@ -77,13 +77,28 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   // Envío automático (al abrir y al volver el internet) y revisión de versiones de modelos.
   useEffect(() => {
     const alVolverInternet = () => setEnviando(true)
+    // Envío manual (Mis datos): enciende "Enviando…" y al terminar refleja el error_red del resultado.
+    const alIniciarEnvio = () => setEnviando(true)
+    const alTerminarEnvio = (e: Event) => {
+      const detalle = (e as CustomEvent<DetalleFinEnvio | undefined>).detail
+      if (!detalle) return
+      setEnviando(false)
+      setErrorEnvio(detalle.errorRed)
+    }
     window.addEventListener('online', alVolverInternet)
+    window.addEventListener(EVENTO_ENVIO_INICIADO, alIniciarEnvio)
+    window.addEventListener(EVENTO_REGISTROS, alTerminarEnvio)
     const pararAuto = iniciarAutoSync((r) => {
       setPendientes(r.pendientes)
       setEnviando(false)
       setErrorEnvio(Boolean(r.error_red))
     })
-    const parar = () => { pararAuto(); window.removeEventListener('online', alVolverInternet) }
+    const parar = () => {
+      pararAuto()
+      window.removeEventListener('online', alVolverInternet)
+      window.removeEventListener(EVENTO_ENVIO_INICIADO, alIniciarEnvio)
+      window.removeEventListener(EVENTO_REGISTROS, alTerminarEnvio)
+    }
     verificarManifiestoModelos().catch(() => undefined)
     return parar
   }, [])

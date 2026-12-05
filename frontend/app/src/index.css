@@ -6,7 +6,7 @@
 
 @layer base {
   /* scroll-padding: la barra superior y la inferior (fijas) no deben tapar lo que recibe el foco. */
-  html { -webkit-text-size-adjust: 100%; background-color: theme('colors.marfil'); scroll-padding: 104px 0 96px; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; background-color: theme('colors.marfil'); scroll-padding: 104px 0 160px; -webkit-tap-highlight-color: transparent; }
   body { @apply bg-marfil font-sans text-body text-petroleo antialiased; }
   a, button, input, select, textarea, label, summary { touch-action: manipulation; }
   h1, h2, h3 { @apply font-display text-petroleo; text-wrap: balance; }
@@ -23,7 +23,7 @@
   .btn-primario { @apply bg-brote text-petroleo hover:bg-brote-oscuro active:bg-brote-oscuro; }
   .btn-secundario { @apply border-2 border-petroleo bg-blanco text-petroleo hover:bg-agua; }
   .btn-urgente { @apply bg-urgencia text-blanco hover:bg-urgencia-oscuro active:bg-urgencia-oscuro; }
-  .btn-fantasma { @apply min-h-tactil w-auto bg-transparent px-3 text-turquesa underline-offset-4 hover:underline; }
+  .btn-fantasma { @apply min-h-tactil w-auto bg-transparent px-3 text-turquesa-texto underline-offset-4 hover:underline; }
 
   /* Contenedor informativo: avisos obligatorios, "cómo funciona", estados vacíos. */
   .contenedor-info { @apply rounded-contenedor bg-agua p-5 text-petroleo; }
@@ -35,6 +35,9 @@
   /* Campos de formulario: blanco, borde turquesa 2 px, radio 8. */
   .campo { @apply block min-h-tactil w-full rounded-control border-2 border-turquesa bg-blanco px-4 py-3 font-sans text-body text-petroleo placeholder:text-petroleo-suave; }
   .campo[aria-invalid='true'] { @apply border-urgencia; }
+  /* Sin las flechas nativas del input numérico: el paso se hace con los botones de menos y más. */
+  .campo[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+  .campo[type='number']::-webkit-inner-spin-button, .campo[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
   /* Píldoras de estado (radio 999). */
   .pildora { @apply inline-flex min-h-[32px] items-center gap-2 rounded-pill px-3 text-aux font-bold text-petroleo; }
