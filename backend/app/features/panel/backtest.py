@@ -1,7 +1,8 @@
 """Carga el backtest del Modelo A (ml/export/backtest_2023_2024.csv) en `prediccion_riesgo`.
 
-    python -m app.features.panel.backtest            # carga o reemplaza el backtest
-    python -m app.features.panel.backtest --borrar   # lo quita
+    python -m app.features.panel.backtest                  # carga el del conectado v4.1 (si está) o el del base
+    python -m app.features.panel.backtest --modelo base    # carga el del modelo base
+    python -m app.features.panel.backtest --borrar         # lo quita
 
 Con esto la serie del municipio muestra lo que el modelo predijo en 2023–2024 junto a los casos reales.
 Son predicciones del modelo real sobre el periodo de prueba, no datos simulados. Se guardan con
@@ -25,18 +26,24 @@ from ...db import SessionLocal, crear_tablas
 
 SUFIJO = "-backtest"
 ARCHIVO = "backtest_2023_2024.csv"
+# Cada modelo con su archivo de predicciones 2023-2024 y su JSON (de ahí sale la versión). Solo se carga uno a la vez.
+ARCHIVOS = {"conectado": ("backtest_conectado_2023_2024.csv", "modelo_riesgo_conectado.json"),
+            "base": (ARCHIVO, "modelo_riesgo.json")}
 
 
 def borrar(db) -> None:
     db.execute(delete(m.PrediccionRiesgo).where(m.PrediccionRiesgo.version_modelo.like(f"%{SUFIJO}")))
 
 
-def cargar_backtest(carpeta: Path | None = None) -> dict:
+def cargar_backtest(carpeta: Path | None = None, modelo: str = "conectado") -> dict:
     carpeta = carpeta or get_settings().modelos_dir
-    ruta = carpeta / ARCHIVO
+    if modelo == "conectado" and not (carpeta / ARCHIVOS["conectado"][0]).exists():
+        modelo = "base"
+    archivo, json_modelo = ARCHIVOS[modelo]
+    ruta = carpeta / archivo
     if not ruta.exists():
         raise SystemExit(f"No está {ruta}. Lo exporta el notebook del Modelo A (ml/).")
-    meta = carpeta / "modelo_riesgo.json"
+    meta = carpeta / json_modelo
     version = json.loads(meta.read_text(encoding="utf-8")).get("version", "?") if meta.exists() else "?"
     ahora = dt.datetime.now(dt.timezone.utc)
 
@@ -57,22 +64,24 @@ def cargar_backtest(carpeta: Path | None = None) -> dict:
         for i in range(0, len(filas), 5_000):
             db.execute(insert(m.PrediccionRiesgo), filas[i:i + 5_000])
         db.commit()
-    return {"filas": len(filas), "municipios": len({f["cod_divipola"] for f in filas}),
+    return {"modelo": modelo, "version": f"{version}{SUFIJO}"[:20], "filas": len(filas), "municipios": len({f["cod_divipola"] for f in filas}),
             "sin_municipio_en_la_base": len(sin_municipio)}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--borrar", action="store_true")
-    if ap.parse_args().borrar:
+    ap.add_argument("--modelo", choices=list(ARCHIVOS), default="conectado")
+    args = ap.parse_args()
+    if args.borrar:
         crear_tablas()
         with SessionLocal() as db:
             borrar(db)
             db.commit()
         print("ok backtest borrado")
         return
-    for clave, valor in cargar_backtest().items():
-        print(f"ok {clave}: {valor:,}")
+    for clave, valor in cargar_backtest(modelo=args.modelo).items():
+        print(f"ok {clave}: {valor:,}" if isinstance(valor, int) else f"ok {clave}: {valor}")
 
 
 if __name__ == "__main__":

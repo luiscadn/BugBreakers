@@ -2,6 +2,7 @@
 import { ColumnLayer, GeoJsonLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers'
 import { HeatmapLayer } from '@deck.gl/aggregation-layers'
 import type { Layer, PickingInfo } from '@deck.gl/core'
+import { CollisionFilterExtension } from '@deck.gl/extensions'
 import type { Feature, Geometry, Point } from 'geojson'
 import {
   centroCaja,
@@ -192,10 +193,11 @@ export function capasDeck(e: Entrada): Layer[] {
   }
 
   // Rótulos: nombres de departamento en el país; puesto en el ranking dentro de un departamento.
-  const rotulos: { pos: [number, number]; texto: string }[] = e.depto
-    ? e.ranking.slice(0, 10).map((m, i) => ({ pos: [m.lon, m.lat], texto: `${i + 1} · ${nombreTitulo(m.nombre)}` }))
+  // `prioridad` decide cuál se queda cuando dos rótulos se pisan: el mejor puesto del ranking gana.
+  const rotulos: { pos: [number, number]; texto: string; prioridad: number }[] = e.depto
+    ? e.ranking.slice(0, 10).map((m, i) => ({ pos: [m.lon, m.lat], texto: `${i + 1} · ${nombreTitulo(m.nombre)}`, prioridad: 10 - i }))
     : e.capas.departamentos
-      ? e.geoDep.features.map((f) => ({ pos: centroCaja(f.geometry), texto: nombreTitulo(f.properties.nombre) }))
+      ? e.geoDep.features.map((f) => ({ pos: centroCaja(f.geometry), texto: nombreTitulo(f.properties.nombre), prioridad: 0 }))
       : []
   if (rotulos.length) {
     L.push(
@@ -204,16 +206,22 @@ export function capasDeck(e: Entrada): Layer[] {
         data: rotulos,
         getPosition: (r: (typeof rotulos)[number]) => r.pos,
         getText: (r: (typeof rotulos)[number]) => r.texto,
-        getSize: e.depto ? 13 : 11,
-        getColor: [2, 72, 75],
+        // Texto oscuro con contorno blanco, nunca por debajo de 12 px (legible sobre el tema claro).
+        getSize: e.depto ? 13 : 12,
+        getColor: [10, 46, 48],
         fontFamily: 'system-ui, "Segoe UI", Roboto, sans-serif',
         fontWeight: 700,
-        outlineWidth: 3,
+        outlineWidth: 4,
         outlineColor: HALO,
         fontSettings: { sdf: true },
         characterSet: 'auto',
         billboard: true,
         getPixelOffset: e.depto ? [0, -14] : [0, 0],
+        // Los rótulos que se pisan no se dibujan: queda el de mayor prioridad.
+        extensions: [new CollisionFilterExtension()],
+        collisionEnabled: true,
+        getCollisionPriority: (r: (typeof rotulos)[number]) => r.prioridad,
+        collisionTestProps: { sizeScale: 1.6 },
       }),
     )
   }
