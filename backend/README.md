@@ -21,6 +21,14 @@ Sin `.env` usa SQLite local (`alerta_dengue.db`). Los ONNX se leen de `ml/export
 
 ## Despliegue en Render (Web Service)
 
+**URL:** https://alerta-dengue-api.onrender.com (documentación en `/docs`; la raíz redirige ahí). Lo administra Luis.
+
+Revisión del 4-dic (noche): la base y el login funcionan, pero el servicio corría código viejo (modelos en `falso`, sin los endpoints del panel). Para que quede bien:
+- **Branch:** `develop` (y `main` al final), con Auto-Deploy activado. Después de cambiar la rama: *Manual Deploy > Deploy latest commit*.
+- **`CORS_ORIGINS`:** las URLs de la app y del panel en Render, separadas por coma, sin `/` al final.
+- **Comprobar:** `GET /v1/salud` debe decir `"modelos": {"riesgo": "1.0.0", "sintomas": "2.0.0"}`.
+- **Plan gratis:** se duerme tras 15 min sin uso y tarda unos 50 s en despertar. Abrir `/v1/salud` unos minutos antes de la demo.
+
 - **Root directory:** `backend`
 - **Build command:** `pip install -r requirements.txt`
 - **Start command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
