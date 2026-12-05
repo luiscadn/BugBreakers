@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     jwt_secret: str = "solo-local-cambiar-en-produccion-con-32-o-mas-caracteres"
     # Dominios de la app y del panel, separados por coma.
     cors_origins: str = "http://localhost:5173,http://localhost:5174"
+    # La app y el panel desplegados en Render, sin depender de CORS_ORIGINS. El token va en Authorization, no en cookies.
+    cors_origin_regex: str = r"https://alerta-dengue-[a-z0-9-]+\.onrender\.com"
     version: str = "0.1.0"
     jwt_horas: int = 12
     # ONNX + JSON de Carol (ml/export). Sin archivos, la API usa un modelo falso que da 0,5.

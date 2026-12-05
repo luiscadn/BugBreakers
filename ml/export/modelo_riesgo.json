@@ -23,7 +23,7 @@
     "alto": 0.2354
   },
   "datos": "2007-2024, 142 municipios",
-  "balanceo": "submuestreo 1:1",
+  "balanceo": "sin balancear",
   "particion": "train 2012-2021, val 2022, test 2023-2024",
   "metricas_test": {
     "recall": 0.9551,
