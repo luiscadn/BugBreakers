@@ -163,7 +163,7 @@ python scripts/download_data.py --force               # volver a descargar todo
 - **Tamaño total con la descarga completa: unos 335 MB** (clima unos 255 MB, el resto unos 77 MB).
 - Si una fuente falla, las demás siguen, y al final el script dice qué repetir con `--only`.
 - El script valida que cada fuente traiga las columnas esperadas. Si una fuente cambia, falla con un mensaje claro.
-- **Paso manual (una sola vez):** población municipal del DANE. Ver B2.
+- **Sin pasos manuales:** la población sale de la grilla del DANE (`poblacion_grilla`). Ver B2.
 - Agentes de IA: antes de analizar, comprobar que exista `data/raw/<fuente>.csv`. Si no existe, correr el script; no descargar por otra vía.
 
 ### Archivos que deja el script
@@ -362,6 +362,8 @@ Tienen el esquema completo de la ficha SIVIGILA de dengue: síntomas, signos de 
 - Relacionados: `vcjz-niiq` (departamentos), `xaxy-8nri` (centros poblados), `pqwj-3fi4` (Divipola de MinSalud).
 
 ### B2. Población municipal (para calcular incidencia por 100 mil)
+
+- **En uso:** `poblacion_grilla.csv`, Censo 2018 sumado por municipio desde la grilla G3 (lo descarga el script). Lo de abajo, el Excel de proyecciones, queda como alternativa manual que no se usa.
 
 - No hay serie nacional municipal del DANE en datos.gov.co. Descargar el Excel de proyecciones municipales 2018–2042 (agosto de 2025) desde la página del DANE "Proyecciones de población" y guardarlo como `data/raw/dane_poblacion_municipal.xlsx`. Es manual y se hace una sola vez; el script imprime la URL al final.
 
