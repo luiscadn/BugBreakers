@@ -249,6 +249,12 @@ La prueba 2023–2024 ya se había mirado antes y los cinco criterios de umbral 
 - La v4 con Cali mejora la discriminación: ROC-AUC 0,716 en Tuluá y 0,727 en Bucaramanga, frente a 0,685 y 0,641 de la v1. Aun así, ninguna variante llega a ROC-AUC 0,75 ni a Brier < 0,20. Con las variables que trae la ficha, este parece el techo.
 - Para subirlo hacen falta variables clínicas que se puedan preguntar antes de la consulta: comorbilidades, náuseas, petequias. Las trae SINAN Brasil, pero hay que correrlo en Colab o en Linux, por el bloqueo de `pysus` en Windows.
 
+### Procedencia de los archivos (5-dic)
+
+- `export/modelo_riesgo_conectado.*`, `casos_prueba_riesgo_conectado.json`, `backtest_conectado_2023_2024.csv` y `variables_conectado_muestra.csv` salen de la corrida completa en PC: Optuna con 20 intentos en X1 y umbrales 0,3143 y 0,5479. El backtest cargado en la base corresponde a esta corrida.
+- Las tablas de `export/v4_local/`, incluidas X6–X9, y las de `export/v5_local/` salen de la corrida en Mac de `feature/mejoras`, en modo `--rapido` y con umbrales 0,3111 y 0,5352. Sus métricas difieren de las del modelo exportado en 0,001 a 0,003.
+- La próxima exportación debe subir la versión (4.2.0) y volver a cargar el backtest: `cd backend && python -m app.features.panel.backtest`.
+
 ### Qué falta para usar la v4
 
 1. **Hecho (5-dic):** la celda X5 exportó el conectado con límite futuro como `export/modelo_riesgo_conectado.onnx`, versión 4.1.0. Reemplaza al conectado v1, que no se usaba en ningún lado. Umbrales: medio 0,3143 (sensibilidad del 85 % en la validación) y alto 0,5479 (probabilidad calibrada ≥ 0,5). Por nivel en 2023–2024: el 19 % de las semanas en "bajo" terminó en brote, el 52 % de las de "medio" y el 91 % de las de "alto". También van `backtest_conectado_2023_2024.csv`, `variables_conectado_muestra.csv` y `vecinos.json`. Que Carol lo revise igual.

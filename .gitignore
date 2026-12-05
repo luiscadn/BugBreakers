@@ -33,6 +33,7 @@ pnpm-debug.log*
 # Datos descargados por API (no se versionan; ver AGENTS.md)
 data/raw/
 data/processed/
+data/ml_local/
 *.parquet
 
 # Base SQLite local del backend y cachés de pruebas
