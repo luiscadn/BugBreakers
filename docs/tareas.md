@@ -260,7 +260,7 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 
 - [ ] Despertar la API (`/v1/salud`) antes de la prueba de punta a punta y 5 minutos antes de presentar.
 - [x] Sección de datos del README: cómo reproducir desde cero, fuentes y problemas. Ya no hay paso manual del DANE (población desde la grilla). → `README.md`, sección "Datos"
-- [ ] Diapositiva de ingeniería de datos (C2): fuentes, pipeline y problemas encontrados con cantidades.
+- [x] Diapositiva de ingeniería de datos (C2): fuentes, pipeline y problemas encontrados con cantidades. → `docs/presentacion_datos.md` (texto, guion de 50 s y preguntas probables)
 - [ ] Hacer el merge `develop` → `main`, junto con María Juliana.
 
 **Listo cuando:**
