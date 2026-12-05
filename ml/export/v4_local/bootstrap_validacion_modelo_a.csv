@@ -1,0 +1,31 @@
+alternativa,frente a,métrica,diferencia,IC 95 % inf,IC 95 % sup,% repeticiones a favor
+Regla simple: casos de t-2 > límite futuro (sin ML),"Canal endémico, semana t (lo que se hace hoy)",F1,-0.002602150859487451,-0.009266474597175391,0.004098009673877531,24.3
+Regla simple: casos de t-2 > límite futuro (sin ML),"Canal endémico, semana t (lo que se hace hoy)",sensibilidad,0.018164435946462665,0.010681761531903417,0.02559009304270042,100.0
+Regla simple: casos de t-2 > límite futuro (sin ML),"Canal endémico, semana t (lo que se hace hoy)",precisión,-0.04070391055107547,-0.04920725173434552,-0.031941917808788106,0.0
+Regla simple: casos de t-2 > límite futuro (sin ML),Canal endémico con rezago t-2 (mismo dato que el modelo),F1,0.02514371076060251,0.01923687981821821,0.03101203347918471,100.0
+Regla simple: casos de t-2 > límite futuro (sin ML),Canal endémico con rezago t-2 (mismo dato que el modelo),sensibilidad,0.042325743090561474,0.035579106639514184,0.04927808191330814,100.0
+Regla simple: casos de t-2 > límite futuro (sin ML),Canal endémico con rezago t-2 (mismo dato que el modelo),precisión,-0.008166020439648647,-0.015500148400379605,-0.0011414641847301273,0.8
+Regresión logística (44 variables) · sensibilidad 85 %,"Canal endémico, semana t (lo que se hace hoy)",F1,0.007075117175182943,-0.009795889709439645,0.023365019062002005,81.39999999999999
+Regresión logística (44 variables) · sensibilidad 85 %,"Canal endémico, semana t (lo que se hace hoy)",sensibilidad,0.23735442377889793,0.2154476899186456,0.2586164591898415,100.0
+Regresión logística (44 variables) · sensibilidad 85 %,"Canal endémico, semana t (lo que se hace hoy)",precisión,-0.23453770419168996,-0.24997941060850865,-0.21836312851522657,0.0
+Regresión logística (44 variables) · sensibilidad 85 %,Canal endémico con rezago t-2 (mismo dato que el modelo),F1,0.034820978795272906,0.017978897434067973,0.050414110573112514,100.0
+Regresión logística (44 variables) · sensibilidad 85 %,Canal endémico con rezago t-2 (mismo dato que el modelo),sensibilidad,0.26151573092299674,0.2397581777591947,0.28234077712485667,100.0
+Regresión logística (44 variables) · sensibilidad 85 %,Canal endémico con rezago t-2 (mismo dato que el modelo),precisión,-0.20199981408026313,-0.21653062008970256,-0.1875344281621621,0.0
+"Conectado 4.1 · ""medio"" (sensibilidad 85 %)","Canal endémico, semana t (lo que se hace hoy)",F1,0.013199853193234912,-0.001047988140106093,0.028051508990036233,96.3
+"Conectado 4.1 · ""medio"" (sensibilidad 85 %)","Canal endémico, semana t (lo que se hace hoy)",sensibilidad,0.23639840083434727,0.21581881477579942,0.2581710488600012,100.0
+"Conectado 4.1 · ""medio"" (sensibilidad 85 %)","Canal endémico, semana t (lo que se hace hoy)",precisión,-0.22460707851389294,-0.2394895021933678,-0.2100391580145014,0.0
+"Conectado 4.1 · ""medio"" (sensibilidad 85 %)",Canal endémico con rezago t-2 (mismo dato que el modelo),F1,0.040945714813324874,0.026235757481896306,0.05518049554906138,100.0
+"Conectado 4.1 · ""medio"" (sensibilidad 85 %)",Canal endémico con rezago t-2 (mismo dato que el modelo),sensibilidad,0.2605597079784461,0.2400186750598926,0.28115671602800074,100.0
+"Conectado 4.1 · ""medio"" (sensibilidad 85 %)",Canal endémico con rezago t-2 (mismo dato que el modelo),precisión,-0.19206918840246612,-0.2064463738656055,-0.17905568262542765,0.0
+"Conectado 4.1 · ""alto"" (probabilidad calibrada ≥ 0,5)","Canal endémico, semana t (lo que se hace hoy)",F1,0.014100117661627665,0.0018343836377030384,0.025247365728632933,98.7
+"Conectado 4.1 · ""alto"" (probabilidad calibrada ≥ 0,5)","Canal endémico, semana t (lo que se hace hoy)",sensibilidad,0.0869980879541109,0.07151435903224365,0.10241549798260262,100.0
+"Conectado 4.1 · ""alto"" (probabilidad calibrada ≥ 0,5)","Canal endémico, semana t (lo que se hace hoy)",precisión,-0.09890072719226639,-0.11152481611238033,-0.08576561760681525,0.0
+"Conectado 4.1 · ""alto"" (probabilidad calibrada ≥ 0,5)",Canal endémico con rezago t-2 (mismo dato que el modelo),F1,0.04184597928171763,0.03082174117988562,0.052090343177282485,100.0
+"Conectado 4.1 · ""alto"" (probabilidad calibrada ≥ 0,5)",Canal endémico con rezago t-2 (mismo dato que el modelo),sensibilidad,0.11115939509820971,0.09635740459565319,0.12494924218127999,100.0
+"Conectado 4.1 · ""alto"" (probabilidad calibrada ≥ 0,5)",Canal endémico con rezago t-2 (mismo dato que el modelo),precisión,-0.06636283708083957,-0.0779063459231515,-0.05513645094712956,0.0
+Conectado · histéresis: dos semanas seguidas,"Canal endémico, semana t (lo que se hace hoy)",F1,0.018345388167220755,0.0035598213433236992,0.03268526319959871,99.2
+Conectado · histéresis: dos semanas seguidas,"Canal endémico, semana t (lo que se hace hoy)",sensibilidad,0.20624022249261253,0.18615787044412488,0.22712640021045516,100.0
+Conectado · histéresis: dos semanas seguidas,"Canal endémico, semana t (lo que se hace hoy)",precisión,-0.19770830082237367,-0.21241026327048382,-0.1828467148967453,0.0
+Conectado · histéresis: dos semanas seguidas,Canal endémico con rezago t-2 (mismo dato que el modelo),F1,0.04609124978731072,0.0323123007415565,0.06007346367821723,100.0
+Conectado · histéresis: dos semanas seguidas,Canal endémico con rezago t-2 (mismo dato que el modelo),sensibilidad,0.23040152963671134,0.2113757147090906,0.24975930443283242,100.0
+Conectado · histéresis: dos semanas seguidas,Canal endémico con rezago t-2 (mismo dato que el modelo),precisión,-0.16517041071094685,-0.17892061055259728,-0.15218803877223924,0.0
