@@ -52,6 +52,7 @@ Luego `npm run dev` y entrar con ese usuario. Todo lo de demostración sale rotu
 - **País → departamento → ciudad.** Clic en un departamento muestra sus municipios; clic en un municipio abre su ficha, y si es una de las 53 ciudades con comunas o localidades, baja a ese nivel.
 - **País y departamento:** los valores vienen de `GET /v1/mapa/riesgo`. Se elige qué pintar con los botones sobre el mapa:
   - **Riesgo de brote:** el nivel que devuelve la API (umbrales del Modelo A). Con el modelo falso sale rotulado como simulado y va de último, porque no distingue zonas.
+  - **Riesgo comparado:** la misma probabilidad del modelo, repartida en tercios entre las zonas visibles. Existe porque el Modelo A pone casi todo el país en «alto» y así el mapa no ayuda a priorizar; la leyenda aclara que no son los niveles del modelo.
   - **Casos recientes** y **casos por 100 mil habitantes:** últimas 4 semanas publicadas, por terciles de las zonas visibles.
   - **Respaldo:** si la API no responde o está vacía, se pintan los casos de 2024 de `public/demo/casos_2024.json` con un aviso.
 - **Ciudad (comunas):** no hay riesgo predicho. Se pinta la **población expuesta** (personas del Censo 2018, que vienen en `comunas.geojson`) o las señales de la comunidad (reportes y cuestionarios de 7 días), que son **datos simulados** y van rotulados así. Un grupo con menos de 5 registros sale como "pocos datos".
