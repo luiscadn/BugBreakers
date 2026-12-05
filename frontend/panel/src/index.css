@@ -205,3 +205,10 @@ body { margin: 0; }
 .etq-real { background: #2a9d8f; }
 .etq-modelo { background: #a78bfa; }
 .tour { top: 3rem; }
+
+/* Mapa de reportes (P3): celdas de ~1 km coloreadas por el estado que más pide acción. */
+.mapa-reportes { position: relative; height: 380px; border: 1px solid #d9e2ec; border-radius: 12px; overflow: hidden; margin: 0.5rem 0 1rem; }
+.mapa-reportes .lienzo { position: absolute; inset: 0; }
+.leyenda-reportes { position: absolute; z-index: 2; left: 0.6rem; bottom: 0.6rem; background: rgba(255, 255, 255, 0.94); border: 1px solid #d9e2ec; border-radius: 8px; padding: 0.45rem 0.6rem; font-size: 0.8rem; display: grid; gap: 0.2rem; }
+.leyenda-reportes i { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 2px; margin-right: 0.35rem; vertical-align: -1px; }
+.zona-elegida { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
