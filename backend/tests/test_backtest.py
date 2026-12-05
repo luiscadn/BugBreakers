@@ -23,7 +23,8 @@ def test_cargar_backtest_reemplaza_y_no_toca_otras_predicciones(tmp_path):
 
     for _ in range(2):  # repetirlo no duplica
         r = backtest.cargar_backtest(tmp_path)
-        assert r == {"filas": 2, "municipios": 1, "sin_municipio_en_la_base": 1}
+        assert r == {"modelo": "base", "version": "1.0.0-backtest", "filas": 2, "municipios": 1,
+                     "sin_municipio_en_la_base": 1}
 
     with SessionLocal() as db:
         versiones = sorted(p.version_modelo for p in db.query(m.PrediccionRiesgo))
@@ -31,5 +32,22 @@ def test_cargar_backtest_reemplaza_y_no_toca_otras_predicciones(tmp_path):
         backtest.borrar(db)
         db.commit()
         assert db.query(m.PrediccionRiesgo).count() == 1
+        db.query(m.PrediccionRiesgo).delete()
+        db.commit()
+
+
+def test_prefiere_el_backtest_del_conectado(tmp_path):
+    fila = "cod_divipola,anio,semana_epi,probabilidad,nivel,casos_reales,brote_semana,brote_t2_t4\n76834,2023,1,0.9,alto,9,1,1\n"
+    (tmp_path / "modelo_riesgo.json").write_text(json.dumps({"version": "1.0.0"}), encoding="utf-8")
+    (tmp_path / backtest.ARCHIVO).write_text(fila, encoding="utf-8")
+    (tmp_path / "modelo_riesgo_conectado.json").write_text(json.dumps({"version": "4.1.0"}), encoding="utf-8")
+    (tmp_path / "backtest_conectado_2023_2024.csv").write_text(fila, encoding="utf-8")
+    with SessionLocal() as db:
+        db.query(m.PrediccionRiesgo).delete()
+        db.commit()
+    assert backtest.cargar_backtest(tmp_path)["version"] == "4.1.0-backtest"
+    assert backtest.cargar_backtest(tmp_path, modelo="base")["version"] == "1.0.0-backtest"  # reemplaza, no suma
+    with SessionLocal() as db:
+        assert [p.version_modelo for p in db.query(m.PrediccionRiesgo)] == ["1.0.0-backtest"]
         db.query(m.PrediccionRiesgo).delete()
         db.commit()
