@@ -64,7 +64,7 @@ El detalle del producto está en `docs/Proyecto Dengue · Documento de solución
 | Datos por API con `scripts/download_data.py`; **nunca subir datos al repo** | Reproducibilidad (C2) y repo liviano |
 | Despliegue en Render (app y panel como Static Site, API como Web Service); base en Supabase o Neon | Gratis y con HTTPS |
 
-**Modelo B, decidido el 4-dic:** no estima si alguien tiene dengue (los datos solo traen casos). Para quien no tiene signos de alarma, estima la probabilidad de evolucionar a dengue con signos de alarma o grave. Se entrena con Bucaramanga y se valida con Tuluá. 10 variables en orden (`fiebre, cefalea, dolrretroo, malgias, artralgia, erupcionr, diarrea, dias_enfermedad, edad, sexo_f`), "no sé" = `NaN`, entrada `float32 [1, 10]`, columna 1 de la salida y umbral `umbrales.prioridad_hoy`. Embarazo, menor de 1 año o mayor de 65 suben a "consulta hoy". Detalle en el documento de solución, sección "Modelo B".
+**Modelo B, decidido el 4-dic:** no estima si alguien tiene dengue (los datos solo traen casos). Para quien no tiene signos de alarma, estima la probabilidad de evolucionar a dengue con signos de alarma o grave. Plan inicial: entrenar con Bucaramanga y validar con Tuluá. Resultado (versión 2.0.0, Carol): se eligió una red neuronal cuyos pesos salen del 15 % más antiguo de Tuluá, con imputación y escalado de Bucaramanga. Por eso la prueba en Tuluá (85 % más reciente) es temporal, no externa entre ciudades. Mejora poco a la regla de grupos de riesgo OPS (F1 0,61 frente a 0,60 en Tuluá) y en Bucaramanga detecta menos que la regla (sensibilidad 0,70 frente a 0,79). Detalle en `ml/README.md`. 10 variables en orden (`fiebre, cefalea, dolrretroo, malgias, artralgia, erupcionr, diarrea, dias_enfermedad, edad, sexo_f`), "no sé" = `NaN`, entrada `float32 [1, 10]`, columna 1 de la salida y umbral `umbrales.prioridad_hoy`. Embarazo, menor de 1 año o mayor de 65 suben a "consulta hoy". Detalle en el documento de solución, sección "Modelo B".
 
 ## 4. Tecnologías
 
@@ -545,7 +545,7 @@ Patrón de consulta, probado:
 | Clima por municipio-semana | C2 con centroides de B1 (script) | C1 y C3 en pocos municipios |
 | Perfil del territorio y variables extra | B3 IRCA, B4 inundaciones, C4 ONI | B5 |
 | Incidencia | B2 | — |
-| Triaje / severidad (modelo B) | A3 Bucaramanga (entrenar) + Tuluá (validar, 2023–2026) | A5 Cali |
+| Triaje / severidad (modelo B) | A3 Bucaramanga (imputación, escalado y comparación) + Tuluá (pesos con el 15 % más antiguo; prueba con el resto) | A5 Cali |
 | Centro de salud | D1 | directorios locales |
 | Contexto El Niño | C4 | — |
 | Mapa (polígonos) | G1 departamentos y municipios, G2 comunas | G3 grilla 1 km, G4 manzanas, G6 barrios por ciudad |
