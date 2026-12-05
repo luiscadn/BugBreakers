@@ -20,6 +20,7 @@ La URL de la API se configura con `VITE_API_URL` (ver `.env.example`; por defect
 
 | Ruta | Pantalla | Estado |
 | --- | --- | --- |
+| `/resumen` | Resumen: indicadores, señales, niveles, municipios prioritarios y reportes recientes | Listo; es la pantalla de entrada |
 | `/mapa` | Mapa nacional y ranking (P1) | Conectado a `GET /v1/mapa/nacional` |
 | `/login` | Inicio de sesión | Listo: `POST /v1/auth/login`; todas las demás rutas exigen sesión |
 | `/estadisticas` | Estadísticas por zona (P2) | Listo: resumen, gráfica y tabla por semana |
@@ -31,10 +32,26 @@ Carpetas:
 
 - `src/features/<pantalla>/`: una carpeta por pantalla, con su página y su lógica.
 - `src/shared/`: lo común que no es visual (`api.ts`, `sesion.tsx`, `municipios.ts`, `FiltroZona.tsx`, `Layout.tsx`).
-- `src/shared/ui/`: componentes visuales reutilizables, cada uno con su CSS al lado: `BarraNavegacion`, `BuscadorMunicipio`, `Icono`, `Simulado`.
-- `src/index.css`: solo la base (fuente, fondo, tablas, filtros) y los estilos de las pantallas que aún no se han partido.
+- `src/shared/ui/`: componentes visuales reutilizables, cada uno con su CSS al lado.
+- `src/index.css`: solo la base (fuente, mensajes, filtros, login) y los estilos del visor del mapa.
 
-Deuda conocida: las páginas son largas (el mapa tiene unas 550 líneas) y sus estilos siguen en `index.css`. Lo siguiente a extraer sería la ficha del municipio, la leyenda y el ranking del mapa, y un `Boton` y una `Tabla` comunes.
+### Componentes de `src/shared/ui/`
+
+| Componente | Para qué |
+| --- | --- |
+| `tokens.css` | Variables de diseño: colores de marca, niveles de riesgo, radios y sombras. Nada más define colores |
+| `BarraNavegacion`, `BuscadorMunicipio` | Barra superior con marca, secciones, buscador, exportar y salir |
+| `Pagina` | Marco de cada pantalla: título, descripción y acciones; trae las rejillas comunes |
+| `Tarjeta` | Contenedor blanco con título, descripción y acción; `relleno={false}` para tablas |
+| `Indicador` | Cifra destacada con ícono, etiqueta y nota |
+| `EtiquetaNivel`, `Etiqueta` | Nivel de riesgo en palabras con su color; estados con borde |
+| `Progreso` | Barra de 0 a 1 con el porcentaje escrito |
+| `Tabla` | Tabla con encabezados en mayúsculas pequeñas y desplazamiento horizontal |
+| `Boton.css` | Clases `btn btn-primario / btn-secundario / btn-lima / btn-chico`, para `<button>` y `<Link>` |
+| `Icono` | Íconos de línea en un solo archivo |
+| `Simulado` | Etiqueta obligatoria junto a todo dato de demostración |
+
+Todas las pantallas menos el mapa usan estos componentes. **Deuda conocida:** el visor del mapa (unas 550 líneas) sigue en una sola página con sus estilos en `index.css`; lo siguiente a extraer sería su ficha del municipio, su leyenda y su ranking. Los filtros y el formulario de cambio de estado aún usan clases de `index.css`.
 
 ## Despliegue en Render (Static Site)
 
