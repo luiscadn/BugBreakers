@@ -23,6 +23,11 @@ export function preguntasSignosAlarma(): Pregunta<IdSignoAlarma>[] {
   return reglas.signos_alarma as Pregunta<IdSignoAlarma>[];
 }
 
+/** Signos de alarma en frase corta, para la lista "ve a urgencias si aparece" de los resultados. */
+export function signosAlarmaCortos(): { id: IdSignoAlarma; texto: string }[] {
+  return reglas.signos_alarma.map((s) => ({ id: s.id as IdSignoAlarma, texto: s.corto }));
+}
+
 /** Preguntas de los 7 síntomas del Modelo B. */
 export function preguntasSintomas(): Pregunta<IdSintoma>[] {
   return reglas.sintomas as Pregunta<IdSintoma>[];

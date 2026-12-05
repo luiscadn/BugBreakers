@@ -14,10 +14,14 @@ const MapaCentros = lazy(() => import('./MapaCentros'))
 
 type ConDistancia = Centro & { km: number | null }
 
+/** Cuántos centros se ven de entrada; el resto, con "Ver los N centros". */
+const VISIBLES = 8
+
 export default function Centros() {
   const { municipio, celda, paquete, cargandoPaquete, errorPaquete } = useApp()
   const enLinea = useEnLinea()
   const [soloUrgencias, setSoloUrgencias] = useState(false)
+  const [verTodos, setVerTodos] = useState(false)
 
   const yo = useMemo<[number, number] | null>(() => {
     if (!celda) return null
@@ -90,8 +94,12 @@ export default function Centros() {
         )}
 
         {lista.length > 0 && (
+          <>
+          <p className="text-aux text-petroleo-suave">
+            {lista.length} {lista.length === 1 ? 'centro' : 'centros'}{yo ? ', del más cercano al más lejano' : ''}.
+          </p>
           <ul aria-label="Centros de salud">
-            {lista.map((c) => {
+            {(verTodos ? lista : lista.slice(0, VISIBLES)).map((c) => {
               const tel = enlaceLlamar(c.telefono)
               return (
                 <li key={c.id} className="fila-lista">
@@ -109,10 +117,8 @@ export default function Centros() {
                   <p className="mt-1 text-aux text-petroleo-suave">{textoDistancia(c.km)}</p>
                   {c.tipo && <p className="text-aux text-petroleo-suave">{c.tipo}</p>}
                   {c.direccion && <p className="text-aux text-petroleo-suave">{c.direccion}</p>}
-                  <div className="mt-3 grid grid-cols-2 gap-3">
-                    {tel
-                      ? <a href={tel} className="btn-compacto" aria-label={`Llamar a ${c.nombre}`}><Icono nombre="telefono" className="h-5 w-5" />Llamar</a>
-                      : <span className="btn-compacto" aria-disabled="true">Sin teléfono</span>}
+                  <div className={`mt-3 grid gap-3 ${tel ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                    {tel && <a href={tel} className="btn-compacto" aria-label={`Llamar a ${c.nombre}`}><Icono nombre="telefono" className="h-5 w-5" />Llamar</a>}
                     <a href={enlaceComoLlegar(c, nombreMunicipio)} target="_blank" rel="noopener noreferrer"
                       className="btn-compacto" aria-label={`Cómo llegar a ${c.nombre} (abre otra página)`}>
                       <Icono nombre="ruta" className="h-5 w-5" />Cómo llegar
@@ -122,6 +128,10 @@ export default function Centros() {
               )
             })}
           </ul>
+          {!verTodos && lista.length > VISIBLES && (
+            <button type="button" className="btn btn-secundario" onClick={() => setVerTodos(true)}>Ver los {lista.length} centros</button>
+          )}
+          </>
         )}
 
         <p className="text-aux text-petroleo-suave">

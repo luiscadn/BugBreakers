@@ -3,6 +3,9 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { titulo } from '../../api/municipios'
 import { Aviso, AvisosResultado } from '../../components/Avisos'
 import Consentimiento from '../../components/Consentimiento'
+import Factores from '../../components/Factores'
+import { ChipNivel, Medalla, PuntosFrecuencia } from '../../components/NivelVisual'
+import Ondas from '../../components/Ondas'
 import { diasDesde, fechaLarga } from '../../components/formato'
 import { Icono } from '../../components/Iconos'
 import RiskRings from '../../components/RiskRings'
@@ -51,57 +54,68 @@ export default function ResultadoLugarPantalla() {
     )
   }
 
-  const [primera, ...otras] = resultado.precauciones
+  const precauciones = resultado.precauciones
 
   return (
     <div className="space-y-8 pt-2">
-      <section aria-live="polite" className="flex flex-col items-center gap-4 text-center">
-        <RiskRings nivel={resultado.nivel} tamano="lg" animar />
-        <h1 className={info.claseTexto}><span aria-hidden="true" className="mr-2">{info.simbolo}</span>{info.etiqueta}</h1>
-      </section>
+      <section aria-live="polite" className="bloque-marca px-6 pb-7 pt-7">
+        <Ondas className="absolute -right-32 -top-24 h-96 w-96" />
+        <div className="relative">
+          <p className="text-aux font-bold text-brote">{titulo(municipio.nombre)}, próximas 2 a 4 semanas</p>
+          <div className="mt-5 flex items-center gap-5">
+            <Medalla nivel={resultado.nivel} tamano="md" animar />
+            <div className="space-y-2">
+              <h1 className="sr-only">{info.etiqueta}</h1>
+              <ChipNivel nivel={resultado.nivel} grande />
+              <p className="text-aux text-marfil/65">Dato del {fechaLarga(resultado.fecha_dato)}</p>
+            </div>
+          </div>
 
-      <section aria-label="Qué significa" className="space-y-2">
-        <p className="font-display text-h2">{resultado.frecuencia.texto}.</p>
-        <p className="text-aux text-petroleo-suave">Dato del {fechaLarga(resultado.fecha_dato)}</p>
-        {antiguo && <Aviso tipo="alerta">Este dato tiene más de 14 días. Abre la app con internet para actualizarlo.</Aviso>}
+          <div className="mt-6 rounded-[20px] bg-marfil/[.07] p-5 ring-1 ring-marfil/10">
+            <p className="font-display text-[44px] font-extrabold leading-none tracking-[-0.02em]">
+              {resultado.frecuencia.brotes}<span className="text-h2 text-marfil/60"> de {resultado.frecuencia.de_cada}</span>
+            </p>
+            <p className="mt-2 text-marfil/85">{resultado.frecuencia.texto}.</p>
+            <div className="mt-4"><PuntosFrecuencia llenos={resultado.frecuencia.brotes} nivel={resultado.nivel} /></div>
+          </div>
+          {antiguo && <div className="mt-4 text-petroleo"><Aviso tipo="alerta">Este dato tiene más de 14 días. Abre la app con internet para actualizarlo.</Aviso></div>}
+        </div>
       </section>
 
       {resultado.factores.length > 0 && (
-        <section aria-labelledby="por-que" className="space-y-2">
+        <section aria-labelledby="por-que" className="tarjeta space-y-4 p-5">
           <h2 id="por-que" className="text-h3">Por qué</h2>
-          <ul className="space-y-2">
-            {resultado.factores.slice(0, 3).map((f) => (
-              <li key={f.variable} className="flex gap-3"><span aria-hidden="true" className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-petroleo" />{f.texto}</li>
-            ))}
-          </ul>
+          <Factores factores={resultado.factores} />
           <p className="text-aux text-petroleo-suave">Son asociaciones, no causas.</p>
         </section>
       )}
 
       {resultado.explicacion_ajustes.length > 0 && (
-        <section aria-labelledby="ajustes" className="space-y-2">
-          <h2 id="ajustes" className="text-h3">Ajustes por reglas (no es inteligencia artificial)</h2>
+        <section aria-labelledby="ajustes" className="tarjeta space-y-3 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="ajustes" className="text-h3">Lo que sumaron tus respuestas</h2>
+            <span className="pildora pildora-agua">Regla, no IA</span>
+          </div>
           <ul className="space-y-2">
             {resultado.explicacion_ajustes.map((t) => (
-              <li key={t} className="flex gap-3"><span aria-hidden="true" className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-petroleo" />{t}</li>
+              <li key={t} className="flex gap-3"><Icono nombre="mas" className="mt-1 h-5 w-5 shrink-0 text-riesgo-alto" />{t}</li>
             ))}
           </ul>
         </section>
       )}
 
-      {primera && (
+      {precauciones.length > 0 && (
         <section aria-labelledby="que-hacer" className="space-y-3">
-          <h2 id="que-hacer" className="text-h2">Qué hacer ahora</h2>
-          <p className="flex gap-3 rounded-contenedor bg-brote/40 p-4 font-bold">
-            <Icono nombre="check" className="mt-0.5 h-6 w-6 shrink-0" />{primera.texto}
-          </p>
-          <ul>
-            {otras.map((p) => (
-              <li key={p.id} className="flex gap-3 border-b border-petroleo/10 py-3 last:border-b-0">
-                <Icono nombre="check" className="mt-0.5 h-5 w-5 shrink-0 text-riesgo-bajo" />{p.texto}
+          <h2 id="que-hacer" className="text-h2">Qué hacer esta semana</h2>
+          <p className="text-aux text-petroleo-suave">En orden de importancia para tu casa.</p>
+          <ol className="space-y-3">
+            {precauciones.map((p, n) => (
+              <li key={p.id} className={`sube-suave flex items-start gap-4 rounded-[20px] p-4 ${n === 0 ? 'bg-brote font-bold shadow-tarjeta' : 'tarjeta'}`} style={{ animationDelay: `${n * 50}ms` }}>
+                <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-label ${n === 0 ? 'bg-petroleo text-blanco' : 'bg-agua text-petroleo'}`}>{n + 1}</span>
+                <span className="pt-0.5">{p.texto}</span>
               </li>
             ))}
-          </ul>
+          </ol>
         </section>
       )}
 
