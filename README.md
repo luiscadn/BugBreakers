@@ -47,22 +47,31 @@ Solución para el Hackathon "Innovando contra el dengue" (Loka × IEEE WIE, Univ
 
 ## Resultados, con sus límites
 
-Las cifras salen de los cuadernos de [`ml/`](ml/README.md) y de `ml/export/metricas_modelos.csv`. Ninguna se escribió a mano.
+Las cifras salen de los archivos que exporta el código en [`ml/export/`](ml/export/). Ninguna se escribió a mano. El detalle, con todas las alternativas y las metas, está en [`ml/metas_rendimiento.md`](ml/metas_rendimiento.md).
 
 ### Modelo A · ¿habrá brote en el municipio en 2 a 4 semanas?
 
-Se probó con 2023 y 2024, años que el modelo no vio (142 municipios).
+El modelo que usa el panel es el **conectado 4.2.0**: recibe los casos del municipio, su departamento y sus vecinos hasta dos semanas antes, y el límite del canal endémico de las semanas que predice. El nivel "medio" se enciende con dos semanas seguidas sobre el umbral.
 
-| Alternativa | Sensibilidad | Precisión | F1 | Falsos positivos |
-| --- | --- | --- | --- | --- |
-| Canal endémico (lo que se hace hoy) | 0,73 | 0,93 | 0,82 | 10 % |
-| Persistencia estacional | 0,48 | 0,67 | 0,56 | 44 % |
-| Modelo A base, solo clima e historia (el que usa la app sin internet) | 0,96 | 0,66 | 0,78 | 88 % |
-| **Modelo A conectado, con los casos hasta dos semanas antes** | 0,92 | 0,80 | **0,86** | 43 % |
+Prueba: 2023 y 2024, años que el modelo no vio (150 municipios, 15.000 semanas; el 64 % terminó en brote).
 
-- **Con casos recientes, el modelo le gana al canal endémico y avisa antes.** Si una secretaría comparte sus casos semanales, avisa con 2 semanas o más en el 74 % de los inicios de brote (corrida de experimentos, 150 municipios); el canal endémico, en el 0 %, porque solo se activa cuando el brote ya empezó. El costo son 6,9 semanas de falsa alarma por municipio al año, frente a 1,8.
-- **El modelo base no le gana al canal endémico** (F1 0,78 frente a 0,82) y alerta casi siempre: pone el 84 % de las semanas en nivel alto. Sirve para ordenar municipios, no para declarar brotes. Por eso el panel ofrece el «riesgo comparado», que reparte la misma probabilidad en tercios entre los municipios visibles.
-- Cubre los 142 municipios con más casos; el resto aparece sin predicción en la serie histórica.
+| Alternativa | Sensibilidad | Precisión | F1 | Falsos positivos | Brotes avisados con 2 semanas o más | Semanas de falsa alarma por municipio al año |
+| --- | --- | --- | --- | --- | --- | --- |
+| Alertar siempre | 1,00 | 0,64 | 0,78 | 100 % | 99 % | 18,5 |
+| Canal endémico de la semana t (lo que se hace hoy) | 0,73 | 0,93 | 0,82 | 10 % | 0 % (1) | 1,8 |
+| Canal endémico con el mismo dato que el modelo (hasta t-2) | 0,71 | 0,91 | 0,80 | 12 % | 26 % | 2,3 |
+| Regla simple sin ML: casos de t-2 por encima del límite futuro | 0,75 | 0,91 | 0,82 | 13 % | 34 % | 2,4 |
+| Persistencia estacional | 0,47 | 0,67 | 0,55 | 42 % | 45 % | 7,9 |
+| **Conectado 4.2.0** | **0,89** | **0,85** | **0,87** | **29 %** | **72 %** | **5,4** |
+
+1. Por construcción: el inicio del brote es la primera semana que supera el canal, así que el canal de esa semana no puede avisar antes.
+
+- **Con casos recientes, el modelo le gana al canal endémico que usa el mismo dato y avisa antes.** En validación anidada (2016–2019 y 2022, con los umbrales de cada año fijados con los otros), la diferencia de F1 es +0,046, con un intervalo del 95 % de 0,032 a 0,060, y avisa con 2 semanas o más en el 68 % de los inicios de brote, frente al 23 %.
+- **El ML aporta, pero el algoritmo importa poco.** La regla simple empata con el canal. Una regresión logística con las mismas variables queda casi igual que el Gradient Boosting (F1 0,730 frente a 0,736 en validación). Lo que da el valor son los datos recientes y el límite futuro.
+- **Dónde falla:** en años con pocos brotes. En 2016 alerta de más (41 % de falsos positivos) y queda por debajo del canal. También tiene más falsas alarmas en los municipios con pocos casos.
+- **La condición es tener los casos semanales.** No hay datos públicos después de 2024, así que el panel muestra el modelo con el backtest 2023–2024. Para usarlo en vivo, una secretaría o el INS tienen que compartir su conteo semanal.
+- **El modelo base, solo clima e historia (el de la app sin internet), no le gana al canal** (F1 0,78 frente a 0,82, con 88 % de falsos positivos, en su prueba de 142 municipios). Ordena mejor que el azar (ROC-AUC 0,56, intervalo 0,53 a 0,59) y por eso se usa para comparar municipios («riesgo comparado») y dar precauciones, no para declarar brotes.
+- La prueba 2023–2024 ya se miró varias veces. Por eso cada decisión se tomó en validación, con la regla escrita antes. La prueba limpia será 2025.
 
 ### Modelo B · con estos síntomas, ¿qué tan pronto conviene consultar?
 
@@ -71,7 +80,7 @@ Para quien no tiene signos de alarma, estima la probabilidad de un dengue con si
 - En Tuluá detecta el 77 % de los casos que se complican (sensibilidad 0,77, precisión 0,51).
 - **La mejora frente a la regla de grupos de riesgo de la OPS es pequeña** (F1 0,61 frente a 0,60). Por eso en la app mandan las reglas clínicas y el modelo solo ajusta la prioridad dentro de lo que las reglas permiten.
 
-Comparación completa de alternativas (regresión logística, Random Forest, Gradient Boosting, SVM, red neuronal) y dónde falla cada una: [`ml/README.md`](ml/README.md). Metas del Modelo A: [`docs/metas_modelo_a.md`](docs/metas_modelo_a.md).
+Comparación completa de alternativas (regresión logística, Random Forest, Gradient Boosting, SVM, red neuronal) y dónde falla cada una: [`ml/README.md`](ml/README.md). Metas de los dos modelos, medidas contra referencias y con intervalos: [`ml/metas_rendimiento.md`](ml/metas_rendimiento.md).
 
 ## Correr cada parte
 
