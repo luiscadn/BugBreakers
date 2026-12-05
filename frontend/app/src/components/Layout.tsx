@@ -62,8 +62,9 @@ export default function Layout() {
   const tocaRonda = !!ronda && rondaVencida(ronda)
   // "Volver" en todo menos el inicio y los cuestionarios (tienen su propio "Atrás").
   const conVolver = !['/', '/lugar', '/sintomas/preguntas'].includes(pathname)
-  // Zancu: el círculo en todas las pantallas (también Mi zona), menos su propio chat y el cuestionario de síntomas.
-  const conZancu = pathname !== '/zancu' && pathname !== '/sintomas/preguntas'
+  // Zancu: el círculo flotante, menos en su propio chat y en los cuestionarios y sus pantallas de entrada.
+  // Ahí el botón principal ("Empezar", "Siguiente") va abajo y el círculo lo tapaba.
+  const conZancu = !['/zancu', '/lugar', '/sintomas', '/sintomas/preguntas'].includes(pathname)
   // Solo "habla" (el globo de saludo) en el inicio, una vez por sesión.
   const enInicio = pathname === '/'
   const [globo, setGlobo] = useState(false)

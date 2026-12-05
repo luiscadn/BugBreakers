@@ -66,6 +66,11 @@ tests/          pytest (base SQLite temporal, modelos falsos)
 
 Para el panel: proteger rutas con `Depends(requiere_rol("entidad", "admin"))` de `app.seguridad`.
 
+## Cierre del ciclo con la app (María Juliana, 5-dic)
+
+- **`POST /v1/reportes/estado`** (`features/sync/router.py`, contrato 4.1): el teléfono manda los ids de sus reportes y recibe el estado de cada uno. Sin sesión; solo devuelve el estado. Prueba: `tests/test_sync.py::test_estado_de_mis_reportes`.
+- **El paquete nunca sale sin predicción si la base tiene una** (`features/municipios/router.py`): al recargar los paquetes del pipeline (`python -m app.cargar`), `prediccion_vigente` queda en `null` y la app mostraba "Aún sin estimación" en todos los municipios, aunque el mapa sí tuviera la predicción. Pasó en producción el 5-dic a las 00:54. Ahora el endpoint del paquete usa la última predicción de `prediccion_riesgo`. Sigue siendo mejor recalcular después de cargar: `POST /v1/admin/predicciones/recalcular`. Prueba: `tests/test_publicos.py::test_paquete_sin_prediccion_usa_la_ultima_de_la_base`.
+
 ## Panel y mapa (María Juliana)
 
 Código en `app/features/panel/` (`mapa.py`, `router.py`, `comun.py`); pruebas en `tests/test_panel.py`. Formatos en el contrato 3 de `docs/contratos.md`, secciones 3.1 a 3.7.

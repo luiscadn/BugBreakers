@@ -136,6 +136,8 @@ Reglas:
 - Unidades: lluvia en mm acumulados, temperatura en °C (NASA POWER, sesgada en montaña) y humedad en %. `casos_hist_semana` es el promedio de casos de esa semana en 2020–2024 e `incid_hist_semana` lo mismo por 100.000 habitantes. `poblacion` es el Censo 2018 (grilla de 1 km del DANE) y `pct_urbano` la fracción de esa población en celdas de ciudad o intermedias. Ambos van en `null` para `27493` (Nuevo Belén de Bajirá, creado después del censo).
 - `centros`: hasta 20 IPS del municipio, primero las públicas (sin profesionales independientes, que son personas naturales). El `id` es el `codigohabilitacionsede` del REPS. Los del REPS llevan `lat`, `lon`, `telefono` y `tiene_urgencias` en `null`, porque el REPS no los trae. **En Cali, Tuluá y Bucaramanga van primero hasta 60 centros de OpenStreetMap con coordenadas** (`id` = `osm-n…` o `osm-w…`, `tipo` = `Hospital` o `Clínica`, `tiene_urgencias` = `true` si OSM lo marca). Están ordenados: urgencias, hospitales, clínicas y luego por distancia a la cabecera.
 
+> **Paquete sin predicción (5-dic):** si `prediccion_vigente` está en `null` en el paquete guardado (pasa al recargar los paquetes del pipeline, hasta el siguiente recálculo), `GET /v1/municipios/{cod}/paquete` la completa con la predicción más reciente de `prediccion_riesgo` para ese municipio, con la misma forma. No usa predicciones del backtest. Si tampoco hay ninguna, sigue en `null`.
+
 ## 3. Endpoints de la API · José David y María Juliana
 
 Swagger (`/docs`) es la fuente definitiva una vez desplegado. Base: `https://<api>.onrender.com`. Todas las respuestas son JSON en UTF-8, y las fechas van en ISO 8601 con zona horaria (`-05:00`).
@@ -423,6 +425,16 @@ Reglas:
   - `tipo_reporte`: `casos_en_zona`, `criadero`, `fumigacion_pendiente`.
 - **Campos de más se rechazan**: cualquier nombre, documento, teléfono, correo o dirección hace que el registro vaya a `rechazados`.
 - Los registros sin consentimiento nunca llegan: se quedan en el teléfono como `local`.
+
+### 4.1 Estado de mis reportes · `POST /v1/reportes/estado` (5-dic, María Juliana)
+
+La app pregunta en qué va cada reporte que envió desde ese teléfono. Es lo que cierra el ciclo: lo que la entidad marca en el panel le llega a quien reportó. Cambio que solo agrega; no toca `/v1/sync`.
+
+- **Entrada:** `{"ids": ["<uuid v4>", ...]}`, máximo 50 por petición. Otro campo o un id que no sea UUID v4 → `422`.
+- **Salida:** `{"estados": {"<id>": "recibido" | "verificado" | "atendido" | "descartado"}}`. Un id que no existe no aparece.
+- **Sin sesión.** El id es un UUID al azar que solo existe en el teléfono que hizo el reporte: conocerlo es la llave. Solo se devuelve el estado; nunca la descripción, la zona ni el motivo que escribió la entidad.
+- Límite: 30 peticiones por minuto por IP, como `/v1/sync`.
+- En la app: `src/api/estadosReportes.ts`; se guarda el último estado en `localStorage` (`arca:estados-reportes`) para verlo sin internet, y "Borrar mis datos" lo elimina.
 
 ## 5. Reglas OPS y catálogo de precauciones · Isabella
 
