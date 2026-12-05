@@ -25,7 +25,7 @@ import type {
   RegistroSyncPayload,
   RegistroTestSintomasSync,
   RespuestaSintoma,
-  RespuestasLugar,
+  RespuestasLugarSync,
   ResultadoSync,
   TipoReporte,
 } from './types';
@@ -98,7 +98,7 @@ function programarReintento(): void {
   }, esperaMs);
 }
 
-function limpiarRespuestasLugar(crudo: unknown): RespuestasLugar {
+function limpiarRespuestasLugar(crudo: unknown): RespuestasLugarSync {
   const origen =
     crudo && typeof crudo === 'object' && !Array.isArray(crudo)
       ? (crudo as Record<string, unknown>)
@@ -109,7 +109,7 @@ function limpiarRespuestasLugar(crudo: unknown): RespuestasLugar {
       limpias[clave] = origen[clave];
     }
   }
-  return limpias as unknown as RespuestasLugar;
+  return limpias as unknown as RespuestasLugarSync;
 }
 
 /**
