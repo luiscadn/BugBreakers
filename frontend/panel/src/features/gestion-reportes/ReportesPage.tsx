@@ -8,6 +8,11 @@ import { celdas as agrupar } from './celdas'
 
 // El mapa se descarga aparte (MapLibre + deck.gl), como en el mapa nacional.
 const MapaReportes = lazy(() => import('./MapaReportes'))
+import Simulado from '../../shared/ui/Simulado'
+import Etiqueta from '../../shared/ui/Etiqueta'
+import Pagina from '../../shared/ui/Pagina'
+import Tabla from '../../shared/ui/Tabla'
+import Tarjeta from '../../shared/ui/Tarjeta'
 
 type Estado = 'recibido' | 'verificado' | 'atendido' | 'descartado'
 type Tipo = 'casos_en_zona' | 'criadero' | 'fumigacion_pendiente'
@@ -35,6 +40,7 @@ const SIGUIENTES: Record<Estado, { a: Estado; texto: string }[]> = {
   atendido: [],
   descartado: [],
 }
+const TONOS: Record<Estado, 'aviso' | 'info' | 'ok' | 'neutro'> = { recibido: 'aviso', verificado: 'info', atendido: 'ok', descartado: 'neutro' }
 const TAMANO = 25
 // El mapa pide hasta 200 reportes con los mismos filtros (el máximo que acepta la API).
 const TAMANO_MAPA = 200
@@ -94,12 +100,10 @@ export default function ReportesPage() {
   const paginas = lista.data ? Math.max(1, Math.ceil(lista.data.total / TAMANO)) : 1
 
   return (
-    <section>
-      <h1>Gestión de reportes</h1>
-      <p className="pista">
-        Reportes anónimos de la comunidad. Se muestran aparte de los casos confirmados y no cuentan como señal
-        hasta ser verificados. La ubicación es una zona de cerca de 1 km, nunca un punto exacto.
-      </p>
+    <Pagina
+      titulo="Gestión de reportes"
+      descripcion="Reportes anónimos de la comunidad. No son casos confirmados y no cuentan como señal hasta ser verificados."
+    >
       <div className="filtros">
         <label>
           Estado
@@ -134,16 +138,20 @@ export default function ReportesPage() {
 
       {lista.data && filas.length > 0 && (
         <>
-          {celda ? (
+          <Tarjeta
+            titulo="Reportes"
+            descripcion={celda
+              ? `${filas.length} ${filas.length === 1 ? 'reporte' : 'reportes'} en la zona ${celda} · zona de cerca de 1 km, nunca un punto exacto`
+              : `${lista.data.total} encontrados · página ${pagina} de ${paginas} · la ubicación es una zona de cerca de 1 km, nunca un punto exacto`}
+            relleno={false}
+          >
+          {celda && (
             <p className="pista zona-elegida">
-              {filas.length} {filas.length === 1 ? 'reporte' : 'reportes'} en la zona {celda}
-              <button type="button" onClick={() => setCelda(null)}>Ver todos</button>
+              Solo la zona elegida en el mapa.
+              <button type="button" className="btn btn-secundario btn-chico" onClick={() => setCelda(null)}>Ver todos</button>
             </p>
-          ) : (
-            <p className="pista">{lista.data.total} reportes · página {pagina} de {paginas}</p>
           )}
-          <div className="tabla-ancha">
-            <table>
+          <Tabla>
               <thead>
                 <tr><th>Recibido</th><th>Tipo</th><th>Municipio y zona</th><th>Descripción</th><th>Estado</th><th>Acción</th></tr>
               </thead>
@@ -151,17 +159,17 @@ export default function ReportesPage() {
                 {filas.map((r) => (
                   <tr key={r.id}>
                     <td>{fecha.format(new Date(r.creado_en))}</td>
-                    <td>{TIPOS[r.tipo] ?? r.tipo} {r.simulado && <span className="simulado">Simulado</span>}</td>
+                    <td>{TIPOS[r.tipo] ?? r.tipo} {r.simulado && <Simulado />}</td>
                     <td>{r.municipio ? titulo(r.municipio) : r.cod_divipola}<br /><small>{r.celda_geo ?? 'sin zona'}</small></td>
                     <td>{r.descripcion ?? <em>Sin descripción</em>}</td>
                     <td>
-                      <span className={`estado estado-${r.estado}`}>{ESTADOS[r.estado]}</span>
+                      <Etiqueta tono={TONOS[r.estado]}>{ESTADOS[r.estado]}</Etiqueta>
                       {r.motivo_estado && <><br /><small>{r.motivo_estado}</small></>}
                     </td>
                     <td className="acciones">
                       {SIGUIENTES[r.estado].length === 0 && <small>Cerrado</small>}
                       {SIGUIENTES[r.estado].map((s) => (
-                        <button key={s.a} type="button" onClick={() => { setCambio({ reporte: r, a: s.a }); setMotivo(''); guardar.reset() }}>
+                        <button key={s.a} type="button" className="btn btn-secundario btn-chico" onClick={() => { setCambio({ reporte: r, a: s.a }); setMotivo(''); guardar.reset() }}>
                           {s.texto}
                         </button>
                       ))}
@@ -169,11 +177,11 @@ export default function ReportesPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </Tabla>
+          </Tarjeta>
           {!celda && <div className="paginas">
-            <button type="button" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>← Anterior</button>
-            <button type="button" disabled={pagina >= paginas} onClick={() => setPagina(pagina + 1)}>Siguiente →</button>
+            <button type="button" className="btn btn-secundario btn-chico" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>← Anterior</button>
+            <button type="button" className="btn btn-secundario btn-chico" disabled={pagina >= paginas} onClick={() => setPagina(pagina + 1)}>Siguiente →</button>
           </div>}
         </>
       )}
@@ -188,13 +196,13 @@ export default function ReportesPage() {
           </label>
           {guardar.error && <p role="alert" className="error">{guardar.error.message}</p>}
           <div className="paginas">
-            <button type="submit" className="boton" disabled={guardar.isPending || motivo.trim().length < 5}>
+            <button type="submit" className="btn btn-primario" disabled={guardar.isPending || motivo.trim().length < 5}>
               {guardar.isPending ? 'Guardando…' : 'Guardar cambio'}
             </button>
-            <button type="button" onClick={() => setCambio(null)}>Cancelar</button>
+            <button type="button" className="btn btn-secundario" onClick={() => setCambio(null)}>Cancelar</button>
           </div>
         </form>
       )}
-    </section>
+    </Pagina>
   )
 }

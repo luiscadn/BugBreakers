@@ -1,0 +1,22 @@
+/* Variables de diseño del panel: una sola fuente para colores, radios y sombras. */
+:root {
+  --fondo: #F1F4F2;
+  --superficie: #FFFFFF;
+  --borde: #E1E7E3;
+  --borde-fuerte: #C9D4CE;
+  --texto: #0F3B3D;
+  --texto-suave: #5E7175;
+  --marca: #02484B;
+  --marca-media: #1F7A74;
+  --lima: #C1EF7D;
+  --menta: #DDEDE8;
+  --radio: 20px;
+  --radio-chico: 12px;
+  --sombra: 0 1px 2px rgba(2, 72, 75, 0.05);
+
+  /* Niveles de riesgo: fondo suave + texto oscuro para etiquetas; color pleno para mapas y gráficas. */
+  --alto: #D95335;     --alto-fondo: #FBE3DA;     --alto-texto: #9B2C12;
+  --medio: #F4D35E;    --medio-fondo: #FDEDB5;    --medio-texto: #6B4A00;
+  --bajo: #A8D5BA;     --bajo-fondo: #DDEEE2;     --bajo-texto: #1F5B36;
+  --sin-datos: #D5DBDE; --sin-datos-fondo: #E9EDEE; --sin-datos-texto: #4F6468;
+}

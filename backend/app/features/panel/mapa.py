@@ -15,7 +15,7 @@ from ...models import (CasoSemana, EvaluacionLugar, Municipio, PaqueteMunicipio,
                       ReporteComunitario, TestSintomas)
 from ..modelos.servicio import cargar
 from .backtest import SUFIJO as SUFIJO_BACKTEST
-from .comun import VERSIONES_SIMULADAS, fecha_local, nivel_riesgo, ocultar
+from .comun import PREFIJO_DEMO, VERSIONES_SIMULADAS, fecha_local, nivel_riesgo, ocultar
 
 router = APIRouter(prefix="/v1/mapa", tags=["mapa"])
 
@@ -176,6 +176,13 @@ def senales_7d(db: Session) -> dict[str, int]:
     return total
 
 
+def hay_senales_demo(db: Session) -> bool:
+    """¿Alguna señal de los últimos 7 días es un registro de demostración (id `demo-…`)?"""
+    desde = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=7)
+    return any(db.scalar(select(tabla.id).where(tabla.creado_en >= desde, tabla.id.like(f"{PREFIJO_DEMO}%")).limit(1))
+               for tabla in (EvaluacionLugar, TestSintomas, ReporteComunitario))
+
+
 def _redondo(valor, nd: int = 1):
     return round(float(valor), nd) if valor is not None else None
 
@@ -232,5 +239,7 @@ def nacional(
                    "semana": vigente[1] if vigente else None, **resumen(preds),
                    "umbrales": {k: modelo.umbrales[k] for k in ("medio", "alto") if k in modelo.umbrales},
                    "metricas_test": modelo.metricas},
+        # Las señales de la app de los últimos 7 días incluyen registros de demostración (id demo-…).
+        "senales_simuladas": hay_senales_demo(db),
         "municipios": municipios,
     }

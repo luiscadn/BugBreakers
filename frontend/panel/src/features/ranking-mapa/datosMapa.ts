@@ -24,6 +24,8 @@ export type RespuestaNacional = {
     umbrales: { medio?: number; alto?: number }
     metricas_test: Record<string, number>
   }
+  /** Las señales de la app de los últimos 7 días incluyen registros de demostración. */
+  senales_simuladas?: boolean
   municipios: Municipio[]
 }
 
@@ -66,16 +68,7 @@ export type ClimaReciente = {
 /** Privacidad: un grupo con menos de 5 registros no se muestra. */
 export const MINIMO_GRUPO = 5
 
-const MINUSCULAS = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y'])
-
-/** Los nombres vienen en mayúsculas, como en el DANE: "VALLE DEL CAUCA" → "Valle del Cauca". */
-export function nombreTitulo(nombre: string): string {
-  return nombre
-    .toLocaleLowerCase('es')
-    .split(' ')
-    .map((p, i) => (i > 0 && MINUSCULAS.has(p) ? p : p.charAt(0).toLocaleUpperCase('es') + p.slice(1)))
-    .join(' ')
-}
+export { titulo as nombreTitulo } from '../../shared/municipios'
 
 async function leerJson<T>(ruta: string): Promise<T> {
   const r = await fetch(ruta)
@@ -100,7 +93,13 @@ export const useAgua = () => useQuery(geo<CapaAgua>('agua'))
 export const useNacional = () =>
   useQuery({
     queryKey: ['mapa', 'nacional'],
-    queryFn: () => api<RespuestaNacional>('/v1/mapa/nacional'),
+    queryFn: async () => {
+      const r = await api<RespuestaNacional>('/v1/mapa/nacional')
+      // La API deja esta respuesta 10 minutos en la caché del navegador. Si en ese rato cambió de forma
+      // (un despliegue), llega una copia vieja sin el bloque `modelo`: se pide de nuevo saltando la caché.
+      const vieja = !r.modelo || !r.observado || (r.municipios.length > 0 && !r.municipios[0].modelo)
+      return vieja ? api<RespuestaNacional>('/v1/mapa/nacional', { cache: 'reload' }) : r
+    },
     retry: 0, // si la API no está, se pasa de una vez al archivo de respaldo
     staleTime: 5 * 60 * 1000,
   })

@@ -52,8 +52,8 @@ describe('dos versiones del mapa sin mezclar', () => {
 
 describe('colores', () => {
   it('la rampa va del primer al último color y no se sale', () => {
-    expect(rampa(0)).toEqual([38, 70, 83])
-    expect(rampa(1)).toEqual([200, 30, 30])
+    expect(rampa(0)).toEqual([226, 241, 236])
+    expect(rampa(1)).toEqual([2, 72, 75])
     expect(rampa(5)).toEqual(rampa(1))
     expect(rampa(Number.NaN)).toEqual(rampa(0))
   })

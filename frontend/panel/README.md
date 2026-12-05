@@ -20,6 +20,7 @@ La URL de la API se configura con `VITE_API_URL` (ver `.env.example`; por defect
 
 | Ruta | Pantalla | Estado |
 | --- | --- | --- |
+| `/resumen` | Resumen: indicadores, señales, niveles, municipios prioritarios y reportes recientes | Listo; es la pantalla de entrada |
 | `/mapa` | Mapa nacional y ranking (P1) | Conectado a `GET /v1/mapa/nacional` |
 | `/login` | Inicio de sesión | Listo: `POST /v1/auth/login`; todas las demás rutas exigen sesión |
 | `/estadisticas` | Estadísticas por zona (P2) | Listo: resumen, gráfica y tabla por semana |
@@ -27,7 +28,30 @@ La URL de la API se configura con `VITE_API_URL` (ver `.env.example`; por defect
 | `/municipio/:cod` | Serie del municipio (P4) | Listo: casos, canal endémico, predicción y señales |
 | `/exportar` | Exportar CSV (P5) | Listo: descarga con la sesión del usuario |
 
-Carpetas: `src/features/<pantalla>/` por funcionalidad y `src/shared/` para lo común (`Layout`, cliente `api.ts`).
+Carpetas:
+
+- `src/features/<pantalla>/`: una carpeta por pantalla, con su página y su lógica.
+- `src/shared/`: lo común que no es visual (`api.ts`, `sesion.tsx`, `municipios.ts`, `FiltroZona.tsx`, `Layout.tsx`).
+- `src/shared/ui/`: componentes visuales reutilizables, cada uno con su CSS al lado.
+- `src/index.css`: solo la base (fuente, mensajes, filtros, login) y los estilos del visor del mapa.
+
+### Componentes de `src/shared/ui/`
+
+| Componente | Para qué |
+| --- | --- |
+| `tokens.css` | Variables de diseño: colores de marca, niveles de riesgo, radios y sombras. Nada más define colores |
+| `BarraNavegacion`, `BuscadorMunicipio` | Barra superior con marca, secciones, buscador, exportar y salir |
+| `Pagina` | Marco de cada pantalla: título, descripción y acciones; trae las rejillas comunes |
+| `Tarjeta` | Contenedor blanco con título, descripción y acción; `relleno={false}` para tablas |
+| `Indicador` | Cifra destacada con ícono, etiqueta y nota |
+| `EtiquetaNivel`, `Etiqueta` | Nivel de riesgo en palabras con su color; estados con borde |
+| `Progreso` | Barra de 0 a 1 con el porcentaje escrito |
+| `Tabla` | Tabla con encabezados en mayúsculas pequeñas y desplazamiento horizontal |
+| `Boton.css` | Clases `btn btn-primario / btn-secundario / btn-lima / btn-chico`, para `<button>` y `<Link>` |
+| `Icono` | Íconos de línea en un solo archivo |
+| `Simulado` | Etiqueta obligatoria junto a todo dato de demostración |
+
+Todas las pantallas menos el mapa usan estos componentes. **Deuda conocida:** el visor del mapa (unas 550 líneas) sigue en una sola página con sus estilos en `index.css`; lo siguiente a extraer sería su ficha del municipio, su leyenda y su ranking. Los filtros y el formulario de cambio de estado aún usan clases de `index.css`.
 
 ## Despliegue en Render (Static Site)
 
@@ -62,7 +86,7 @@ Luego `npm run dev` y entrar con ese usuario. Todo lo de demostración sale rotu
 
 ## Mapa nacional
 
-Visor con el diseño del de DataBridge Hack (guía en `docs/mapa_nacional.md`): panel lateral oscuro y mapa a la derecha. MapLibre dibuja el mapa base (estilo oscuro de CARTO, sin clave; sin internet, fondo plano) y deck.gl las capas. Código en `src/features/ranking-mapa/`: `RankingMapaPage.tsx` (pantalla), `capasDeck.ts` (capas), `logica.ts` (cálculos con prueba) y `datosMapa.ts` (carga).
+Visor con el diseño del de DataBridge Hack (guía en `docs/mapa_nacional.md`): panel lateral y mapa a la derecha, con la paleta del logo en tema claro. MapLibre dibuja el mapa base (estilo claro «positron» de CARTO, sin clave; sin internet, fondo plano) y deck.gl las capas. Código en `src/features/ranking-mapa/`: `RankingMapaPage.tsx` (pantalla), `capasDeck.ts` (capas), `logica.ts` (cálculos con prueba) y `datosMapa.ts` (carga).
 
 - **Dos versiones del mapa que no se mezclan** (pestañas arriba del panel lateral):
   - **Datos reales** (marco verde azulado): casos notificados al SIVIGILA. Casos del año, recientes, por 100 mil, semanas sobre el canal endémico (el método actual) y años con brote. Solo aquí están las columnas 3D y la concentración de casos.
@@ -78,6 +102,29 @@ Visor con el diseño del de DataBridge Hack (guía en `docs/mapa_nacional.md`): 
 - **Descarga:** lista del ámbito en CSV con `;` y coma decimal, ordenada por el color elegido.
 - `npm run dev`: MapLibre está excluido del preempaquetado de Vite (`vite.config.ts`); si no, su worker no carga.
 - El mapa se descarga aparte (`React.lazy`, unos 570 kB comprimidos) para que el login no lo cargue.
+
+## Paleta y usabilidad del visor
+
+**Paleta** (la del logo y la del resto del panel):
+
+- Interfaz: verde azulado `#02484B` para acciones y títulos, menta `#CAE7E1` para lo activo o al pasar el cursor, crema `#FCF8F1` de fondo.
+- Riesgo: bajo `#A8D5BA`, moderado `#F4D35E`, alto `#D95335`, sin datos `#D5DBDE`. Verde-amarillo-rojo se usa **solo** para riesgo.
+- Casos, incidencia, años con brote y población por comuna: un solo tono, del menta al verde azulado, para que no se lean como riesgo.
+- Inundaciones en azul y hospitales en morado, que no chocan con los colores anteriores.
+
+**Usabilidad** (heurísticas de Nielsen aplicadas):
+
+| Heurística | Qué se hizo |
+| --- | --- |
+| Estado del sistema visible | Aviso «Cargando el mapa…» sobre el mapa mientras llegan los datos |
+| Lenguaje del usuario | Sin siglas en la ficha: «Calidad del agua», «Hospitales y clínicas», «Código DANE», «Señales de la app (7 días)» |
+| Control y libertad | La ficha se cierra con ✕; Esc deshace un paso (recorrido → comuna → municipio → país); botón «Restablecer vista» |
+| Consistencia | Mismos colores y botones que el resto del panel; tuteo en todos los textos |
+| Prevención y recuperación de errores | El aviso de «casi todo en alto» trae el botón «Ver riesgo comparado»; los errores dicen qué pasó y qué hacer |
+| Reconocer antes que recordar | «¿Cómo leer este mapa?» siempre a mano; pista cuando no hay municipio elegido; leyenda fija |
+| Accesibilidad | Foco visible con teclado; el nivel de riesgo va en una etiqueta con texto oscuro, no en texto de color |
+
+Falta revisarlo a ojo en el navegador (contraste real sobre el mapa base y tamaños en pantallas pequeñas).
 
 ## Detalles del mapa
 

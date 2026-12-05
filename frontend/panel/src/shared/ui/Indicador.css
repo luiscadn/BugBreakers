@@ -1,0 +1,11 @@
+.indicador { display: flex; gap: 1.1rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 1.4rem 1.5rem; box-shadow: var(--sombra); }
+.indicador-icono { flex: none; width: 3rem; height: 3rem; border-radius: 14px; display: grid; place-items: center; }
+.tono-neutro { background: var(--menta); color: var(--marca); }
+.tono-alerta { background: var(--alto-fondo); color: var(--alto-texto); }
+.tono-ok { background: var(--bajo-fondo); color: var(--bajo-texto); }
+.tono-info { background: #E3EAF2; color: #2B4C6F; }
+.indicador p { margin: 0; }
+.indicador-etiqueta { color: var(--texto-suave); }
+.indicador-valor { font-size: 2.2rem; font-weight: 700; line-height: 1.15; color: var(--texto); font-variant-numeric: tabular-nums; }
+.indicador-nota { color: var(--texto-suave); font-size: 0.92rem; }
+.indicador-nota strong { color: var(--bajo-texto); }
