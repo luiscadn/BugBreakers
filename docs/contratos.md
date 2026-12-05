@@ -6,7 +6,7 @@ Cada dueño llena su sección antes de las **17:00 del viernes 4-dic**. Cambiar 
 | --- | --- | --- | --- |
 | 1. Variables de cada modelo | Carol | José David, Isabella | Pendiente |
 | 2. Esquema del paquete del municipio | José David | Isabella, Luis, Juan José | Borrador |
-| 3. Endpoints y cuerpos JSON de la API | José David (públicos), María Juliana (panel y mapa) | Equipo móvil, María Juliana | Borrador (públicos, panel y mapa) |
+| 3. Endpoints y cuerpos JSON de la API | José David (públicos), María Juliana (panel y mapa) | Equipo móvil, María Juliana | Borrador (públicos); panel y mapa implementados |
 | 4. Lote de `/v1/sync` | José David y Luis | José David, Luis | Acordado (alineado con `backend/app/features/sync/router.py`) |
 | 5. Reglas OPS y catálogo de precauciones | Isabella | José David, Juan José | Pendiente |
 | 6. Firmas de las funciones de la app | Isabella y Luis | Juan José | Borrador (Luis listo; falta Isabella) |
@@ -133,7 +133,7 @@ Notas de la implementación (4-dic, 21:00):
 
 Para el mapa (María Juliana): leer `prediccion_riesgo` filtrando el `anio` y la `semana_epi` más recientes. Columnas: `cod_divipola`, `probabilidad`, `nivel` (`bajo`, `medio`, `alto`), `factores`, `version_modelo` y `emitida_en`.
 
-### Panel y mapa · María Juliana (borrador)
+### Panel y mapa · María Juliana (implementado el 4-dic en `backend/app/features/panel/`)
 
 Reglas comunes:
 
@@ -141,8 +141,9 @@ Reglas comunes:
 - `cod` es el código DIVIPOLA como texto: 5 dígitos para municipio, 2 para departamento. Es el mismo valor que `cod_mpio`, `cod_dpto` o `id` de comuna en los GeoJSON del contrato 7, y con él se unen los datos al mapa.
 - La semana se pide con `anio` y `semana` (epidemiológica, 1–53). Si no se envían, se usa la última semana disponible.
 - Toda respuesta trae `fecha_dato` (fecha de corte) y `simulado` (`true` si incluye datos de demostración).
-- Un grupo con menos de 5 registros no devuelve el número: el conteo va en `null` y `pocos_datos` en `true`.
-- Errores con el formato del resto de la API: `{"detalle": "mensaje"}` (lo aplica `backend/app/main.py` a todas las rutas).
+- Un grupo de 1 a 4 registros no devuelve el número: el conteo va en `null` y `pocos_datos` en `true`. El cero sí se muestra.
+- Errores con el formato de toda la API: `{"detalle": "mensaje"}`.
+- `simulado` es `true` si la respuesta incluye registros de demostración (id que empieza por `demo-`) o predicciones del modelo falso.
 
 #### 3.1 `GET /v1/mapa/riesgo`
 
@@ -152,7 +153,6 @@ Valores por código para pintar sobre el GeoJSON estático. Lo usan el panel y l
 | --- | --- | --- | --- |
 | `nivel` | `departamento` \| `municipio` \| `comuna` | Sí | |
 | `depto` | texto, 2 dígitos | No | Con `nivel=municipio`, filtra los municipios de ese departamento |
-| `mpio` | texto, 5 dígitos | Con `nivel=comuna` | Ciudad de la que se piden las comunas |
 | `anio`, `semana` | entero | No | Por defecto, la última disponible |
 
 ```json
@@ -164,15 +164,16 @@ Valores por código para pintar sobre el GeoJSON estático. Lo usan el panel y l
   "version_modelo": "1.0.0",
   "simulado": false,
   "valores": [
-    {"cod": "76001", "nombre": "Cali", "probabilidad": 0.62,
-     "nivel_riesgo": "alto", "casos_4s": 1240, "incidencia_100k": 54.3}
+    {"cod": "76001", "nombre": "CALI", "probabilidad": 0.62, "nivel_riesgo": "alto"}
   ]
 }
 ```
 
 - `nivel_riesgo`: `bajo`, `medio`, `alto` o `sin_datos`. Con `sin_datos`, `probabilidad` va en `null`.
-- `nivel=departamento`: `probabilidad` es el promedio de sus municipios ponderado por población.
-- `nivel=comuna` (extra, se corta primero si hay atraso): no hay riesgo predicho. Cada valor es `{"cod", "nombre", "vulnerabilidad", "poblacion", "reportes_7d", "tests_7d", "pocos_datos"}` y `cod` es el `id` de la comuna del contrato 7 (`<cod_mpio>-<cod_comuna>`, ej. `76001-05`).
+- Devuelve todos los municipios (o departamentos); los que no tienen predicción esa semana van con `sin_datos`. Si aún no hay ninguna predicción, `anio`, `semana` y `fecha_dato` van en `null`.
+- `nivel=departamento`: `probabilidad` es el promedio de sus municipios ponderado por población, y `nivel_riesgo` sale de los umbrales del JSON del Modelo A.
+- **Pendiente:** casos recientes e incidencia. Los casos del SIVIGILA no están en la base; el panel los toma por ahora de un archivo estático.
+- `nivel=comuna` (extra): **sin implementar, responde `501`**. Cuando exista, no traerá riesgo predicho: cada valor será `{"cod", "nombre", "vulnerabilidad", "poblacion", "reportes_7d", "tests_7d", "pocos_datos"}` y `cod` será el `id` de la comuna del contrato 7 (`<cod_mpio>-<cod_comuna>`, ej. `76001-05`).
 
 #### 3.2 `GET /v1/panel/ranking`
 
@@ -190,7 +191,7 @@ Zonas ordenadas por prioridad, con el criterio a la vista.
   "semana": 48,
   "fecha_dato": "2024-12-01",
   "simulado": true,
-  "criterio": "prioridad = 0.6 × riesgo + 0.25 × tests con recomendación + 0.15 × reportes de 7 días, cada uno normalizado de 0 a 1",
+  "criterio": "prioridad = 0,6 × probabilidad de brote + 0,25 × cuestionarios con recomendación de prueba + 0,15 × reportes sin descartar; los dos últimos son de 7 días y se dividen por el máximo de la lista",
   "zonas": [
     {"posicion": 1, "cod": "76001", "nombre": "Cali", "departamento": "Valle del Cauca",
      "prioridad": 0.81, "probabilidad": 0.62, "nivel_riesgo": "alto",
@@ -199,7 +200,7 @@ Zonas ordenadas por prioridad, con el criterio a la vista.
 }
 ```
 
-Los pesos del criterio son una propuesta y se pueden ajustar; la respuesta siempre los declara.
+Los pesos del criterio son una propuesta y se pueden ajustar; la respuesta siempre los declara. Solo entran los municipios con predicción o con señales. Los conteos ocultos (1 a 4) no suman a la prioridad, para que el orden no los revele.
 
 #### 3.3 `GET /v1/panel/zonas/{cod}/serie`
 
@@ -208,7 +209,7 @@ Histórico de casos, predicción del Modelo A y señales de la app, por semana, 
 | Parámetro | Tipo | Obligatorio | Notas |
 | --- | --- | --- | --- |
 | `cod` (ruta) | texto, 5 dígitos | Sí | |
-| `desde`, `hasta` | `AAAA-SS` (año y semana) | No | Por defecto, las últimas 104 semanas |
+| `desde`, `hasta` | `AAAA-SS` (año y semana) | No | Por defecto, todas las semanas con predicción o señales |
 
 ```json
 {
@@ -216,20 +217,18 @@ Histórico de casos, predicción del Modelo A y señales de la app, por semana, 
   "nombre": "Cali",
   "fecha_dato": "2024-12-01",
   "simulado": false,
-  "umbral_alto": 0.5,
   "puntos": [
-    {"anio": 2024, "semana": 47, "casos": 310, "limite_canal_endemico": 180,
-     "probabilidad": 0.58, "nivel_riesgo": "alto",
+    {"anio": 2024, "semana": 47, "casos": null, "probabilidad": 0.58, "nivel_riesgo": "alto",
      "tests": 22, "tests_recomendacion": 9, "reportes": 5}
   ]
 }
 ```
 
-`casos` va en `null` en las semanas que el SIVIGILA aún no publica; `probabilidad` va en `null` donde no hay predicción. `tests`, `tests_recomendacion` y `reportes` siguen la regla de menos de 5.
+**Pendiente:** `casos` va siempre en `null`, porque los casos del SIVIGILA no están en la base. `probabilidad` va en `null` donde no hay predicción. `tests`, `tests_recomendacion` y `reportes` siguen la regla de menos de 5.
 
 #### 3.4 `GET /v1/panel/estadisticas`
 
-Conteos agregados por semana, desde la vista `estadistica_zona_semana`.
+Conteos agregados por semana epidemiológica. La agregación se hace en la API (hace el papel de la vista `estadistica_zona_semana`). Los reportes descartados no cuentan.
 
 | Parámetro | Tipo | Obligatorio | Notas |
 | --- | --- | --- | --- |
@@ -276,14 +275,14 @@ Reportes comunitarios para revisar. No traen ningún dato personal.
      "cod_divipola": "76001", "municipio": "Cali", "celda_geo": "3.45,-76.53",
      "descripcion": "Llantas con agua en el lote de la esquina",
      "creado_en": "2024-12-01T08:15:00-05:00", "estado": "recibido",
-     "motivo_estado": null, "confirmaciones": 2, "actualizado_en": null}
+     "motivo_estado": null, "actualizado_en": null, "simulado": true}
   ]
 }
 ```
 
 #### 3.6 `PATCH /v1/panel/reportes/{id}`
 
-Cambia el estado de un reporte y deja registro en `Auditoria`.
+Cambia el estado de un reporte y deja registro en `Auditoria`. El motivo y la fecha del cambio se guardan ahí, y de ahí salen `motivo_estado` y `actualizado_en`.
 
 ```json
 {"estado": "verificado", "motivo": "Confirmado en visita del 2-dic"}
@@ -297,7 +296,7 @@ Cambia el estado de un reporte y deja registro en `Auditoria`.
 
 Las mismas estadísticas de 3.4 en CSV, para informes. Mismos parámetros (`cod`, `desde`, `hasta`).
 
-- Responde `text/csv; charset=utf-8` con `Content-Disposition: attachment; filename="estadisticas_<cod>_<desde>_<hasta>.csv"`.
+- Una fila por municipio y semana. Responde `text/csv; charset=utf-8` (con BOM, para Excel) con `Content-Disposition: attachment; filename="estadisticas_<cod>_<desde>_<hasta>.csv"`.
 - Columnas: `cod_divipola, municipio, anio, semana, evaluaciones_lugar, tests, tests_recomendacion, pct_recomendacion, signos_alarma, reportes_casos_en_zona, reportes_criadero, reportes_fumigacion_pendiente, pocos_datos`.
 - Los conteos ocultos van vacíos. Cada exportación queda en `Auditoria`.
 
