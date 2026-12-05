@@ -47,12 +47,12 @@ class EntradaSintomas(BaseModel):
     cod_divipola: str | None = Field(None, pattern=r"^\d{5}$")
     alarma: Alarma
     variables: VariablesSintomas
-    embarazo: bool = False
+    embarazo: bool | Literal["si", "no", "no_se"] = False  # la app manda si/no/no_se; solo "si" cuenta
 
 
 @router.post("/sintomas/evaluar")
 def sintomas(e: EntradaSintomas) -> dict:
-    return evaluar_sintomas(e.alarma.model_dump(), e.variables.model_dump(), e.embarazo)
+    return evaluar_sintomas(e.alarma.model_dump(), e.variables.model_dump(), e.embarazo in (True, "si"))
 
 
 class RespuestasLugar(BaseModel):

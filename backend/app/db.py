@@ -29,6 +29,8 @@ def crear_tablas() -> None:
         with engine.begin() as conn:
             for tabla in Base.metadata.sorted_tables:
                 conn.execute(text(f'ALTER TABLE "{tabla.name}" ENABLE ROW LEVEL SECURITY'))
+            # create_all no cambia tablas que ya existen: ajustes de columnas (idempotentes)
+            conn.execute(text('ALTER TABLE test_sintomas ALTER COLUMN rango_edad DROP NOT NULL'))
 
 
 def get_db() -> Iterator[Session]:
