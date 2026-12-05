@@ -58,7 +58,7 @@ function riesgoZona(ctx: Contexto): Respuesta {
   return {
     tema: 'riesgo_zona',
     textos: [
-      `En ${lugar}, el riesgo de brote estimado para las próximas 2 a 4 semanas es ${NIVEL[ctx.prediccion.nivel]}.`,
+      `En ${lugar}, el riesgo de brote estimado para las próximas 2 a 4 semanas es ${NIVEL[ctx.prediccion.nivel]}, comparado con los demás municipios del país esta semana.`,
       f.length > 0 ? `Lo que más pesa: ${f.join(' y ')}.` : '',
       `${M.riesgo_no_oficial} Si me cuentas cómo es tu casa, lo ajusto y te doy un plan.`,
     ].filter(Boolean),

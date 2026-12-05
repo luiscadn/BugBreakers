@@ -10,6 +10,8 @@ export interface Municipio {
   depto: string
   lat: number
   lon: number
+  /** Altitud en metros; la usa el riesgo comparado (logic/riesgoComparado.ts). */
+  alt?: number
 }
 
 /** Lo que guarda IndexedDB sobre un registro (lo agrega Luis al guardar). */

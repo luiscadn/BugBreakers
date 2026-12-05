@@ -15,9 +15,9 @@ export function ChipNivel({ nivel, grande = false }: { nivel: NivelAnillos; gran
 export function NivelOscuro({ nivel, grande = false, color }: { nivel: NivelAnillos; grande?: boolean; color?: string }) {
   const i = infoNivel(nivel)
   return (
-    <span className={`inline-flex items-center gap-2 whitespace-nowrap font-display font-extrabold tracking-[-0.02em] ${grande ? 'text-[34px] leading-[38px]' : 'text-[28px] leading-8'}`}
+    <span className={`inline-flex min-w-0 items-center gap-2 font-display font-extrabold tracking-[-0.02em] ${grande ? 'text-[34px] leading-[38px]' : 'text-[28px] leading-8'}`}
       style={{ color: color ?? CLARO[nivel] }}>
-      <span aria-hidden="true" className="text-[0.6em]">{i.simbolo}</span>{i.etiqueta}
+      <span aria-hidden="true" className="shrink-0 text-[0.6em]">{i.simbolo}</span><span className="min-w-0">{i.etiqueta}</span>
     </span>
   )
 }

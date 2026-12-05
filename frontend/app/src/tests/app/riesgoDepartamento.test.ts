@@ -18,7 +18,8 @@ describe('normalizarRiesgoDepartamento', () => {
     expect(r.simulado).toBe(true)
     expect(r.fechaDato).toBe('2026-12-01')
     expect(r.porCod['76001']).toMatchObject({ nivel: 'alto', probabilidad: 0.82, casos4s: 120 })
-    expect(r.porCod['05001'].nivel).toBe('medio')
+    // Riesgo comparado: el nivel sale de la probabilidad (0,4 queda en el tercio de abajo), no del nivel del servidor.
+    expect(r.porCod['05001'].nivel).toBe('bajo')
     expect(r.porCod['05001'].casos4s).toBeNull()
   })
 

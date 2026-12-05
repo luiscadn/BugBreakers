@@ -522,7 +522,7 @@ interface RespuestasLugar {
   lluvia_2s: 'nada' | 'poca' | 'normal' | 'mucha'; calor: 'menos' | 'igual' | 'mas';
 }
 interface ResultadoLugar {
-  probabilidad: number; nivel_modelo: NivelRiesgo; nivel: NivelRiesgo;   // nivel = tras las reglas
+  probabilidad: number; nivel_modelo: NivelRiesgo; nivel: NivelRiesgo;   // nivel = tras las reglas. Desde el 5-dic, nivel_modelo es el riesgo comparado (cortes 0,61 y 0,73 en reglas_ops.json; bajo por regla sobre 2.200 m), no los umbrales absolutos del JSON del modelo. La app aplica lo mismo a prediccion_vigente y a GET /v1/mapa/riesgo
   frecuencia: { brotes: number; de_cada: 10; texto: string };   // texto: comparación honesta (COMPARACION), NO "X de cada 10"; brotes/de_cada no se muestran
   factores: { variable: string; texto: string }[];                       // hasta 3
   ajustes_reglas: ('entorno_3_factores' | 'casos_cerca')[]; explicacion_ajustes: string[];

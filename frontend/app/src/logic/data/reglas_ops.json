@@ -65,6 +65,12 @@
     "factores_entorno": ["agua_almacenada", "cortes_agua", "llantas", "basura", "recipientes", "vegetacion"],
     "minimo_factores_entorno": 3,
     "umbrales_defecto": { "medio": 0.3, "alto": 0.6 },
+    "cortes_comparados": {
+      "medio": 0.61,
+      "alto": 0.73,
+      "altitud_sin_transmision_m": 2200,
+      "fuente": "Percentiles 33 y 67 de la probabilidad del Modelo A base 1.0.0 en los 1.122 municipios, semana epidemiológica 48 de 2026 (producción: p33 0,61 y p67 0,74 en una muestra de 80). El modelo base ordena municipios (ROC-AUC 0,56) pero su probabilidad está inflada por el balanceo 1:1, así que el nivel se da por comparación, no por umbral absoluto. Por encima de 2.200 m el mosquito Aedes aegypti casi no sobrevive y el INS no considera esas zonas de transmisión: el nivel es bajo, sin importar el modelo (regla, no IA)."
+    },
     "lluvia_percentil": { "nada": 10, "poca": 35, "normal": 60, "mucha": 90 },
     "calor_percentil": { "menos": 25, "igual": 50, "mas": 75 },
     "pct_urbano_por_zona": { "urbana": 0.9, "rural": 0.3 },

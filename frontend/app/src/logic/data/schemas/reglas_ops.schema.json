@@ -143,6 +143,18 @@
           "type": "integer",
           "minimum": 1
         },
+        "cortes_comparados": {
+          "type": "object",
+          "description": "Riesgo comparado: cortes de probabilidad del Modelo A base para bajo, medio y alto frente a los demás municipios (ver logic/riesgoComparado.ts).",
+          "required": ["medio", "alto", "altitud_sin_transmision_m", "fuente"],
+          "additionalProperties": false,
+          "properties": {
+            "medio": { "type": "number", "minimum": 0, "maximum": 1 },
+            "alto": { "type": "number", "minimum": 0, "maximum": 1 },
+            "altitud_sin_transmision_m": { "type": "number", "minimum": 0 },
+            "fuente": { "type": "string", "minLength": 1 }
+          }
+        },
         "umbrales_defecto": {
           "type": "object",
           "additionalProperties": false,

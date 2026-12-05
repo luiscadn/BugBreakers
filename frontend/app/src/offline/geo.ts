@@ -31,6 +31,8 @@ export interface MunicipioCoord {
   depto: string;
   lat: number;
   lon: number;
+  /** Altitud en metros (Open-Meteo Elevation, la misma del paquete). */
+  alt?: number;
 }
 
 /** Resultado de la detección de ubicación del usuario (Contrato 6). */

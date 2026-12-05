@@ -20,12 +20,14 @@ export interface RiesgoDepartamento {
   porCod: Record<string, RiesgoMunicipio>
 }
 
+import { nivelComparado } from '../logic/riesgoComparado'
+
 const NIVELES: readonly string[] = ['bajo', 'medio', 'alto']
 const esObjeto = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 const numeroONulo = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
 /** Normaliza la respuesta de la API; descarta filas sin código, sin nivel válido o sin probabilidad. */
-export function normalizarRiesgoDepartamento(crudo: unknown): RiesgoDepartamento {
+export function normalizarRiesgoDepartamento(crudo: unknown, altitudes: Record<string, number> = {}): RiesgoDepartamento {
   if (!esObjeto(crudo) || !Array.isArray(crudo.valores)) throw new Error('Respuesta de riesgo inesperada')
   const porCod: Record<string, RiesgoMunicipio> = {}
   for (const v of crudo.valores) {
@@ -38,7 +40,8 @@ export function normalizarRiesgoDepartamento(crudo: unknown): RiesgoDepartamento
       cod,
       nombre: typeof v.nombre === 'string' ? v.nombre : cod,
       probabilidad: Math.min(1, Math.max(0, p)),
-      nivel,
+      // Riesgo comparado, igual que en Inicio y Mi zona (logic/riesgoComparado.ts).
+      nivel: nivelComparado(Math.min(1, Math.max(0, p)), altitudes[cod]),
       casos4s: numeroONulo(v.casos_4s),
       incidencia100k: numeroONulo(v.incidencia_100k),
     }

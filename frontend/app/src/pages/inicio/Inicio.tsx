@@ -16,6 +16,7 @@ import { infoNivel } from '../../components/riesgo'
 import { useEnLinea } from '../../components/useEnLinea'
 import type { PrediccionVigente } from '../../services'
 import { useApp } from '../../state/AppState'
+import { TEXTO_COMPARADO } from '../../logic/riesgoComparado'
 import type { Municipio } from '../../types'
 
 type EstadoGps = { tipo: 'libre' } | { tipo: 'buscando' } | { tipo: 'sin_permiso' } | { tipo: 'sin_gps' } | { tipo: 'error'; texto: string }
@@ -233,6 +234,7 @@ function Vigente({ prediccion, cargando, error }: { prediccion: PrediccionVigent
             <>
               <p className="text-aux text-marfil/70">Próximas 2 a 4 semanas</p>
               <NivelOscuro nivel={nivel} color={AGUA} />
+              <p className="text-aux text-marfil/70">{TEXTO_COMPARADO}</p>
               <p className="text-aux text-marfil/55">Dato del {fechaLarga(prediccion.emitida_en)}</p>
             </>
           ) : (

@@ -5,6 +5,7 @@ import {
   redondearCeldaGeo, ubicacionActual, verificarManifiestoModelos, type DetalleFinEnvio, type PaqueteLocal,
 } from '../services'
 import type { Municipio } from '../types'
+import { conNivelComparado } from '../logic/riesgoComparado'
 
 const CLAVE_MUNICIPIO = 'alerta-dengue:municipio'
 
@@ -58,7 +59,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     paqueteMunicipio(municipio.cod)
       .then((r) => {
         if (!vigente) return
-        setPaquete(r.paquete); setDesactualizado(r.desactualizado)
+        // Riesgo comparado: el nivel sale de la probabilidad frente a los demás municipios (logic/riesgoComparado.ts).
+        setPaquete(r.paquete ? { ...r.paquete, prediccion_vigente: conNivelComparado(r.paquete.prediccion_vigente, r.paquete.variables_fijas?.altitud_m) } : null)
+        setDesactualizado(r.desactualizado)
         if (!r.paquete) {
           setError(navigator.onLine
             ? 'Todavía no hay datos de tu municipio. Intenta de nuevo en un rato.'

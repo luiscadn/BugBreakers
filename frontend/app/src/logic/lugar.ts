@@ -3,6 +3,7 @@
 import reglas from './data/reglas_ops.json';
 import { cargarModelo, type MetaModelo } from './modelos';
 import { seleccionarPrecauciones } from './precauciones';
+import { nivelComparado } from './riesgoComparado';
 import { VERSION_REGLAS } from './sintomas';
 import type { Factor, NivelRiesgo, PaqueteMunicipio, RespuestasLugar, ResultadoLugar } from './tipos';
 
@@ -15,9 +16,9 @@ const NIVELES: NivelRiesgo[] = ['bajo', 'medio', 'alto'];
  * comparar las condiciones de esta semana con las de semanas que antes terminaron en brote.
  */
 export const COMPARACION: Record<NivelRiesgo, string> = {
-  alto: 'Las condiciones de tu zona se parecen mucho a las de semanas que antes terminaron en brote',
-  medio: 'Algunas condiciones de tu zona se parecen a las de semanas que antes terminaron en brote',
-  bajo: 'Las condiciones de tu zona se parecen poco a las de semanas que antes terminaron en brote',
+  alto: 'Con lo que respondiste, tu zona queda en el tercio de más riesgo frente a los municipios del país esta semana',
+  medio: 'Con lo que respondiste, tu zona queda en el tercio del medio frente a los municipios del país esta semana',
+  bajo: 'Con lo que respondiste, tu zona queda en el tercio de menos riesgo frente a los municipios del país esta semana. Bajo no es cero: las precauciones siguen sirviendo',
 };
 type Entorno = (typeof L.factores_entorno)[number];
 
@@ -120,8 +121,8 @@ export async function evaluarLugar(
   const v = variablesModeloA(r, paquete, semana, fecha.getMonth() + 1);
   const probabilidad = Math.round((await modelo.probabilidad(v)) * 10000) / 10000;
 
-  const u = { ...L.umbrales_defecto, ...modelo.meta.umbrales };
-  const i0 = probabilidad >= u.alto ? 2 : probabilidad >= u.medio ? 1 : 0;
+  // Riesgo comparado (riesgoComparado.ts): los umbrales absolutos del modelo base marcaban casi todo como alto.
+  const i0 = NIVELES.indexOf(nivelComparado(probabilidad, paquete.variables_fijas?.altitud_m));
 
   const ajustes: string[] = [];
   if (contarFactoresEntorno(r) >= L.minimo_factores_entorno) ajustes.push('entorno_3_factores');
