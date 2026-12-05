@@ -437,6 +437,8 @@ Van en `backend/`, sobre las tablas y el login de José David.
   - Riesgo alto: repelente y toldillo.
   - Llantas o recipientes: voltearlos o eliminarlos.
 - [x] Motor `seleccionarPrecauciones` de 5 a 8 acciones, por prioridad y respetando contraindicaciones. (src/logic/precauciones.ts)
+- [x] **Esquemas JSON del contrato 5** y prueba de forma y de seguridad. (frontend/app/src/logic/data/schemas/ y src/tests/logic/contrato5.test.ts; contrato 5)
+- [x] **Traductor de registros** `registroDeLugar`, `registroDeSintomas` y `registroDeReporte`: solo sale lo que permite el contrato 4. (src/logic/registros.ts y src/tests/logic/registros.test.ts; contrato 6)
 - [ ] **Pasar el catálogo a José David** para cargarlo en la base y en el paquete offline. (en curso: está en el PR)
 - [x] Vitest: (src/tests/logic/)
   - Todo signo de alarma da "urgencias".
@@ -457,8 +459,8 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 ### 4. Modelos reales y revisión de textos
 
-- [ ] Cambiar al Modelo A y al Modelo B finales. **Paridad con Vitest** contra `casos_prueba_*.json` (diferencia < 0,0001).
-- [ ] **Revisar todos los textos de la app** contra la tabla de mensajes obligatorios:
+- [ ] Cambiar al Modelo A y al Modelo B finales. **Paridad con Vitest** contra `casos_prueba_*.json` (diferencia < 0,0001). (Modelo B v2.0.0 listo: paridad de 20 casos en src/tests/logic/paridad.test.ts; falta el Modelo A, que Carol no ha publicado)
+- [x] **Revisar todos los textos de la app** contra la tabla de mensajes obligatorios: (src/tests/logic/textos.test.ts; frontend/app/README.md, "Textos obligatorios")
   - No diagnóstico.
   - No tomar ibuprofeno, naproxeno ni aspirina.
   - Urgencias y 123.
@@ -467,7 +469,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 ### 5. Cierre: prueba final y presentación
 
-- [ ] Preparar 3 casos ficticios para la demo: urgencias, consulta hoy con prueba recomendada y consulta y vigila.
+- [x] Preparar 3 casos ficticios para la demo: urgencias, consulta hoy con prueba recomendada y consulta y vigila. (docs/demo.md y src/tests/logic/casos_demo.test.ts; verificados con el Modelo B real v2.0.0)
 - [ ] Hacer la demo de síntomas con Juan José durante la presentación.
 
 **Listo cuando:**

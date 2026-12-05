@@ -49,3 +49,22 @@ export const paqueteDemo = (): PaqueteMunicipio => ({
   oni: { valor: 2.73, trimestre: 'SON', anio: 2026 },
   prediccion_vigente: null, centros: [],
 });
+
+/** Un caso de casos_prueba_*.json: vector en el orden de `variables` y probabilidad esperada. */
+export interface CasoPrueba { entrada: (number | null)[]; probabilidad: number }
+
+/**
+ * Lee casos_prueba_*.json en cualquiera de los dos formatos:
+ * `{ entrada, probabilidad }` (ONNX falsos) o `{ x, p_esperada }` (export de Carol en Colab).
+ */
+export function leerCasos(archivo: string): CasoPrueba[] {
+  const crudo = JSON.parse(fs.readFileSync(archivo, 'utf-8')) as Record<string, unknown>[];
+  return crudo.map((c, i) => {
+    const entrada = (c.entrada ?? c.x) as (number | null)[] | undefined;
+    const probabilidad = (c.probabilidad ?? c.p_esperada) as number | undefined;
+    if (!Array.isArray(entrada) || typeof probabilidad !== 'number') {
+      throw new Error(`${path.basename(archivo)}, caso ${i}: formato desconocido (${Object.keys(c).join(', ')})`);
+    }
+    return { entrada, probabilidad };
+  });
+}

@@ -179,6 +179,8 @@ Reglas:
 | `reglas_ops.json` | `ops-2026.1` | Signos de alarma, preguntas de síntomas, regla de prueba, ajustes (embarazo, menor de 1, mayor de 65, entorno, casos cerca), conversión de respuestas a percentiles, mensajes obligatorios y textos de factores |
 | `precauciones.json` | `prec-2026.1` | 15 precauciones con condiciones y contraindicaciones; `min_acciones` 5, `max_acciones` 8 |
 
+**Esquemas formales** (JSON Schema draft-07) en `frontend/app/src/logic/data/schemas/`: `reglas_ops.schema.json` y `precauciones.schema.json`. `src/tests/logic/contrato5.test.ts` valida los dos JSON contra ellos y revisa reglas de seguridad (por ejemplo, que "no sé" siga activando urgencias). **José David:** puedes usar los mismos esquemas con `jsonschema` en Python para validar el catálogo al cargarlo en la base. Si cambia la forma, el test falla: avisar en el grupo antes del merge.
+
 - `version` de `reglas_ops.json` es el `version_reglas` que va en cada resultado y en `/v1/sync`. Igual al `VERSION_REGLAS` de `backend/app/features/evaluacion/logica.py`.
 - Cambio de texto → sube el último número. Cambio de forma → se avisa en el grupo antes del merge.
 - **Ids de los signos de alarma = los de la API:** `dolor_abdominal_intenso`, `vomito_persistente`, `sangrado`, `somnolencia`, `mareo_al_pararse`, `dificultad_respirar`. `"si"` o `"no_se"` → `urgencias`, sin modelo.
@@ -264,6 +266,24 @@ configurarFuente(f)                            // de dónde leer los modelos (po
 - Modelo B: vector en el orden de `variables` del JSON, "no sé" = `NaN`, columna 1. Modelo A: la app arma `altitud_m, pct_urbano, anios_con_brote_5, casos_hist_semana, temp_normal, oni, oni_anom, sem_sin, sem_cos, lluvia_2s_pct, lluvia_4s_pct, temp_2s_pct` y los 6 de entorno (1/0/NaN); el modelo toma los que liste su JSON. **Carol:** si el Modelo A usa otros nombres o otra fórmula para `sem_sin`/`sem_cos` (hoy `2π·semana/52`), avisar.
 - `pct_urbano` del paquete viene `null`: la app usa la respuesta urbana/rural (0,9 / 0,3). La API hoy no hace ese reemplazo (**José David**).
 - Las respuestas de lugar van como `"si"/"no"/"no_se"`; para `/v1/sync` (contrato 4, booleanos) Luis convierte `"si"` → `true` y lo demás → `false`.
+
+### Registros para guardar (traductor) · Isabella (`src/logic/registros.ts`)
+
+`guardarRegistro` (Luis) recibe un objeto plano. Estas funciones puras convierten lo que devuelve la lógica en ese objeto, con **solo** lo que el contrato 4 permite enviar. Las pantallas las llaman justo antes de `guardarRegistro`.
+
+```ts
+registroDeLugar(respuestas: RespuestasLugar, resultado: ResultadoLugar, ubicacion: UbicacionRegistro): RegistroLugar
+registroDeSintomas(respuestas: RespuestasSintomas, resultado: ResultadoSintomas, ubicacion: UbicacionRegistro): RegistroSintomas
+registroDeReporte(datos: { tipo_reporte; descripcion }, ubicacion: UbicacionRegistro): RegistroReporte
+// UbicacionRegistro = { cod_divipola: string; celda_geo: string | null }
+```
+
+- Lugar: `"si"` → `true`; `"no"` y `"no_se"` → `false`. El código del municipio va fuera de `respuestas`.
+- Síntomas: los 6 signos de alarma y los 7 síntomas van en **un solo** diccionario `sintomas` (`si` / `no` / `no_se`). De la persona solo sale `rango_edad`: **nunca** edad exacta, sexo, embarazo, `signos_activados`, `ajuste_regla` ni `mensajes`.
+- Reporte: `descripcion` recortada; más de 280 caracteres lanza `RangeError` (la pantalla limita el campo; no se corta en silencio). Vacía → `null`. La pantalla debe pedir que no escriban nombres, teléfonos ni direcciones.
+- `celda_geo`: si no tiene exactamente 2 decimales se envía `null` (una ubicación más exacta no debe salir del teléfono). `cod_divipola` de 5 dígitos o `RangeError`.
+- **Pendiente con José David:** `rango_edad` va `null` si la persona dijo "no sé" la edad; `/v1/sync` debe aceptarlo (o definir un valor, p. ej. `"desconocido"`). Y aceptar `embarazo` como `si/no/no_se` en `/v1/sintomas/evaluar` (hoy es booleano).
+- **Pendiente con Luis:** renombrar sus tipos que chocan con los de la lógica (`RespuestasLugar` → `RespuestasLugarSync`), e importar `PaqueteMunicipio` y `RangoEdad` de `src/logic`. `paqueteMunicipio` ahora devuelve `{ paquete, origen, desactualizado }` y `ubicacionActual` puede traer `null`: las pantallas deben manejarlo.
 
 ### Offline · Luis (`src/offline/index.ts`) · propuesta, Luis confirma
 

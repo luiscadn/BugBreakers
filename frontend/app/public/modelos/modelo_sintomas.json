@@ -1,6 +1,8 @@
 {
-  "version": "falso",
-  "nota": "Modelo FALSO para desarrollo. No usar para la demo.",
+  "nombre": "modelo_sintomas",
+  "version": "2.0.0",
+  "modelo": "Red solo con datos de Tuluá (sin transfer)",
+  "entrada_onnx": "X",
   "variables": [
     "fiebre",
     "cefalea",
@@ -13,8 +15,40 @@
     "edad",
     "sexo_f"
   ],
-  "entrada_onnx": "float_input",
+  "codificacion": "síntomas 1 = sí, 0 = no; dias_enfermedad = días desde el inicio de síntomas; edad en años; sexo_f 1 = mujer; dato desconocido = NaN",
+  "salida": "probabilidades[:, 1] = caso con signos de alarma o grave",
   "umbrales": {
-    "prioridad_hoy": 0.3
+    "prioridad_hoy": 0.4154
+  },
+  "balanceo": "submuestreo 1:1",
+  "datos": "pesos entrenados solo con el 15 % más antiguo de Tuluá; imputación y escalado calculados con Bucaramanga (sin 2017-2020)",
+  "uso": "solo si NO hay signos de alarma; las reglas OPS van primero. No es diagnóstico.",
+  "metricas_test_bucaramanga": {
+    "recall": 0.6985,
+    "precisión": 0.3754,
+    "F1": 0.4883,
+    "PR-AUC": 0.5987,
+    "ROC-AUC": 0.6442,
+    "Brier": 0.226
+  },
+  "metricas_tulua_prueba": {
+    "recall": 0.7689,
+    "precisión": 0.5102,
+    "F1": 0.6134,
+    "PR-AUC": 0.7186,
+    "ROC-AUC": 0.6859,
+    "Brier": 0.2204
+  },
+  "importancia": {
+    "fiebre": 0.0,
+    "edad": 0.00657,
+    "cefalea": 0.00675,
+    "malgias": 0.00822,
+    "sexo_f": 0.00938,
+    "artralgia": 0.00943,
+    "dias_enfermedad": 0.02135,
+    "erupcionr": 0.02545,
+    "dolrretroo": 0.03427,
+    "diarrea": 0.1958
   }
 }
