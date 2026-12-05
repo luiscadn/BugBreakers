@@ -101,7 +101,7 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 - [x] **Proponer al equipo** el camino del Modelo B, con los conteos en la mano: → `AGENTS.md` sección 3
   - **Camino 1:** "¿me hago la prueba?", con negativos de Bangladesh o Ecuador. Requiere descargar y armonizar esas bases.
   - **Camino 2:** "¿riesgo de complicarse?" (con signos de alarma o grave, frente a sin signos), solo con datos de Colombia: entrenar con Bucaramanga y validar con Tuluá.
-- [ ] **Borrador del contrato 1:** variables de cada modelo con nombre, tipo, unidad, rango y orden. Si la decisión cambia algo, se actualiza y se avisa a Isabella y José David. (en curso: Modelo B en el contrato 1; falta el Modelo A)
+- [x] **Borrador del contrato 1:** variables de cada modelo con nombre, tipo, unidad, rango y orden. Si la decisión cambia algo, se actualiza y se avisa a Isabella y José David. → `docs/contratos.md`, contrato 1
 - [ ] Llevar a los mentores de Loka la definición de brote y la pregunta del Modelo B.
 
 ### 2. Modelo B versión 0
@@ -138,22 +138,22 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 
 ### 3. Modelo A (riesgo de brote)
 
-- [ ] Recibir `municipio_semana.csv` de José David. Mientras llega, prototipar con `sivigila_2022_2024.csv` y `opendengue_colombia.csv`.
-- [ ] Construir la etiqueta: `brote = 1` si en alguna semana t+2 a t+4 los casos superan el percentil 75 del canal endémico de esa semana (5 años previos) **y** hay al menos 3 casos. Etiquetas desde 2012.
-- [ ] Variables del documento de solución:
+- [ ] Recibir `municipio_semana.csv` de José David. Mientras llega, prototipar con `sivigila_2022_2024.csv` y `opendengue_colombia.csv`. (en curso: la serie se construyó en el cuaderno desde OpenDengue y SIVIGILA; no se usó ese archivo)
+- [x] Construir la etiqueta: `brote = 1` si en alguna semana t+2 a t+4 los casos superan el percentil 75 del canal endémico de esa semana (5 años previos) **y** hay al menos 3 casos. Etiquetas desde 2012. → `ml/README.md`, cuaderno (A5)
+- [ ] Variables del documento de solución: (en curso: el modelo usa otras 12 variables, con anomalías en vez de percentiles; ver contrato 1)
   - `altitud_m`, `pct_urbano`, `temp_normal`, `incid_hist_semana`, `anios_con_brote_5`.
   - `sem_sin` y `sem_cos`.
   - `lluvia_2s`, `lluvia_4s`, `temp_2s`, `humedad_2s`, como percentil del municipio.
   - `oni`.
   - Ninguna puede ver datos posteriores a t.
-- [ ] Partición temporal: entrenar 2012–2021, umbral e hiperparámetros con 2022, test 2023–2024 **una sola vez**.
-- [ ] Las 5 alternativas:
+- [ ] Partición temporal: entrenar 2012–2021, umbral e hiperparámetros con 2022, test 2023–2024 **una sola vez**. (en curso: la partición se cumple, pero la prueba se miró más de una vez; ver `ml/README.md`, "Decisiones")
+- [x] Las 5 alternativas: → `ml/README.md`
   1. Canal endémico (referencia de C1).
   2. Persistencia estacional.
   3. Regresión logística balanceada.
   4. Random Forest (`max_depth` ≤ 12, ≤ 200 árboles, ONNX < 5 MB).
   5. SVM RBF calibrada.
-- [ ] Métricas:
+- [ ] Métricas: (en curso: faltan falsas alarmas por municipio y año, y con/sin 2020)
   - Recall, precisión, F1, PR-AUC, Brier y curva de calibración.
   - **Semanas de anticipación frente al canal endémico** y falsas alarmas por municipio y año.
   - Desglose por tamaño de municipio.
@@ -162,16 +162,16 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
   - Quitar el clima y medir cuánto aporta. (pendiente: no se hizo)
   - Versión con casos recientes, para mostrar cuánto aportaría si una secretaría conectara su flujo semanal.
   - IRCA como variable extra.
-- [ ] **Exportar** a `ml/export/`:
+- [x] **Exportar** a `ml/export/`: → `ml/export/`, `ml/README.md`, contrato 1
   - `modelo_riesgo.onnx`, `modelo_riesgo.json` (con umbrales bajo / medio / alto e importancias por permutación) y `casos_prueba_riesgo.json`.
   - **`backtest_2023_2024.csv`** (municipio, año, semana, probabilidad, nivel, casos reales), para que María Juliana pinte la serie y el mapa con predicciones reales.
 
 ### 4. Cifras para la presentación
 
-- [ ] Tabla de métricas por alternativa, para A y B.
-- [ ] Gráfica de semanas de anticipación frente al canal endémico, con un ejemplo de municipio real.
-- [ ] Curva de calibración del Modelo A.
-- [ ] Tabla de "dónde falla cada alternativa": municipios pequeños, brotes no climáticos, síntomas parecidos a otras virosis.
+- [x] Tabla de métricas por alternativa, para A y B. → `ml/README.md`, `ml/export/metricas_modelos.csv`
+- [ ] Gráfica de semanas de anticipación frente al canal endémico, con un ejemplo de municipio real. (en curso: hay histograma en la figura A9; falta el ejemplo de un municipio)
+- [x] Curva de calibración del Modelo A. → `ml/figuras/A9_anticipacion_calibracion_importancia.png`
+- [ ] Tabla de "dónde falla cada alternativa": municipios pequeños, brotes no climáticos, síntomas parecidos a otras virosis. (en curso: texto y tabla por tamaño en `ml/README.md`; no se midieron brotes no climáticos ni otras virosis)
 - [ ] La frase de C1 con números reales: "detecta X % de los brotes con Y semanas de anticipación frente al canal endémico, con Z falsas alarmas por municipio al año".
 - [ ] Guardar las figuras en `ml/figuras/` y pasarlas a María Juliana.
 
