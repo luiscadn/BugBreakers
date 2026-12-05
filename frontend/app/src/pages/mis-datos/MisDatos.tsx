@@ -42,8 +42,9 @@ export default function MisDatos() {
     setEnviando(true); setMensaje(null)
     try {
       const r = await enviarAhora()
-      if (r.error) setMensaje({ tipo: 'alerta', texto: r.error })
-      else setMensaje({ tipo: 'info', texto: r.enviados ? `Se enviaron ${r.enviados} registros. Pendientes: ${r.pendientes}.` : 'No había nada por enviar.' })
+      if (r.error_red) setMensaje({ tipo: 'alerta', texto: `No pudimos conectar con el servidor (${r.error_red}). Quedan ${r.pendientes} por enviar; se reintentará solo cuando haya internet.` })
+      else if (r.rechazados > 0) setMensaje({ tipo: 'alerta', texto: `Se enviaron ${r.aceptados}. ${r.rechazados} no se pudieron enviar: míralos abajo.` })
+      else setMensaje({ tipo: 'info', texto: r.aceptados ? `Se enviaron ${r.aceptados} registros. Pendientes: ${r.pendientes}.` : 'No había nada por enviar.' })
     } catch { setMensaje({ tipo: 'error', texto: 'No se pudo enviar. Se reintentará más tarde.' }) }
     finally { setEnviando(false) }
   }
@@ -89,6 +90,7 @@ export default function MisDatos() {
                     <p className="font-bold">{d.titulo}</p>
                     <p className="text-slate-700">{d.detalle}</p>
                     <p className="text-sm text-slate-600">{fechaHora(r.creado_en)}</p>
+                    {r.estado_sync === 'error' && r.error_sync && <p className="text-sm text-red-900">Motivo: {r.error_sync}</p>}
                   </div>
                   <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-bold ${e.c}`}>{e.t}</span>
                 </li>
