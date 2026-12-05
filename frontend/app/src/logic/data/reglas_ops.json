@@ -4,31 +4,37 @@
   "signos_alarma": [
     {
       "id": "dolor_abdominal_intenso",
+      "corto": "Dolor de estómago fuerte o que no se quita",
       "pregunta": "¿Tienes dolor de estómago fuerte o que no se quita?",
       "ayuda": "Dolor intenso y continuo en el abdomen, o que duele mucho al tocarlo."
     },
     {
       "id": "vomito_persistente",
+      "corto": "Vómito 3 veces o más en un día",
       "pregunta": "¿Has vomitado 3 veces o más en un día, o no puedes retener líquidos?",
       "ayuda": ""
     },
     {
       "id": "sangrado",
+      "corto": "Sangrado de encías, nariz, orina o heces",
       "pregunta": "¿Te sangran las encías o la nariz, o hay sangre en el vómito, la orina o las heces?",
       "ayuda": ""
     },
     {
       "id": "somnolencia",
+      "corto": "Mucho sueño, confusión o irritabilidad",
       "pregunta": "¿Estás muy somnoliento, confundido o irritable?",
       "ayuda": "En niños: llanto que no se calma o mucho sueño."
     },
     {
       "id": "mareo_al_pararse",
+      "corto": "Mareo o desmayo al ponerse de pie",
       "pregunta": "¿Te mareas o te desmayas al ponerte de pie?",
       "ayuda": ""
     },
     {
       "id": "dificultad_respirar",
+      "corto": "Dificultad para respirar",
       "pregunta": "¿Te cuesta respirar?",
       "ayuda": ""
     }

@@ -1,6 +1,6 @@
 {
-  "name": "Dengue en Claro",
-  "short_name": "Dengue en Claro",
+  "name": "Arca",
+  "short_name": "Arca",
   "description": "Entiende el riesgo de dengue en tu zona y actúa a tiempo, también sin internet. No diagnostica.",
   "lang": "es-CO",
   "start_url": "/",
@@ -9,7 +9,10 @@
   "orientation": "portrait",
   "theme_color": "#103E43",
   "background_color": "#F8F5EB",
-  "categories": ["health", "medical"],
+  "categories": [
+    "health",
+    "medical"
+  ],
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -28,18 +31,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "/icons/icon-192.svg",
-      "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "/icons/icon-512.svg",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ]
 }

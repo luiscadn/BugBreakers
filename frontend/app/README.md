@@ -355,6 +355,15 @@ Lo que no se pueda calcular va en `NaN` y el ONNX lo imputa. Pruebas en `lugar.t
 - **Ventana de caché de 24 h y advertencia a los 14 días:** reduce tráfico innecesario en zonas de baja conectividad manteniendo actualizado el paquete semanal, y alerta al usuario si consulta datos municipales con más de dos semanas de antigüedad.
 - **Mock tipado en `src/offline/mock.ts`:** permite a pantallas avanzar en paralelo sin bloquearse esperando IndexedDB o la API desplegada, respetando exactamente las firmas del Contrato 6.
 
+### Rediseño de resultados (Isabella, 4-dic)
+
+Sobre el sistema "Dengue en Claro" (DESIGN.md), sin cambiar paleta ni tipografía:
+- **Inicio:** el riesgo del municipio va en un bloque con el color del nivel, con "Por qué" (factores con icono, `components/Factores.tsx`), la acción principal y el aviso de estimación no oficial. El pie tiene un acceso directo al 123 y el aviso de privacidad.
+- **Resultado del lugar:** bloque principal con el color del nivel; factores con icono; los ajustes por regla van en "Lo que sumaron tus respuestas" con la marca "Regla, no IA"; precauciones numeradas por prioridad.
+- **Resultado de síntomas:** bloque principal por nivel; tarjeta de prueba recomendada; en "consulta hoy" y "consulta y vigila", la lista de signos de alarma a vigilar con el botón al 123; en urgencias, qué signos marcó la persona. Las frases cortas de los signos salen de `reglas_ops.json` (`corto`, vía `signosAlarmaCortos()`).
+- **Centros:** se ven los 8 más cercanos y "Ver los N centros"; sin botón deshabilitado "Sin teléfono".
+- **Corrección:** si el cuestionario se corta en un signo de alarma, los signos que no se preguntaron van como "no" (antes iban como "no sé" y el registro decía que la persona había marcado los 6). Sin corte, lo no respondido sigue siendo "no sé". Pruebas en `src/tests/app/pantallas.test.ts`.
+
 ### Decisiones de las pantallas (Juan José)
 
 - **`Respuesta3` (`si` / `no` / `no_se`) acordado con Isabella:** todo lo no preguntado o dudoso se manda como `no_se`; las pantallas convierten con `respuesta3()` en `src/components/cuestionarios.ts` y nunca inventan un "no".

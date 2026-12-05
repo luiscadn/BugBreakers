@@ -43,7 +43,15 @@ export function aRespuestasSintomas(
   idsSintomas: readonly IdSintoma[],
 ): RespuestasSintomas {
   const alarma = {} as RespuestasSintomas['alarma']
-  for (const id of idsAlarma) alarma[id] = respuesta3(v[PREFIJO_ALARMA + id])
+  // Si el flujo se cortó en un signo de alarma ("sí" o "no sé"), los signos que no alcanzaron a preguntarse
+  // van como "no": la persona ya va a urgencias y el registro no debe decir que los marcó.
+  // Sin corte, lo no respondido sigue siendo "no sé" (que cuenta como sí: seguridad clínica).
+  const respondidos = idsAlarma.filter((id) => (PREFIJO_ALARMA + id) in v)
+  const corto = respondidos.some((id) => respuesta3(v[PREFIJO_ALARMA + id]) !== 'no')
+  for (const id of idsAlarma) {
+    const k = PREFIJO_ALARMA + id
+    alarma[id] = corto && !(k in v) ? 'no' : respuesta3(v[k])
+  }
   const sintomas = {} as RespuestasSintomas['sintomas']
   for (const id of idsSintomas) sintomas[id] = respuesta3(v[id])
   return {
