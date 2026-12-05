@@ -81,4 +81,15 @@ Decisiones:
 
 - **"Casos recientes" son las últimas 4 semanas publicadas en `caso_semana`**, no las de hoy: el SIVIGILA llega con retraso. La respuesta dice el corte en `casos_hasta`.
 
-Qué falta: el nivel comuna del mapa (`501`) y un script que cargue los datos de demostración con id `demo-…`.
+Datos de demostración (`app/features/panel/demo.py`, prueba en `tests/test_demo.py`):
+
+```bash
+python -m app.features.panel.demo --usuario demo@alertadengue.co "<clave de 10+>"   # siembra; se puede repetir
+python -m app.features.panel.demo --borrar                                          # quita todo lo demo
+```
+
+- Crea reportes, cuestionarios y evaluaciones con id `demo-…` en Cali, Tuluá y Bucaramanga (8 semanas) y un usuario `entidad` de esas tres ciudades.
+- Si no hay ninguna predicción, crea predicciones con `version_modelo = "demo"` para que el mapa tenga tres niveles. Con cualquiera de las dos cosas, la API responde `"simulado": true`. Nunca toca registros ni predicciones reales.
+- En una base local vacía carga además los municipios (de `municipios_coords.json`) y los casos (de `data/raw/sivigila_2022_2024.csv`, sin incidencia ni canal endémico), para poder trabajar sin correr el pipeline.
+
+Qué falta: el nivel comuna del mapa (`501`).

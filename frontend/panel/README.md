@@ -20,13 +20,32 @@ La URL de la API se configura con `VITE_API_URL` (ver `.env.example`; por defect
 | Ruta | Pantalla | Estado |
 | --- | --- | --- |
 | `/mapa` | Mapa por niveles y ranking (P1) | Conectado a `GET /v1/mapa/riesgo` |
-| `/login` | Inicio de sesión | Pendiente |
+| `/login` | Inicio de sesión | Listo: `POST /v1/auth/login`; todas las demás rutas exigen sesión |
 | `/estadisticas` | Estadísticas por zona (P2) | Pendiente |
 | `/reportes` | Gestión de reportes (P3) | Pendiente |
-| `/municipio/:cod` | Serie del municipio (P4) | Pendiente |
+| `/municipio/:cod` | Serie del municipio (P4) | Listo: casos, canal endémico, predicción y señales |
 | `/exportar` | Exportar CSV (P5) | Pendiente |
 
 Carpetas: `src/features/<pantalla>/` por funcionalidad y `src/shared/` para lo común (`Layout`, cliente `api.ts`).
+
+## Verlo con datos en local
+
+Sin la API, solo se ve el login. Para levantarla con datos de demostración (base SQLite local, no toca producción):
+
+```bash
+cd backend
+pip install -r requirements.txt
+python -m app.features.panel.demo --usuario demo@alertadengue.co "<clave de 10+>"
+uvicorn app.main:app --port 8000
+```
+
+Luego `npm run dev` y entrar con ese usuario. Todo lo de demostración sale rotulado **Simulado**.
+
+## Sesión
+
+- La sesión (token, rol y municipios) se guarda en `sessionStorage`: se borra al cerrar la pestaña.
+- Si la API responde `401`, el panel cierra la sesión y vuelve al login. Al salir se vacía la caché de consultas.
+- Una entidad solo puede elegir sus municipios en la serie; pedir otro da `403` en la API.
 
 ## Mapa por niveles
 
@@ -57,4 +76,5 @@ python frontend/panel/scripts/preparar_mapa_demo.py
 - El Modelo A real: hasta que esté, la capa de riesgo sale como simulada. `nivelPorProbabilidad` (`niveles.ts`) quedó sin usar: el nivel lo da la API.
 - La conexión con la API se probó con las pruebas del backend y compilando el panel, no en el navegador contra una API con datos.
 - Las señales de la comunidad por comuna siguen saliendo de un archivo simulado; la API aún no agrega por comuna.
-- Login, protección de rutas, las otras cinco pantallas, pruebas con Vitest y despliegue en Render.
+- Pantallas de estadísticas, reportes y exportar; pruebas con Vitest y despliegue en Render.
+- El login y la serie se probaron contra la API local por HTTP (login, permisos, forma de los datos) y compilando; falta revisarlos a ojo en el navegador.

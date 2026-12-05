@@ -13,6 +13,9 @@ from ..modelos.servicio import cargar
 MINIMO_GRUPO = 5
 # Los registros de demostración se insertan con este prefijo en el id; así la respuesta puede decir "simulado".
 PREFIJO_DEMO = "demo-"
+# Predicciones que no salen de un modelo real: el modelo falso (0,5 fijo) y las de demostración.
+VERSION_DEMO = "demo"
+VERSIONES_SIMULADAS = {"falso", VERSION_DEMO}
 _COLOMBIA = dt.timezone(dt.timedelta(hours=-5))
 
 

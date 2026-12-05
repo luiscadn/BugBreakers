@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { GeoJSON, MapContainer, TileLayer, useMap } from 'react-leaflet'
+import { Link } from 'react-router-dom'
 import L from 'leaflet'
 import {
   MINIMO_GRUPO,
@@ -87,6 +88,7 @@ export default function RankingMapaPage() {
   const hayApi = (respuesta?.valores.length ?? 0) > 0
   const hayPrediccion = hayApi && respuesta!.valores.some((v) => v.probabilidad !== null)
   const hayCasos = hayApi && respuesta!.casos_hasta !== null
+  const hayIncidencia = hayCasos && respuesta!.valores.some((v) => v.incidencia_100k !== null)
   const esperandoApi = consulta.isPending
 
   // Capas que se pueden pintar en este nivel. Con el modelo falso, el riesgo va al final: no distingue zonas.
@@ -94,10 +96,11 @@ export default function RankingMapaPage() {
     if (enComunas) return ['poblacion', 'senales']
     const lista: Capa[] = []
     if (hayPrediccion && !respuesta!.simulado) lista.push('riesgo')
-    if (hayCasos) lista.push('casos', 'incidencia')
+    if (hayCasos) lista.push('casos')
+    if (hayIncidencia) lista.push('incidencia')
     if (hayPrediccion && respuesta!.simulado) lista.push('riesgo')
     return lista.length ? lista : ['archivo']
-  }, [enComunas, hayPrediccion, hayCasos, respuesta])
+  }, [enComunas, hayPrediccion, hayCasos, hayIncidencia, respuesta])
   const capa = capaElegida && capas.includes(capaElegida) ? capaElegida : capas[0]
   const infoCapa = CAPAS[capa]
 
@@ -383,6 +386,9 @@ export default function RankingMapaPage() {
                 </p>
               )}
               <p>Código DIVIPOLA: {elegida.cod}</p>
+              <p>
+                <Link to={`/municipio/${elegida.cod}`}>Ver la serie del municipio →</Link>
+              </p>
             </div>
           )}
           {!elegida && depto && (
