@@ -165,7 +165,7 @@ def codigo_por_nombre(dpto: str, mpio: str, div: pd.DataFrame) -> str | None:
 # Centros que no sirven para una consulta por dengue: atienden una sola especialidad sin medicina general ni
 # urgencias. Se reconocen por el nombre (OSM y REPS) y, en OSM, por `healthcare:speciality`. Ver data_pipeline/README.md.
 _NO_DENGUE = re.compile(
-    r"\b(ODONTO\w*|DENTAL\w*|DENTIST\w*|ORTODON\w*|SONRIS\w*|ORAL|PSIQUIATR\w*|SALUD MENTAL|MENTAL|PSICOLOG\w*|"
+    r"\b(ODONTO\w*|DENTAL\w*|DENTIST\w*|ORTODON\w*|SONRIS\w*|ORAL|PSIQUIATR\w*|SALUD MENTAL|MENTAL\w*|PSICOLOG\w*|"
     r"ADICCION\w*|FARMACODEPEND\w*|DROGADIC\w*|REHABILITA\w*|FISIOTERAP\w*|TERAPIA\w*|OPTICA\w*|OPTOMETR\w*|"
     r"OFTALMO\w*|OJOS|VISION|ESTETIC\w*|BELLEZA|SPA|PLASTICA|DERMATO\w*|PIEL|VETERINAR\w*|MASCOTA\w*|"
     r"LABORATORIO\w*|IMAGENES|RADIOLOG\w*|DIAGNOSTICO|RENAL\w*|DIALISIS|NEFRO\w*|FERTILIDAD|REPRODUC\w*|"
@@ -174,7 +174,7 @@ _NO_DENGUE = re.compile(
     r"SONRI\w*|SYNLAB|DAVITA|FRESENIUS|RTS|ADMINISTRATIVA|"
     r"MULTIOPTICA\w*|DENT|DENTI\w*|ALTERNATIVA\w*|BIOLOGICA|GENOMIC\w*|ELECTRODIAGNOST\w*|DEPI\w*|AMBULANCIA\w*)\b")
 # Fuera aunque marquen urgencias: sus urgencias son de su especialidad (p. ej. urgencias psiquiátricas).
-_NUNCA = re.compile(r"\b(ODONTO\w*|DENTAL\w*|PSIQUIATR\w*|SALUD MENTAL|MENTAL|VETERINAR\w*|OPTICA\w*|DROGUERIA\w*|"
+_NUNCA = re.compile(r"\b(ODONTO\w*|DENTAL\w*|PSIQUIATR\w*|SALUD MENTAL|MENTAL\w*|VETERINAR\w*|OPTICA\w*|DROGUERIA\w*|"
                     r"FARMACIA\w*)\b")
 # Lo que atiende fiebre aunque el nombre mencione una especialidad ("Policlínico y Laboratorio del Sur").
 _SI_DENGUE = re.compile(r"\b(URGENCIA\w*|POLICLINIC\w*|MEDICINA GENERAL)\b")
