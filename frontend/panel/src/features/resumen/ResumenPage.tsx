@@ -1,34 +1,28 @@
 // Resumen: el panorama de los municipios de la sesión en una sola pantalla.
 // Datos: ranking (3.2), estadísticas (3.4), reportes (3.5) y mapa de riesgo (3.1) de docs/contratos.md.
-import { useMemo } from 'react'
+import { Suspense, lazy, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../../shared/api'
 import { titulo } from '../../shared/municipios'
 import { useSesion } from '../../shared/sesion'
-import Etiqueta, { EtiquetaNivel, type NivelRiesgo } from '../../shared/ui/Etiqueta'
+import Etiqueta, { type NivelRiesgo } from '../../shared/ui/Etiqueta'
 import Icono, { type NombreIcono } from '../../shared/ui/Icono'
 import Indicador from '../../shared/ui/Indicador'
 import Pagina from '../../shared/ui/Pagina'
-import Progreso from '../../shared/ui/Progreso'
 import Simulado from '../../shared/ui/Simulado'
 import Tarjeta from '../../shared/ui/Tarjeta'
 import './Resumen.css'
 
-type Zona = {
-  posicion: number
-  cod: string
-  nombre: string
-  departamento: string
-  probabilidad: number | null
-  nivel_riesgo: NivelRiesgo
-}
-type Ranking = { anio: number | null; semana: number | null; simulado: boolean; zonas: Zona[] }
+// El mapa (MapLibre + deck.gl, unos 2 MB) se descarga aparte, después de pintar los indicadores.
+const VisorMapa = lazy(() => import('../ranking-mapa/RankingMapaPage'))
+
+type Ranking = { anio: number | null; semana: number | null; simulado: boolean }
 type Semana = { anio: number; semana: number; tests: number | null; reportes: Record<string, number | null> }
 type Estadisticas = { simulado: boolean; semanas: Semana[] }
 type Reporte = { id: string; tipo: string; municipio: string | null; estado: string; creado_en: string; simulado: boolean }
-type Reportes = { total: number; reportes: Reporte[] }
+type Reportes = { total: number; simulado: boolean; reportes: Reporte[] }
 type Mapa = { simulado: boolean; valores: { cod: string; nivel_riesgo: NivelRiesgo }[] }
 
 const numero = new Intl.NumberFormat('es-CO')
@@ -64,7 +58,7 @@ const useTotalReportes = (estado: string) =>
 
 export default function ResumenPage() {
   const { sesion } = useSesion()
-  const ranking = useQuery({ queryKey: ['ranking', 5], queryFn: () => api<Ranking>('/v1/panel/ranking?limite=5') })
+  const ranking = useQuery({ queryKey: ['ranking', 5], queryFn: () => api<Ranking>('/v1/panel/ranking?limite=1') })
   const estadisticas = useQuery({ queryKey: ['estadisticas', 'resumen'], queryFn: () => api<Estadisticas>('/v1/panel/estadisticas') })
   const recientes = useQuery({ queryKey: ['reportes', 'recientes'], queryFn: () => api<Reportes>('/v1/panel/reportes?tamano=4') })
   const mapa = useQuery({ queryKey: ['mapa', 'municipios'], queryFn: () => api<Mapa>('/v1/mapa/riesgo?nivel=municipio'), staleTime: 300000 })
@@ -90,7 +84,11 @@ export default function ResumenPage() {
   const totalReportes = recientes.data?.total
   const validos = totalReportes !== undefined && descartados.data ? totalReportes - descartados.data.total : undefined
   const pctAtendidos = validos && atendidos.data ? Math.round((100 * atendidos.data.total) / validos) : null
-  const haySimulado = ranking.data?.simulado || estadisticas.data?.simulado || mapa.data?.simulado || recientes.data?.reportes.some((r) => r.simulado)
+  // Qué partes incluyen datos de demostración, para rotular cada una.
+  const reportesSimulados = Boolean(recientes.data?.simulado || porRevisar.data?.simulado || atendidos.data?.simulado)
+  const senalesSimuladas = Boolean(estadisticas.data?.simulado)
+  const riesgoSimulado = Boolean(mapa.data?.simulado)
+  const haySimulado = reportesSimulados || senalesSimuladas || riesgoSimulado
   const error = ranking.error ?? estadisticas.error ?? recientes.error
 
   return (
@@ -109,16 +107,23 @@ export default function ResumenPage() {
       <div className="rejilla-indicadores">
         <Indicador icono="mapa" etiqueta="Municipios monitoreados" valor={mapa.isPending ? '…' : numero.format(misNiveles.total)}
           nota={ranking.data?.semana ? `Predicción de la semana ${ranking.data.semana} de ${ranking.data.anio}` : 'Aún sin predicción'} />
-        <Indicador icono="pulso" tono="alerta" etiqueta="En riesgo alto" valor={mapa.isPending ? '…' : numero.format(misNiveles.cuenta.alto)}
+        <Indicador icono="pulso" tono="alerta" etiqueta="En riesgo alto" simulado={riesgoSimulado} valor={mapa.isPending ? '…' : numero.format(misNiveles.cuenta.alto)}
           nota={misNiveles.total ? `${Math.round((100 * misNiveles.cuenta.alto) / misNiveles.total)} % de tus municipios` : undefined} />
-        <Indicador icono="documento" tono="info" etiqueta="Reportes por revisar" valor={porRevisar.data ? numero.format(porRevisar.data.total) : '…'}
+        <Indicador icono="documento" tono="info" etiqueta="Reportes por revisar" simulado={reportesSimulados} valor={porRevisar.data ? numero.format(porRevisar.data.total) : '…'}
           nota={totalReportes !== undefined ? `de ${numero.format(totalReportes)} reportes recibidos` : undefined} />
-        <Indicador icono="check" tono="ok" etiqueta="Reportes atendidos" valor={pctAtendidos === null ? '–' : `${pctAtendidos} %`}
+        <Indicador icono="check" tono="ok" etiqueta="Reportes atendidos" simulado={reportesSimulados} valor={pctAtendidos === null ? '–' : `${pctAtendidos} %`}
           nota={atendidos.data && validos !== undefined ? `${numero.format(atendidos.data.total)} de ${numero.format(validos)} sin descartar` : undefined} />
       </div>
 
+      <div className="resumen-mapa" id="mapa">
+        <h2>Mapa de riesgo</h2>
+        <Suspense fallback={<p className="vacio">Cargando el mapa…</p>}>
+          <VisorMapa />
+        </Suspense>
+      </div>
+
       <div className="rejilla-2-1">
-        <Tarjeta titulo="Señales de la comunidad" descripcion="Cuestionarios y reportes de la app en las últimas 8 semanas">
+        <Tarjeta titulo={<>Señales de la comunidad {senalesSimuladas && <Simulado />}</>} descripcion="Cuestionarios y reportes de la app en las últimas 8 semanas">
           {senales.length === 0 ? (
             <p className="vacio">{estadisticas.isPending ? 'Cargando…' : 'Aún no hay señales de la app en tus municipios.'}</p>
           ) : (
@@ -134,7 +139,7 @@ export default function ResumenPage() {
           )}
         </Tarjeta>
 
-        <Tarjeta titulo="Nivel de riesgo" descripcion="Cómo se reparten tus municipios">
+        <Tarjeta titulo={<>Nivel de riesgo {riesgoSimulado && <Simulado />}</>} descripcion="Cómo se reparten tus municipios">
           {misNiveles.total === 0 ? (
             <p className="vacio">{mapa.isPending ? 'Cargando…' : 'Sin datos del mapa.'}</p>
           ) : (
@@ -165,31 +170,7 @@ export default function ResumenPage() {
         </Tarjeta>
       </div>
 
-      <div className="rejilla-2-1">
-        <Tarjeta
-          titulo="Municipios prioritarios"
-          descripcion="Ordenados por riesgo del modelo y señales de la comunidad"
-          accion={<Link to="/mapa" className="tarjeta-enlace">Ver mapa completo →</Link>}
-        >
-          {(ranking.data?.zonas.length ?? 0) === 0 ? (
-            <p className="vacio">{ranking.isPending ? 'Cargando…' : 'Ningún municipio tiene predicción ni señales todavía.'}</p>
-          ) : (
-            <ol className="prioritarios">
-              {ranking.data!.zonas.map((z) => (
-                <li key={z.cod}>
-                  <span className="orden">{String(z.posicion).padStart(2, '0')}</span>
-                  <Link to={`/municipio/${z.cod}`} className="quien">
-                    <strong>{titulo(z.nombre)}</strong>
-                    {z.probabilidad !== null && <Progreso valor={z.probabilidad} />}
-                  </Link>
-                  <EtiquetaNivel nivel={z.nivel_riesgo} />
-                </li>
-              ))}
-            </ol>
-          )}
-        </Tarjeta>
-
-        <Tarjeta titulo="Reportes recientes" descripcion="Lo último que envió la comunidad">
+      <Tarjeta titulo={<>Reportes recientes {reportesSimulados && <Simulado />}</>} descripcion="Lo último que envió la comunidad">
           {(recientes.data?.reportes.length ?? 0) === 0 ? (
             <p className="vacio">{recientes.isPending ? 'Cargando…' : 'Aún no hay reportes.'}</p>
           ) : (
@@ -211,7 +192,6 @@ export default function ResumenPage() {
           )}
           <Link to="/reportes" className="tarjeta-enlace actividad-todo">Ver todos los reportes</Link>
         </Tarjeta>
-      </div>
     </Pagina>
   )
 }

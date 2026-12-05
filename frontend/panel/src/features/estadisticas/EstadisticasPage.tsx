@@ -57,16 +57,16 @@ export default function EstadisticasPage() {
           ) : (
             <>
               <div className="rejilla-indicadores">
-                <Indicador icono="documento" tono="info" etiqueta="Cuestionarios de síntomas" valor={numero.format(sumar(semanas.map((s) => s.tests)))} />
-                <Indicador icono="check" tono="ok" etiqueta="Con recomendación de prueba" valor={numero.format(sumar(semanas.map((s) => s.tests_recomendacion)))} />
-                <Indicador icono="pulso" tono="alerta" etiqueta="Con signos de alarma" valor={numero.format(sumar(semanas.map((s) => s.signos_alarma)))} />
-                <Indicador icono="personas" etiqueta="Reportes de la comunidad" valor={numero.format(sumar(semanas.flatMap((s) => Object.values(s.reportes))))} />
+                <Indicador simulado={consulta.data.simulado} icono="documento" tono="info" etiqueta="Cuestionarios de síntomas" valor={numero.format(sumar(semanas.map((s) => s.tests)))} />
+                <Indicador simulado={consulta.data.simulado} icono="check" tono="ok" etiqueta="Con recomendación de prueba" valor={numero.format(sumar(semanas.map((s) => s.tests_recomendacion)))} />
+                <Indicador simulado={consulta.data.simulado} icono="pulso" tono="alerta" etiqueta="Con signos de alarma" valor={numero.format(sumar(semanas.map((s) => s.signos_alarma)))} />
+                <Indicador simulado={consulta.data.simulado} icono="personas" etiqueta="Reportes de la comunidad" valor={numero.format(sumar(semanas.flatMap((s) => Object.values(s.reportes))))} />
               </div>
               {hayOcultos && (
                 <p className="pista">Los totales no incluyen los grupos de menos de 5 registros, que se ocultan por privacidad.</p>
               )}
 
-              <Tarjeta titulo="Cuestionarios por semana" descripcion="Cuántos se hicieron, cuántos recomendaron la prueba y cuántos tuvieron signos de alarma">
+              <Tarjeta titulo={<>Cuestionarios por semana {consulta.data.simulado && <Simulado />}</>} descripcion="Cuántos se hicieron, cuántos recomendaron la prueba y cuántos tuvieron signos de alarma">
                 <ResponsiveContainer width="100%" height={280}>
                   <BarChart data={datos} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -81,7 +81,7 @@ export default function EstadisticasPage() {
                 </ResponsiveContainer>
               </Tarjeta>
 
-              <Tarjeta titulo="Detalle por semana" descripcion="Datos agregados y anonimizados" relleno={false}>
+              <Tarjeta titulo={<>Detalle por semana {consulta.data.simulado && <Simulado />}</>} descripcion="Datos agregados y anonimizados" relleno={false}>
                 <Tabla>
                   <thead>
                     <tr>

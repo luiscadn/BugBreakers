@@ -56,7 +56,10 @@ a { color: var(--marca-media); }
 
 /* Visor del mapa nacional: panel lateral y mapa a la derecha, con la paleta del logo
    (#02484B verde azulado, #C1EF7D lima, #CAE7E1 menta, #FCF8F1 crema). */
-.contenido:has(.visor) { padding: 0; }
+.contenido:has(> .visor) { padding: 0; }
+/* El visor dentro del resumen: alto fijo y bordes de tarjeta. */
+.resumen-mapa .visor { height: min(84vh, 58rem); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; }
+.resumen-mapa > h2 { margin: 0 0 0.75rem; font-size: 1.3rem; font-weight: 500; }
 .visor { --fondo: #EEF3F1; --panel: #FCF8F1; --tarjeta: #FFFFFF; --linea: #D5DFDA; --texto: #12313A; --suave: #4F6468;
   --acento: #02484B; --lima: #C1EF7D; --menta: #CAE7E1; --alerta: #A8371C;
   display: grid; grid-template-columns: 380px minmax(0, 1fr); height: calc(100vh - var(--alto-barra) - 1px); min-height: 34rem; background: var(--fondo); color: var(--texto); }
