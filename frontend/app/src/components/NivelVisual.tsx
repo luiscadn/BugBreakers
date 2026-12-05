@@ -1,4 +1,4 @@
-import RiskRings from './RiskRings'
+import RiskRings, { CLARO } from './RiskRings'
 import { infoNivel, type NivelAnillos, type TamanoAnillos } from './riesgo'
 
 /** Etiqueta de nivel sobre fondo oscuro: superficie clara del nivel + texto del nivel + símbolo (AA). */
@@ -7,6 +7,27 @@ export function ChipNivel({ nivel, grande = false }: { nivel: NivelAnillos; gran
   return (
     <span className={`inline-flex items-center gap-2 whitespace-nowrap rounded-pill font-display font-extrabold ${i.claseFondo} ${i.claseTexto} ${grande ? 'px-4 py-1.5 text-h2' : 'px-3 py-1 text-h3'}`}>
       <span aria-hidden="true" className={grande ? 'text-h3' : 'text-label'}>{i.simbolo}</span>{i.etiqueta}
+    </span>
+  )
+}
+
+/** Nivel sobre el bloque de marca: palabra grande en el color claro del nivel, con su símbolo (el color nunca va solo). */
+export function NivelOscuro({ nivel, grande = false }: { nivel: NivelAnillos; grande?: boolean }) {
+  const i = infoNivel(nivel)
+  return (
+    <span className={`inline-flex items-center gap-2 whitespace-nowrap font-display font-extrabold tracking-[-0.02em] ${grande ? 'text-[34px] leading-[38px]' : 'text-[28px] leading-8'}`}
+      style={{ color: CLARO[nivel] }}>
+      <span aria-hidden="true" className="text-[0.6em]">{i.simbolo}</span>{i.etiqueta}
+    </span>
+  )
+}
+
+/** Anillos directamente sobre el fondo oscuro, con un halo suave del color del nivel. */
+export function AnillosOscuro({ nivel, tamano = 'md', animar = false }: { nivel: NivelAnillos; tamano?: TamanoAnillos; animar?: boolean }) {
+  return (
+    <span className="relative flex shrink-0 items-center justify-center">
+      <span aria-hidden="true" className="absolute inset-[18%] rounded-full blur-xl" style={{ background: CLARO[nivel], opacity: 0.22 }} />
+      <RiskRings nivel={nivel} tamano={tamano} animar={animar} oscuro className="relative" />
     </span>
   )
 }
@@ -21,7 +42,7 @@ export function Medalla({ nivel, tamano = 'md', animar = false }: { nivel: Nivel
 }
 
 /** Color de relleno por nivel (paleta cartográfica de DESIGN.md: se lee sobre petróleo). */
-const RELLENO: Record<NivelAnillos, string> = { bajo: '#A8D5BA', medio: '#F4D35E', alto: '#E8795C', sin_datos: '#D5DBDE' }
+const RELLENO = CLARO
 
 /**
  * Gráfico de 10 puntos ("de cada 10 semanas parecidas"): la forma recomendada de comunicar

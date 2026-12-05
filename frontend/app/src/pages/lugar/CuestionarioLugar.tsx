@@ -7,6 +7,7 @@ import { aPaqueteLogica } from '../../components/paquete'
 import { Icono, type NombreIcono } from '../../components/Iconos'
 import { LOGO_SRC } from '../../components/Logo'
 import Ondas from '../../components/Ondas'
+import BotonEscuchar, { armarLectura } from '../../components/Voz'
 import RequiereMunicipio from '../../components/RequiereMunicipio'
 import { evaluarLugar, mensajes, ModeloNoDisponible, paqueteMunicipio } from '../../services'
 import { titulo } from '../../api/municipios'
@@ -17,17 +18,19 @@ const SNS = [{ valor: 'si', etiqueta: 'Sí' }, { valor: 'no', etiqueta: 'No' }, 
 const ENTORNO = 'Tu casa y tu entorno'
 const CLIMA = 'El clima'
 
-// 10 preguntas: zona, 6 del entorno, lluvia, calor y casos cerca.
+// 5 pasos: zona, lo que hay en la casa o cerca (6 variables en una pantalla de imágenes), lluvia, calor y casos cerca.
 const PREGUNTAS: Pregunta[] = [
   { tipo: 'opciones', id: 'zona', titulo: '¿Vives en zona urbana o rural?', seccion: 'Tu zona', icono: 'zona', disposicion: 'cuadricula', opciones: [
-    { valor: 'urbana', etiqueta: 'Urbana', detalle: 'Pueblo o ciudad', icono: 'ciudad' },
-    { valor: 'rural', etiqueta: 'Rural', detalle: 'Vereda o campo', icono: 'campo' }] },
-  { tipo: 'opciones', id: 'agua_almacenada', titulo: '¿Guardas agua en tanques, albercas o canecas?', ayuda: 'Agua quieta por varios días.', seccion: ENTORNO, icono: 'gota', opciones: SNS },
-  { tipo: 'opciones', id: 'cortes_agua', titulo: '¿Hay cortes de agua en tu barrio?', ayuda: 'Cuando se va el agua, la gente la guarda y ahí se cría el mosquito.', seccion: ENTORNO, icono: 'grifo', opciones: SNS },
-  { tipo: 'opciones', id: 'llantas', titulo: '¿Hay llantas viejas cerca de tu casa?', ayuda: 'Una llanta con agua de lluvia es uno de los criaderos más comunes.', seccion: ENTORNO, icono: 'llanta', opciones: SNS },
-  { tipo: 'opciones', id: 'basura', titulo: '¿Se acumula basura cerca?', ayuda: 'Bolsas, escombros o lotes con desechos.', seccion: ENTORNO, icono: 'basura', opciones: SNS },
-  { tipo: 'opciones', id: 'recipientes', titulo: '¿Hay botellas, baldes o recipientes que se llenan con lluvia?', seccion: ENTORNO, icono: 'recipiente', opciones: SNS },
-  { tipo: 'opciones', id: 'vegetacion', titulo: '¿Hay mucha maleza o vegetación espesa alrededor?', seccion: ENTORNO, icono: 'hoja', opciones: SNS },
+    { valor: 'urbana', etiqueta: 'Urbana', detalle: 'Pueblo o ciudad', ilustracion: 'ciudad' },
+    { valor: 'rural', etiqueta: 'Rural', detalle: 'Vereda o campo', ilustracion: 'campo' }] },
+  { tipo: 'multiple', id: 'entorno', titulo: '¿Qué hay en tu casa o cerca?', ayuda: 'Toca todo lo que veas en tu casa, tu patio o tu cuadra.', seccion: ENTORNO, icono: 'gota', opciones: [
+    { id: 'agua_almacenada', etiqueta: 'Tanques o canecas con agua', ilustracion: 'tanque' },
+    { id: 'llantas', etiqueta: 'Llantas viejas', ilustracion: 'llanta' },
+    { id: 'recipientes', etiqueta: 'Baldes, botellas o materas', ilustracion: 'recipientes' },
+    { id: 'basura', etiqueta: 'Basura acumulada', ilustracion: 'basura' },
+    { id: 'vegetacion', etiqueta: 'Maleza o monte espeso', ilustracion: 'maleza' },
+    { id: 'cortes_agua', etiqueta: 'Cortes de agua en el barrio', ilustracion: 'cortes' },
+  ] },
   { tipo: 'opciones', id: 'lluvia_2s', titulo: '¿Cuánto llovió en las últimas 2 semanas?', seccion: CLIMA, icono: 'lluvia', disposicion: 'cuadricula', opciones: [
     { valor: 'nada', etiqueta: 'Nada', escala: 0 }, { valor: 'poca', etiqueta: 'Poca', escala: 1 },
     { valor: 'normal', etiqueta: 'Lo normal', escala: 2 }, { valor: 'mucha', etiqueta: 'Mucha', escala: 3 }] },
@@ -98,13 +101,13 @@ export default function CuestionarioLugar() {
           <section className="bloque-marca sube-suave px-6 pb-7 pt-7">
             <Ondas className="absolute -right-28 -top-28 h-80 w-80" />
             <div className="relative">
-              <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brote text-petroleo"><Icono nombre="zona" /></span>
+              <div className="flex items-center justify-between gap-3"><span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brote text-petroleo"><Icono nombre="zona" /></span><BotonEscuchar texto={armarLectura(['Evalúa tu casa y tu barrio', 'Son 5 pasos con imágenes y toma un minuto', 'Te preguntaremos por tu casa y tu entorno, el clima y tu comunidad', 'Toca Empezar'])} oscuro /></div>
               <h1 className="mt-4 text-display">Evalúa tu casa y tu barrio</h1>
               <p className="mt-3 text-marfil/85">
-                Ajustamos el riesgo de {municipio ? titulo(municipio.nombre) : 'tu municipio'} a lo que pasa donde vives y te damos un plan de acción para esta semana.
+                Con imágenes y sin escribir. Ajustamos el riesgo de {municipio ? titulo(municipio.nombre) : 'tu municipio'} a lo que pasa donde vives y te damos un plan de acción para esta semana.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-2 rounded-pill bg-marfil/10 px-3 py-1 text-aux text-marfil/85"><Icono nombre="info" className="h-4 w-4" />10 preguntas, 1 minuto</span>
+                <span className="inline-flex items-center gap-2 rounded-pill bg-marfil/10 px-3 py-1 text-aux text-marfil/85"><Icono nombre="info" className="h-4 w-4" />5 pasos, 1 minuto</span>
                 <span className="inline-flex items-center gap-2 rounded-pill bg-marfil/10 px-3 py-1 text-aux text-marfil/85"><Icono nombre="nube" className="h-4 w-4" />Sin internet</span>
               </div>
             </div>

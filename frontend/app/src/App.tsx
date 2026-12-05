@@ -2,6 +2,7 @@ import { Link, Route, Routes } from 'react-router-dom'
 import EstadoVacio from './components/EstadoVacio'
 import Layout from './components/Layout'
 import Centros from './pages/centros/Centros'
+import Chat from './pages/chat/Chat'
 import MapaDepartamento from './pages/centros/MapaDepartamento'
 import Inicio from './pages/inicio/Inicio'
 import CuestionarioLugar from './pages/lugar/CuestionarioLugar'
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="mapa" element={<MapaDepartamento />} />
         <Route path="reportar" element={<Reportar />} />
         <Route path="mis-datos" element={<MisDatos />} />
+        <Route path="zancu" element={<Chat />} />
         <Route path="*" element={<NoEncontrada />} />
       </Route>
     </Routes>
