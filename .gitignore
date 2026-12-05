@@ -41,3 +41,6 @@ data/ml_local/
 .pytest_cache/
 
 .extension/
+
+# Caché de TypeScript (tsc -b)
+*.tsbuildinfo
