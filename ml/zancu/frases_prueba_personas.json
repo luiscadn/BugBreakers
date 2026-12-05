@@ -1,0 +1,98 @@
+{
+  "campo": {
+    "criaderos": ["en el abrevadero hay gusarapos", "en la finca donde es que nace tanto zancudo"],
+    "tanque": ["como mantengo limpia el agua que recojo de la lluvia", "cada cuanto lavo la pila en la finca"],
+    "centros": ["el hospital queda a dos horas donde mas me atienden", "en el caserio donde hay enfermera"],
+    "alarma": ["el nino echo sangre por la nariz toda la noche", "mi mujer no para de trasbocar", "el viejo se desmayo en el potrero"],
+    "medicamentos": ["que le doy al muchachito para la calentura"],
+    "proteccion": ["que me echo en el monte para que no me pique el mosco"],
+    "riesgo_zona": ["en la vereda hay varios con dengue como estamos"],
+    "reportar": ["hay una represa vieja llena de plaga a quien le digo"],
+    "fuera_de_tema": ["a como estan pagando la leche"]
+  },
+  "ciudad": {
+    "criaderos": ["en el balcon del apartamento se pueden criar", "el desague del edificio cria zancudos"],
+    "centros": ["que clinica de mi eps queda cerca", "donde hay urgencias abiertas a esta hora"],
+    "alarma": ["mi novio lleva toda la manana vomitando", "tengo un dolor abdominal fuertisimo", "me sangra la nariz y no se detiene"],
+    "medicamentos": ["puedo tomar naproxeno para el dolor de cuerpo"],
+    "reportar": ["hay una construccion parada con agua estancada a quien reporto"],
+    "privacidad": ["ustedes venden mis datos"],
+    "riesgo_zona": ["como va el dengue en mi localidad"],
+    "diagnostico": ["llevo dos dias con fiebre es dengue"],
+    "proteccion": ["sirven las pulseras repelentes"],
+    "fuera_de_tema": ["donde pago el predial"]
+  },
+  "cali": {
+    "criaderos": ["ve y en la terraza donde se crian", "oi los tarros del patio crian zancudo"],
+    "alarma": ["ve el pelado no para de vomitar", "oi mi abuela se desmayo", "mira que me sangran las encias"],
+    "centros": ["ve a que hospital voy en cali", "oi donde hay un puesto de salud por aca"],
+    "riesgo_zona": ["ve como esta el dengue en siloe", "oi hay mucho dengue en cali este ano"],
+    "medicamentos": ["ve y la aspirina sirve o no"],
+    "reportar": ["ve aca hay un cano lleno de basura a quien le aviso"],
+    "diagnostico": ["oi sera que me dio dengue"],
+    "gracias": ["listo ve muchas gracias"],
+    "fuera_de_tema": ["ve donde venden pandebono"]
+  },
+  "costa": {
+    "criaderos": ["aja y en los tanques se crian los mosquitos"],
+    "tanque": ["el agua llega dos veces a la semana como la guardo bien"],
+    "alarma": ["el pelao esta botando sangre", "mi mama se privo ahorita", "la nina tiene un dolor de barriga durisimo"],
+    "medicamentos": ["eche y que le doy al pelao pa la fiebre"],
+    "riesgo_zona": ["hay bastante dengue en cartagena"],
+    "proteccion": ["como hago pa que la plaga no pique al pelao"],
+    "diagnostico": ["aja y eso sera dengue"],
+    "hidratacion": ["le puedo dar agua de panela con limon"],
+    "fuera_de_tema": ["donde venden butifarra"]
+  },
+  "paisa": {
+    "criaderos": ["parce donde ponen los huevos esos zancudos"],
+    "alarma": ["parce mi hermano esta trasbocando sangre", "el nino esta muy maluco y no se despierta", "me duele mucho la barriga pues"],
+    "centros": ["parce donde queda el hospital"],
+    "medicamentos": ["que me tomo pues para el dolor"],
+    "riesgo_zona": ["hay mucho dengue en el barrio pues"],
+    "diagnostico": ["parce esto sera dengue"],
+    "proteccion": ["parce como me cuido de los zancudos"],
+    "gracias": ["listo pues muchas gracias"],
+    "fuera_de_tema": ["parce donde venden buñuelos"]
+  },
+  "bogota_boyaca": {
+    "proteccion": ["me voy de vacaciones a tierra caliente como me protejo", "que llevo para anapoima para los zancudos"],
+    "alarma": ["sumerce el chino esta vomitando sangre", "mi papa se desmayo y esta frio"],
+    "diagnostico": ["volvi de girardot con fiebre sera dengue"],
+    "transmision": ["sumerce en clima frio da dengue"],
+    "centros": ["sumerce a que hospital voy"],
+    "riesgo_zona": ["hay dengue en melgar"],
+    "medicamentos": ["sumerce que tomo para la fiebre"],
+    "fuera_de_tema": ["donde venden buena fritanga"]
+  },
+  "narino_cauca": {
+    "ninos": ["el guagua esta con fiebre que hago", "como protejo a la guagua"],
+    "alarma": ["el guagua bota sangre por la nariz", "la guagua esta vomitando todo"],
+    "centros": ["vera a donde llevo al guagua enfermo"],
+    "riesgo_zona": ["hay dengue en pasto"],
+    "medicamentos": ["vera que le doy al guagua para la fiebre"],
+    "gracias": ["dios le pague muy amable"],
+    "fuera_de_tema": ["donde venden hervidos"]
+  },
+  "joven_chat": {
+    "sintomas": ["q sintomas tiene el dengue", "q se siente"],
+    "alarma": ["vomito mucho y me duele la barriga q hago", "me sangran las encias ayudaa", "me desmaye hoy"],
+    "diagnostico": ["sera dengue??", "tengo fiebre es dengue?"],
+    "medicamentos": ["puedo tomar aspirina?"],
+    "centros": ["dnd queda el hospital"],
+    "riesgo_zona": ["hay dengue x mi barrio?"],
+    "transmision": ["se contagia x besos?"],
+    "gracias": ["grax bro"],
+    "fuera_de_tema": ["q musica te gusta", "jaja ok"]
+  },
+  "adulto_mayor": {
+    "medicamentos": ["disculpe yo tomo aspirina para el corazon la puedo seguir tomando", "me hace el favor que remedio sirve para esa fiebre"],
+    "alarma": ["mi esposa esta muy decaida y no reacciona", "senor me esta saliendo sangre en la orina"],
+    "centros": ["disculpe a donde debo ir para que me examinen"],
+    "segunda_vez": ["ya me dio de joven me puede repetir"],
+    "app": ["disculpe como se usa esto"],
+    "duracion": ["cuantos dias tarda en aliviarse uno"],
+    "gracias": ["dios lo bendiga joven"],
+    "fuera_de_tema": ["donde reclamo la droga de la presion"]
+  }
+}

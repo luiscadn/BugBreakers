@@ -423,27 +423,29 @@ Mascota y chat en `/zancu`, con un botón flotante en todas las pantallas (menos
 - **Accesible:** respuestas rápidas en botones, "Escuchar" en cada respuesta (con el modo voz se leen solas; las urgentes siempre), micrófono para dictar donde el navegador lo permite y botones de acción (evaluar mi casa, síntomas, centros, reportar, 123).
 - Pruebas: `src/tests/app/chat.test.ts` (signos de alarma → 123, nunca diagnostica, AINES solo para prohibirlos y 10 preguntas comunes).
 
-#### Modelo de intención de Zancu (María Juliana, 5-dic)
+#### Modelo de intención de Zancu (María Juliana, 5-dic; versión 2.0.0)
 
-Las palabras clave fallan cuando la persona lo dice de otra forma o con errores ("devuelve todo lo que toma", "wenas"). El modelo clasifica la pregunta en una de 25 intenciones: los 21 temas, signo de alarma, pedido de diagnóstico, riesgo de la zona y fuera de tema.
+Las palabras clave fallan cuando la persona lo dice de otra forma o con errores ("devuelve todo lo que toma", "wenas", "el guagua tiene calentura"). El modelo clasifica la pregunta en una de 25 intenciones: los 21 temas, signo de alarma, pedido de diagnóstico, riesgo de la zona y fuera de tema.
 
-- **Qué es:** regresión logística sobre n-gramas de 2 a 4 letras. Se entrena con `python ml/zancu/entrenar_zancu.py` y exporta sus pesos a `src/chat/modelo_zancu.json` (unos 400 kB, 2.237 n-gramas). `src/chat/clasificador.ts` lo evalúa en TypeScript puro: corre sin internet, sin ONNX y en menos de un milisegundo.
+- **Qué es:** regresión logística sobre n-gramas de 2 a 4 letras. Se entrena con `python ml/zancu/entrenar_zancu.py` y exporta sus pesos a `src/chat/modelo_zancu.json` (unos 620 kB, 3.500 n-gramas). `src/chat/clasificador.ts` lo evalúa en TypeScript puro: corre sin internet, sin ONNX y en menos de un milisegundo.
+- **Entrenado con un bot de personas** (`ml/zancu/bot_personas.py`): reescribe cada frase como la diría alguien del campo, de ciudad, de Cali, de la Costa, paisa, de Bogotá o Boyacá, de Nariño o Cauca, un joven que escribe abreviado o un adulto mayor, con sus palabras (mosco, plaga, pelao, chino, guagua, calentura) y con errores de escritura. De 920 frases escritas salen 8.277 de entrenamiento.
 - **No genera texto.** Solo elige entre las respuestas escritas en `conocimiento.ts`, así que no puede inventar ni diagnosticar.
-- **Las reglas van primero.** Signos de alarma, diagnóstico y riesgo de la zona se resuelven antes por reglas. El modelo solo puede **sumar** avisos de urgencias: si cree que la frase describe un signo de alarma que las reglas no reconocieron, manda a urgencias. Si no está seguro del tema (probabilidad menor de 0,48), deciden las palabras clave, como antes.
-- **Cuánto aporta**, en 230 frases de prueba que no se usaron para entrenar ni para fijar umbrales (`npm test` lo imprime; `responder(pregunta, ctx, { modelo: false })` apaga el modelo para comparar):
+- **Las reglas van primero.** Signos de alarma, diagnóstico y riesgo de la zona se resuelven antes por reglas. El modelo solo puede **sumar** avisos de urgencias: si cree que la frase describe un signo de alarma que las reglas no reconocieron, manda a urgencias. Si no está seguro del tema (probabilidad menor de 0,55), deciden las palabras clave, como antes.
+- **Cuánto aporta**, en frases que no se usaron para entrenar ni para fijar umbrales (`npm test` lo imprime; `responder(pregunta, ctx, { modelo: false })` apaga el modelo para comparar):
 
-| | Solo reglas y palabras clave | Con el modelo |
-| --- | --- | --- |
-| Responde con el tema correcto | 53,5 % | 76,5 % |
-| Signos de alarma que manda a urgencias (24 frases) | 58,3 % | 91,7 % |
-| Frases que no son de alarma y manda a urgencias | 1,5 % | 4,4 % |
-| Pedidos de diagnóstico bien tratados (10 frases) | 80,0 % | 90,0 % |
+| | Prueba general (230 frases) | | Prueba de personas (107 frases) | |
+| --- | --- | --- | --- | --- |
+| | Palabras clave | Con el modelo | Palabras clave | Con el modelo |
+| Responde con el tema correcto | 53,5 % | 86,1 % | 57,9 % | 93,5 % |
+| Signos de alarma que manda a urgencias | 58,3 % | 95,8 % | 83,3 % | 100 % |
+| Frases que no son de alarma y manda a urgencias | 1,5 % | 3,9 % | 1,2 % | 2,4 % |
+| Pedidos de diagnóstico bien tratados | 80,0 % | 100 % | 100 % | 100 % |
 
 - **Dónde falla:**
-  - Manda a urgencias por error unas 4 de cada 100 frases que no son de alarma ("me pongo manga larga", "esto es anónimo o no"). Se aceptó ese costo a cambio de detectar más signos de alarma; el umbral se fijó en entrenamiento para dejar como mucho un 3 %.
-  - No detectó 2 de 24 signos de alarma de la prueba ("hizo deposición negra", "le dio un ataque y temblaba").
-  - **Las frases las redactó el equipo con ayuda de IA; no son preguntas de usuarios reales.** Las cifras dicen si entiende otras formas de decir lo mismo, no cómo le irá con personas. Para eso hay que guardar (con consentimiento) preguntas reales y volver a medir.
-- Pruebas: `src/tests/app/zancu_modelo.test.ts`: paridad con Python (40 casos), el modelo nunca quita un aviso de urgencias ni cambia un "no diagnostico", y la comparación de la tabla.
+  - Manda a urgencias por error unas 4 de cada 100 frases que no son de alarma. Se aceptó ese costo a cambio de detectar más signos de alarma.
+  - **Ninguna frase es de un usuario real.** Las escribió el equipo con ayuda de IA y el bot las varía con reglas. La prueba de personas la escribió la misma mano que las frases de entrenamiento de personas, así que su 93,5 % es optimista. Para saber cómo le va con gente de verdad hay que guardar preguntas reales (con consentimiento) y volver a medir.
+  - El bot imita regiones con unas pocas muletillas y palabras; no cubre lenguas indígenas, creole ni todas las formas de hablar del país.
+- Pruebas: `src/tests/app/zancu_modelo.test.ts`: paridad con Python (40 casos), el modelo nunca quita un aviso de urgencias ni cambia un "no diagnostico", y la comparación de la tabla en las dos pruebas.
 - Para mejorarlo: `python ml/zancu/entrenador.py`, un bot en la terminal al que le escribes frases, te dice qué entendió, lo corriges y vuelve a entrenar (detalle en `ml/README.md`). Después, `npm test`.
 
 ### Decisiones de las pantallas (Juan José)
