@@ -258,24 +258,32 @@ La prueba 2023–2024 ya se había mirado antes y los cinco criterios de umbral 
 - **Lo que no muestra:** anticipación del primer brote. En estas tres ciudades el brote duró entre 66 y 90 de las 104 semanas. El aviso "alto" llegó antes del inicio (entre 2 y 4 semanas antes) en 0 de 1 inicios en Cali, 3 de 6 en Tuluá y 1 de 4 en Bucaramanga. El aviso "medio" sí aparece antes en las tres.
 - No usar esta figura para decir "avisa antes". La cifra de anticipación es la del conjunto de 150 municipios (`export/v4_local/anticipacion_comparacion_modelo_a.csv`).
 
-### Procedencia de los archivos (5-dic)
+### Conectado 4.2.0: comparación justa y política de alerta (5-dic)
 
-- `export/modelo_riesgo_conectado.*`, `casos_prueba_riesgo_conectado.json`, `backtest_conectado_2023_2024.csv` y `variables_conectado_muestra.csv` salen de la corrida completa en PC: Optuna con 20 intentos en X1 y umbrales 0,3143 y 0,5479. El backtest cargado en la base corresponde a esta corrida.
-- Las tablas de `export/v4_local/`, incluidas X6–X9, y las de `export/v5_local/` salen de la corrida en Mac de `feature/mejoras`, en modo `--rapido` y con umbrales 0,3111 y 0,5352. Sus métricas difieren de las del modelo exportado en 0,001 a 0,003.
-- La próxima exportación debe subir la versión (4.2.0) y volver a cargar el backtest: `cd backend && python -m app.features.panel.backtest`.
+Corrida en Mac de `feature/mejoras` (`bash ml/correr_mejoras_mac.sh`, modo `--rapido`, 150 municipios): el cuaderno v4 con X1 a X13. Las tablas están en `export/v4_local/` y las metas en `metas_rendimiento.md`.
 
-### Qué falta para usar la v4
+- **X6 a X9, comparación justa:** el conectado contra el canal endémico con el mismo dato (t-2), una regla simple sin ML (casos de t-2 por encima del límite futuro) y una regresión logística con las mismas 44 variables, en prueba y en validación, con anticipación, intervalos por municipio y cortes por año y tamaño. El conectado le gana al canal con el mismo dato; la regla simple empata con el canal; la logística queda casi igual que el Gradient Boosting.
+- **X10, política de alerta:** se eligió con validación anidada (umbrales de cada año fijados con los otros años) la histéresis: "medio" solo con dos semanas seguidas sobre el umbral; "alto" enciende de inmediato. Bajó las semanas de falsa alarma por municipio al año de 6,3 a 5,4 en la prueba, con sensibilidad 0,89 y precisión 0,85. Los umbrales por tamaño de municipio no pasaron la regla.
+- **X11:** las mismas comparaciones en validación anidada, con intervalo del 95 %. Contra el canal con el mismo dato: F1 +0,046 [0,032; 0,060].
+- **X12 y X13 no cambiaron el modelo:** ni un umbral "medio" más sensible ni la fase epidémica nacional pasaron sus reglas. La fase nacional mejora un poco 2016 y 2017, y queda como candidata para la prueba 2025.
+- **Comparado con el 4.1.0 de la corrida en PC:** las probabilidades de los dos modelos tienen correlación 0,997 y el 95,6 % de las semanas queda en el mismo nivel. Se usa el de Mac porque las tablas, los intervalos y la elección de la histéresis salen de su misma corrida.
 
-1. **Hecho (5-dic):** la celda X5 exportó el conectado con límite futuro como `export/modelo_riesgo_conectado.onnx`, versión 4.1.0. Reemplaza al conectado v1, que no se usaba en ningún lado. Umbrales: medio 0,3143 (sensibilidad del 85 % en la validación) y alto 0,5479 (probabilidad calibrada ≥ 0,5). Por nivel en 2023–2024: el 19 % de las semanas en "bajo" terminó en brote, el 52 % de las de "medio" y el 91 % de las de "alto". También van `backtest_conectado_2023_2024.csv`, `variables_conectado_muestra.csv` y `vecinos.json`. Que Carol lo revise igual.
-2. **Paquete del municipio:** debe llevar el límite del canal de las 53 semanas del año. La API o la app calculan con él `log_lim_fut_*` y las brechas.
-3. **Casos recientes:** el conectado sigue necesitando casos semanales, y no hay datos públicos después de 2024. En la API y en la app sigue el modelo base.
-4. **Prueba limpia:** reentrenar con `ANIO_FIN = 2025` cuando el INS publique 2025, y evaluar ahí una sola vez.
+### Procedencia de los archivos
+
+- `export/modelo_riesgo_conectado.*` (4.2.0), `casos_prueba_riesgo_conectado.json`, `backtest_conectado_2023_2024.csv`, `variables_conectado_muestra.csv`, `vecinos.json` y todas las tablas de `export/v4_local/` y `export/v5_local/` salen de la misma corrida en Mac. Umbrales: medio 0,3111 (sensibilidad del 85 % en validación) y alto 0,5352 (probabilidad calibrada ≥ 0,5).
+- El ONNX es el mismo que el de la corrida que exportó el 4.1.0 en Mac; la 4.2.0 cambia la política de niveles del backtest y del JSON.
+- Cada exportación nueva sube la versión y obliga a recargar el backtest: `cd backend && python -m app.features.panel.backtest`.
+
+### Qué falta para usar el conectado en vivo
+
+1. **Casos recientes:** el conectado necesita casos semanales del municipio, su departamento y sus vecinos hasta t-2, y no hay datos públicos después de 2024. Hoy el panel lo muestra con el backtest 2023–2024. En la app sigue el modelo base.
+2. **Paquete del municipio:** para calcular las variables del límite futuro hace falta el límite del canal de las 53 semanas del año (`export/v5_local/canal_umbral_semana.json` lo trae para 2025).
+3. **Prueba limpia:** reentrenar con `ANIO_FIN = 2025` cuando el INS publique 2025, y evaluar ahí una sola vez, junto con la fase epidémica nacional (X13).
 
 ### Pendiente
 
-- Figura de ejemplo de anticipación en un municipio (el primer intento no era válido; la celda C1 ya está corregida).
-- Si se reentrena el Modelo A: usar los 150 municipios y limitar el Random Forest para que pese menos de 5 MB.
-- El modelo conectado todavía no se usa en la API: no hay casos semanales públicos después de 2024. La API usa el modelo base (ver contrato 1).
+- Si se reentrena el Modelo A base: usar los 150 municipios y limitar el Random Forest para que pese menos de 5 MB.
+- Modelo B: SINAN Brasil y TabPFN (`bash ml/correr_mejoras_mac.sh --completo`, con las celdas V5·B a mano). Es el único camino a la vista para pasar de ROC-AUC 0,72.
 
 ## Modelo de intención de Zancu (chat de la app, versión 2.0.0)
 
