@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -59,6 +59,11 @@ def _limite(_: Request, e: RateLimitExceeded):
 
 for r in (salud, municipios, centros, clima, modelos, evaluacion, sync, auth, admin, mapa, panel):
     app.include_router(r)
+
+
+@app.get("/", include_in_schema=False)
+def raiz() -> RedirectResponse:
+    return RedirectResponse("/docs")  # quien abra la URL de la API ve la documentación, no un 404
 
 if settings.modelos_dir.exists():
     app.mount("/static/modelos", StaticFiles(directory=settings.modelos_dir), name="modelos")
