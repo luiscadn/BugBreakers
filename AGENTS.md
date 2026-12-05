@@ -64,7 +64,7 @@ El detalle del producto está en `docs/Proyecto Dengue · Documento de solución
 | Datos por API con `scripts/download_data.py`; **nunca subir datos al repo** | Reproducibilidad (C2) y repo liviano |
 | Despliegue en Render (app y panel como Static Site, API como Web Service); base en Supabase o Neon | Gratis y con HTTPS |
 
-**Modelo B, decidido el 4-dic:** no estima si alguien tiene dengue (los datos solo traen casos). Para quien no tiene signos de alarma, estima la probabilidad de evolucionar a dengue con signos de alarma o grave. Se entrena con Bucaramanga y se valida con Tuluá. 10 variables en orden (`fiebre, cefalea, dolrretroo, malgias, artralgia, erupcionr, diarrea, dias_enfermedad, edad, sexo_f`), "no sé" = `NaN`, entrada `float32 [1, 10]`, columna 1 de la salida y umbral `umbrales.prioridad_hoy`. Embarazo, menor de 1 año o mayor de 65 suben a "consulta hoy". Detalle en el documento de solución, sección "Modelo B".
+**Modelo B, decidido el 4-dic:** no estima si alguien tiene dengue (los datos solo traen casos). Para quien no tiene signos de alarma, estima la probabilidad de evolucionar a dengue con signos de alarma o grave. Plan inicial: entrenar con Bucaramanga y validar con Tuluá. Resultado (versión 2.0.0, Carol): se eligió una red neuronal cuyos pesos salen del 15 % más antiguo de Tuluá, con imputación y escalado de Bucaramanga. Por eso la prueba en Tuluá (85 % más reciente) es temporal, no externa entre ciudades. Mejora poco a la regla de grupos de riesgo OPS (F1 0,61 frente a 0,60 en Tuluá) y en Bucaramanga detecta menos que la regla (sensibilidad 0,70 frente a 0,79). Detalle en `ml/README.md`. 10 variables en orden (`fiebre, cefalea, dolrretroo, malgias, artralgia, erupcionr, diarrea, dias_enfermedad, edad, sexo_f`), "no sé" = `NaN`, entrada `float32 [1, 10]`, columna 1 de la salida y umbral `umbrales.prioridad_hoy`. Embarazo, menor de 1 año o mayor de 65 suben a "consulta hoy". Detalle en el documento de solución, sección "Modelo B".
 
 ## 4. Tecnologías
 
@@ -131,6 +131,13 @@ docs/              documento de solución, guía del reto, contratos.md
 9. Al terminar una tarea de `docs/tareas.md`, marcar su casilla (`- [ ]` → `- [x]`) en el mismo commit o PR, solo en la sección de la persona dueña, y al final de la línea decir dónde quedó documentada.
 10. **Skills de Supabase** (en el repo, no hay que instalar nada): `.claude/skills/` para Claude Code y `.agents/skills/` para Codex, Cursor y otros. `supabase` sirve para todo lo de Supabase (base, auth, CLI, errores) y `supabase-postgres-best-practices` para tablas, índices, consultas y conexiones de PostgreSQL. El MCP de Supabase del proyecto está en `.mcp.json`: Claude Code lo ofrece al abrir el repo y cada persona inicia sesión con su propia cuenta de Supabase (`/mcp`), que debe estar invitada al proyecto. Nunca se pegan claves ni cadenas de conexión en el repo. Para actualizarlas: `npx skills add supabase/agent-skills`; después se reemplazan los enlaces de `.claude/skills/` por copias, porque apuntan a rutas absolutas.
 11. **Toda tarea se documenta** en el mismo cambio: cómo se usa, cómo se prueba y qué falta en el README de la carpeta; formatos en `docs/contratos.md`; decisiones en la sección "Decisiones" del README; problemas de datos en `data_pipeline/reporte_calidad.md`. Ver "Cómo marcar el avance y documentar" en `docs/tareas.md`.
+12. **Dependencias al día en el mismo cambio.** Quien agrega una librería (un `import` o paquete nuevo) la agrega también, en el mismo commit, al archivo de dependencias de su parte:
+    - `backend/requirements.txt`: con versión fija (`paquete==x.y.z`). Es lo único que instala Render, así que la API no puede depender de nada que no esté ahí.
+    - `scripts/requirements.txt`: lo usan `scripts/` y `data_pipeline/`.
+    - `frontend/app/package.json` y `frontend/panel/package.json`: siempre con `npm install <paquete>`, y se sube también el `package-lock.json`.
+    - Notebooks de Colab: una celda `pip install` al inicio con lo que no venga en Colab.
+    - Para comprobarlo: crear un entorno limpio (`python -m venv .venv`, instalar el requirements y correr pytest) o borrar `node_modules` y correr `npm ci`. Si algo falla por un import, falta en el archivo.
+    - Si se necesita una variable de entorno nueva, va en `.env.example` (sin el valor real) y en `render.yaml`.
 
 ---
 
@@ -156,7 +163,7 @@ python scripts/download_data.py --force               # volver a descargar todo
 - **Tamaño total con la descarga completa: unos 335 MB** (clima unos 255 MB, el resto unos 77 MB).
 - Si una fuente falla, las demás siguen, y al final el script dice qué repetir con `--only`.
 - El script valida que cada fuente traiga las columnas esperadas. Si una fuente cambia, falla con un mensaje claro.
-- **Paso manual (una sola vez):** población municipal del DANE. Ver B2.
+- **Sin pasos manuales:** la población sale de la grilla del DANE (`poblacion_grilla`). Ver B2.
 - Agentes de IA: antes de analizar, comprobar que exista `data/raw/<fuente>.csv`. Si no existe, correr el script; no descargar por otra vía.
 
 ### Archivos que deja el script
@@ -176,6 +183,8 @@ python scripts/download_data.py --force               # volver a descargar todo
 | `oni.csv` | C4 | 922 |
 | `altitud.csv` | Open-Meteo Elevation en el centroide de B1 | 1.122 |
 | `centros_osm.csv` | Hospitales y clínicas con coordenadas de OpenStreetMap (ODbL) en Cali, Tuluá y Bucaramanga | 513 |
+| `poblacion_grilla.csv` | G3 sumada en el servidor: personas y viviendas (Censo 2018) por municipio y `degurba_l1` (3 = ciudad, 2 = intermedio, 1 = rural). Reemplaza al paso manual de B2 | 1.794 |
+| `geo/geo_grilla_comunas.geojson` | G3: centroides de las celdas de 1 km pobladas de los 53 municipios con comunas | 12.949 |
 | `clima_nasa_power.csv` | C2, diario por municipio desde 2007 | ~6.580 por municipio |
 | `geo/geo_departamentos.geojson` | G1, polígonos WGS84 | 33 |
 | `geo/geo_municipios.geojson` | G1, polígonos WGS84 | 1.122 |
@@ -353,6 +362,8 @@ Tienen el esquema completo de la ficha SIVIGILA de dengue: síntomas, signos de 
 - Relacionados: `vcjz-niiq` (departamentos), `xaxy-8nri` (centros poblados), `pqwj-3fi4` (Divipola de MinSalud).
 
 ### B2. Población municipal (para calcular incidencia por 100 mil)
+
+- **En uso:** `poblacion_grilla.csv`, Censo 2018 sumado por municipio desde la grilla G3 (lo descarga el script). Lo de abajo, el Excel de proyecciones, queda como alternativa manual que no se usa.
 
 - No hay serie nacional municipal del DANE en datos.gov.co. Descargar el Excel de proyecciones municipales 2018–2042 (agosto de 2025) desde la página del DANE "Proyecciones de población" y guardarlo como `data/raw/dane_poblacion_municipal.xlsx`. Es manual y se hace una sola vez; el script imprime la URL al final.
 
@@ -534,7 +545,7 @@ Patrón de consulta, probado:
 | Clima por municipio-semana | C2 con centroides de B1 (script) | C1 y C3 en pocos municipios |
 | Perfil del territorio y variables extra | B3 IRCA, B4 inundaciones, C4 ONI | B5 |
 | Incidencia | B2 | — |
-| Triaje / severidad (modelo B) | A3 Bucaramanga (entrenar) + Tuluá (validar, 2023–2026) | A5 Cali |
+| Triaje / severidad (modelo B) | A3 Bucaramanga (imputación, escalado y comparación) + Tuluá (pesos con el 15 % más antiguo; prueba con el resto) | A5 Cali |
 | Centro de salud | D1 | directorios locales |
 | Contexto El Niño | C4 | — |
 | Mapa (polígonos) | G1 departamentos y municipios, G2 comunas | G3 grilla 1 km, G4 manzanas, G6 barrios por ciudad |

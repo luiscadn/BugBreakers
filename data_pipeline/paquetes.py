@@ -11,7 +11,7 @@ import json
 
 import pandas as pd
 
-from .comunes import divipola, semana_epi
+from .comunes import divipola, poblacion, semana_epi
 from .paths import PROCESSED, RAW
 from .serie import REF_FIN, SALIDA
 
@@ -84,6 +84,8 @@ def construir() -> dict[str, dict]:
     alto = (rec["casos"] > rec["canal_p75"]) & (rec["casos"] >= 3)
     brotes5 = rec[alto].groupby("cod_mpio")["anio"].nunique()
     hist = rec.groupby(["cod_mpio", "semana"])["casos"].mean()
+    incid = rec.groupby(["cod_mpio", "semana"])["incidencia_100k"].mean()
+    pob = poblacion().set_index("cod_mpio")
     tnorm = ref.groupby(["cod_mpio", "semana"])["temp_2s"].median()
     pct = {cod: g for cod, g in ref.groupby("cod_mpio")}
 
@@ -96,10 +98,11 @@ def construir() -> dict[str, dict]:
             "lat": round(float(d["latitud"]), 5), "lon": round(float(d["longitud"]), 5),
             "variables_fijas": {
                 "altitud_m": float(g["altitud_m"].iloc[0]),
-                "pct_urbano": None,  # pendiente: Excel de población del DANE
+                "poblacion": int(pob.loc[cod, "poblacion"]) if cod in pob.index else None,
+                "pct_urbano": float(pob.loc[cod, "pct_urbano"]) if cod in pob.index else None,
                 "anios_con_brote_5": int(brotes5.get(cod, 0)),
-                # casos (no tasa) mientras no haya población; ver reporte_calidad.md
                 "casos_hist_semana": {str(w): round(float(v), 2) for w, v in hist.loc[cod].items()},
+                "incid_hist_semana": {str(w): round(float(v), 2) for w, v in incid.loc[cod].dropna().items()},
                 "temp_normal": {str(w): round(float(v), 1) for w, v in tnorm.loc[cod].items()},
             },
             "percentiles_clima": {"mes": {str(m): {

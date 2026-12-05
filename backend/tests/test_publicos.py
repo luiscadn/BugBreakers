@@ -1,4 +1,4 @@
-from app.features.clima.router import percentil, resumir
+from app.features.clima.router import _a_tabla, percentil, resumir
 from tests.conftest import PAQUETE
 
 
@@ -21,12 +21,14 @@ def test_percentil_interpola_y_satura():
     assert percentil(30, t) == 48 and percentil(0, t) == 10 and percentil(999, t) == 90
 
 
-def test_resumen_clima_descarta_pronostico():
-    dias = [f"2026-11-{d:02d}" for d in range(5, 30)] + ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]
-    daily = {"time": dias, "precipitation_sum": [1.0] * 29 + [500.0],
-             "temperature_2m_mean": [24.0] * 30, "relative_humidity_2m_mean": [80.0] * 30}
-    r = resumir(daily, PAQUETE)
-    assert r["hasta"] == "2026-12-03" and r["lluvia_2s"] == 14 and r["lluvia_4s"] == 28
+def test_resumen_clima_nasa_sin_dias_pendientes():
+    fechas = {f"202611{d:02d}": 1.0 for d in range(1, 31)} | {f"202612{d:02d}": 1.0 for d in range(1, 5)}
+    datos = {"PRECTOTCORR": dict(fechas), "T2M": dict(fechas), "RH2M": dict(fechas)}
+    for p in datos:  # los 2 últimos días aún sin dato (-999) se descartan
+        datos[p]["20261203"] = datos[p]["20261204"] = -999.0
+    r = resumir(_a_tabla(datos), PAQUETE)
+    assert r["hasta"] == "2026-12-02" and r["lluvia_2s"] == 14 and r["lluvia_4s"] == 28 and r["fuente"] == "nasa-power"
+    assert 10 < r["percentiles"]["lluvia_2s"] < 35  # 14 mm queda entre p10 (9,5) y p35 (23,1)
 
 
 def test_manifiesto_sin_modelos(client):
