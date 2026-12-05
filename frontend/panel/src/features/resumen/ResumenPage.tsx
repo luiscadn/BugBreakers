@@ -63,6 +63,7 @@ export default function ResumenPage() {
   const recientes = useQuery({ queryKey: ['reportes', 'recientes'], queryFn: () => api<Reportes>('/v1/panel/reportes?tamano=4') })
   const mapa = useQuery({ queryKey: ['mapa', 'municipios'], queryFn: () => api<Mapa>('/v1/mapa/riesgo?nivel=municipio'), staleTime: 300000 })
   const porRevisar = useTotalReportes('recibido')
+  const verificados = useTotalReportes('verificado')
   const atendidos = useTotalReportes('atendido')
   const descartados = useTotalReportes('descartado')
 
@@ -111,8 +112,12 @@ export default function ResumenPage() {
           nota={misNiveles.total ? `${Math.round((100 * misNiveles.cuenta.alto) / misNiveles.total)} % de tus municipios` : undefined} />
         <Indicador icono="documento" tono="info" etiqueta="Reportes por revisar" simulado={reportesSimulados} valor={porRevisar.data ? numero.format(porRevisar.data.total) : '…'}
           nota={totalReportes !== undefined ? `de ${numero.format(totalReportes)} reportes recibidos` : undefined} />
+        {/* Verificar y atender son dos pasos: la nota dice cuántos verificados esperan la intervención. */}
         <Indicador icono="check" tono="ok" etiqueta="Reportes atendidos" simulado={reportesSimulados} valor={pctAtendidos === null ? '–' : `${pctAtendidos} %`}
-          nota={atendidos.data && validos !== undefined ? `${numero.format(atendidos.data.total)} de ${numero.format(validos)} sin descartar` : undefined} />
+          nota={atendidos.data && validos !== undefined
+            ? <>{numero.format(atendidos.data.total)} de {numero.format(validos)} sin descartar{verificados.data && verificados.data.total > 0
+              && <> · <strong>{numero.format(verificados.data.total)}</strong> {verificados.data.total === 1 ? 'verificado espera' : 'verificados esperan'} atención</>}</>
+            : undefined} />
       </div>
 
       <div className="resumen-mapa" id="mapa">

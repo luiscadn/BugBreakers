@@ -2,33 +2,42 @@
 .barra {
   min-height: var(--alto-barra);
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 1.5rem;
-  padding: 0.6rem 1.5rem;
+  padding: 0 clamp(1rem, 3vw, 2.5rem);
   background: #fff;
   border-bottom: 1px solid #E3E8E4;
+  position: relative;
+  z-index: 10;
 }
 
-.barra-marca { display: flex; align-items: center; gap: 0.7rem; color: #02484B; text-decoration: none; flex: none; }
+.barra-marca { display: flex; align-items: center; align-self: center; gap: 0.7rem; color: #02484B; text-decoration: none; flex: none; }
 .barra-marca img { height: 2.6rem; width: auto; }
 .barra-marca span { display: grid; line-height: 1.15; }
 .barra-marca strong { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.01em; }
 .barra-marca small { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #4F6468; }
 
-.barra-secciones { display: flex; gap: 0.4rem; margin-left: 1.5rem; }
+.barra-secciones { display: flex; gap: 0.5rem; margin-left: clamp(1rem, 4vw, 4rem); }
 .barra-secciones a {
-  padding: 0.45rem 0.8rem;
-  border-radius: 10px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 1rem;
   font-weight: 700;
-  color: #4F6468;
+  color: #5E7175;
   text-decoration: none;
   white-space: nowrap;
 }
-.barra-secciones a:hover { color: #02484B; background: #F1F4F1; }
-/* La sección actual: más oscura y con una línea lima, no solo con color. */
-.barra-secciones a.active { color: #02484B; box-shadow: inset 0 -3px 0 #C1EF7D; }
+.barra-secciones a:hover { color: #02484B; }
+/* La sección actual: texto más oscuro y una barra verde pegada al borde inferior, no solo color. */
+.barra-secciones a.active { color: #0F3B3D; }
+.barra-secciones a.active::after { content: ''; position: absolute; left: 0.4rem; right: 0.4rem; bottom: -1px; height: 4px; border-radius: 4px 4px 0 0; background: #1F7A74; }
 
 .barra-acciones { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.barra-icono { width: 2.9rem; height: 2.9rem; border-radius: 50%; border: 0; background: none; color: var(--texto); display: grid; place-items: center; cursor: pointer; }
+.barra-icono:hover { background: var(--fondo); }
+.barra-icono .icono { width: 1.5rem; height: 1.5rem; }
+.barra-exportar { border-radius: 14px; }
 
 .buscador {
   display: flex;
@@ -47,31 +56,14 @@
 .buscador input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; color: #12313A; outline: none; }
 .buscador input::placeholder { color: #4F6468; }
 
-.barra-principal, .barra-salir {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  height: 2.9rem;
-  padding: 0 1.1rem;
-  border-radius: 12px;
-  font: inherit;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  text-decoration: none;
-}
-.barra-principal { background: #C1EF7D; color: #02484B; border: 1px solid #C1EF7D; }
-.barra-principal:hover { background: #B2E36A; }
-.barra-salir { background: #fff; color: #02484B; border: 1px solid #C9D4CE; }
-.barra-salir:hover { background: #F1F4F1; }
 
 .barra :focus-visible { outline: 3px solid #02484B; outline-offset: 2px; }
 .icono { flex: none; }
 .solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 1100px) {
-  .barra { flex-wrap: wrap; gap: 0.6rem 1rem; }
-  .barra-secciones { order: 3; width: 100%; margin-left: 0; overflow-x: auto; }
+  .barra { flex-wrap: wrap; gap: 0 1rem; padding-top: 0.5rem; }
+  .barra-secciones { order: 3; width: 100%; margin-left: 0; overflow-x: auto; min-height: 3rem; }
   .buscador { width: 12rem; }
 }
 @media (max-width: 640px) {
