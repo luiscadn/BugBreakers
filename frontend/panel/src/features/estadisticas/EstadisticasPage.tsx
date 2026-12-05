@@ -5,6 +5,10 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { api } from '../../shared/api'
 import FiltroZona, { consultaDe, filtroListo, type Filtro } from '../../shared/FiltroZona'
 import Simulado from '../../shared/ui/Simulado'
+import Indicador from '../../shared/ui/Indicador'
+import Pagina from '../../shared/ui/Pagina'
+import Tabla from '../../shared/ui/Tabla'
+import Tarjeta from '../../shared/ui/Tarjeta'
 
 type Semana = {
   anio: number
@@ -36,8 +40,7 @@ export default function EstadisticasPage() {
   const hayOcultos = semanas.some((s) => s.pocos_datos)
 
   return (
-    <section>
-      <h1>Estadísticas por zona</h1>
+    <Pagina titulo="Estadísticas por zona" descripcion="Lo que la comunidad registró en la app, por semana epidemiológica. Solo conteos, nunca personas.">
       <FiltroZona filtro={filtro} alCambiar={setFiltro} />
       {consulta.isPending && filtroListo(filtro) && <p>Cargando…</p>}
       {consulta.error && <p role="alert" className="error">{consulta.error.message}</p>}
@@ -53,17 +56,17 @@ export default function EstadisticasPage() {
             <p>No hay cuestionarios ni reportes en ese periodo.</p>
           ) : (
             <>
-              <ul className="resumen">
-                <li><strong>{numero.format(sumar(semanas.map((s) => s.tests)))}</strong>cuestionarios de síntomas</li>
-                <li><strong>{numero.format(sumar(semanas.map((s) => s.tests_recomendacion)))}</strong>con recomendación de prueba</li>
-                <li><strong>{numero.format(sumar(semanas.map((s) => s.signos_alarma)))}</strong>con signos de alarma</li>
-                <li><strong>{numero.format(sumar(semanas.flatMap((s) => Object.values(s.reportes))))}</strong>reportes de la comunidad</li>
-              </ul>
+              <div className="rejilla-indicadores">
+                <Indicador icono="documento" tono="info" etiqueta="Cuestionarios de síntomas" valor={numero.format(sumar(semanas.map((s) => s.tests)))} />
+                <Indicador icono="check" tono="ok" etiqueta="Con recomendación de prueba" valor={numero.format(sumar(semanas.map((s) => s.tests_recomendacion)))} />
+                <Indicador icono="pulso" tono="alerta" etiqueta="Con signos de alarma" valor={numero.format(sumar(semanas.map((s) => s.signos_alarma)))} />
+                <Indicador icono="personas" etiqueta="Reportes de la comunidad" valor={numero.format(sumar(semanas.flatMap((s) => Object.values(s.reportes))))} />
+              </div>
               {hayOcultos && (
                 <p className="pista">Los totales no incluyen los grupos de menos de 5 registros, que se ocultan por privacidad.</p>
               )}
 
-              <div className="grafica">
+              <Tarjeta titulo="Cuestionarios por semana" descripcion="Cuántos se hicieron, cuántos recomendaron la prueba y cuántos tuvieron signos de alarma">
                 <ResponsiveContainer width="100%" height={280}>
                   <BarChart data={datos} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -71,15 +74,15 @@ export default function EstadisticasPage() {
                     <YAxis allowDecimals={false} />
                     <Tooltip />
                     <Legend />
-                    <Bar dataKey="tests" name="Cuestionarios de síntomas" fill="#5B8DB8" />
-                    <Bar dataKey="tests_recomendacion" name="Con recomendación de prueba" fill="#16404A" />
+                    <Bar dataKey="tests" name="Cuestionarios de síntomas" fill="#1F7A74" />
+                    <Bar dataKey="tests_recomendacion" name="Con recomendación de prueba" fill="#0F3B3D" />
                     <Bar dataKey="signos_alarma" name="Con signos de alarma" fill="#D95335" />
                   </BarChart>
                 </ResponsiveContainer>
-              </div>
+              </Tarjeta>
 
-              <div className="tabla-ancha">
-                <table>
+              <Tarjeta titulo="Detalle por semana" descripcion="Datos agregados y anonimizados" relleno={false}>
+                <Tabla>
                   <thead>
                     <tr>
                       <th>Semana</th>
@@ -108,12 +111,12 @@ export default function EstadisticasPage() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
+                </Tabla>
+              </Tarjeta>
             </>
           )}
         </>
       )}
-    </section>
+    </Pagina>
   )
 }

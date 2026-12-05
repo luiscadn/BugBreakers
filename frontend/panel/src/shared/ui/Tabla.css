@@ -1,0 +1,8 @@
+.tabla { overflow-x: auto; }
+.tabla table { border-collapse: collapse; width: 100%; }
+.tabla th, .tabla td { padding: 1rem 1.6rem; text-align: left; vertical-align: middle; border-top: 1px solid var(--borde); }
+.tabla thead th { background: var(--fondo); color: var(--texto-suave); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.tabla tbody th { font-weight: 700; color: var(--texto); }
+.tabla small { color: var(--texto-suave); display: block; font-weight: 500; }
+.tabla .numero { font-variant-numeric: tabular-nums; font-weight: 700; }
+.tabla .oculto { color: var(--texto-suave); font-style: normal; font-weight: 500; }
