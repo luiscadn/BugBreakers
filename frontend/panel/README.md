@@ -161,6 +161,12 @@ En `src/features/gestion-reportes/`: `MapaReportes.tsx` (mapa) y `celdas.ts` (ag
 - Clic en una zona: la lista muestra solo los reportes de esa celda, sin paginar; «Ver todos» vuelve a la lista paginada. Cambiar un estado actualiza mapa y lista.
 - Fondo claro de CARTO (Positron, sin clave); sin internet, fondo plano. Se descarga aparte (`React.lazy`).
 
+### Corrección del 5-dic: mapas en blanco en el panel desplegado (causa real)
+
+- **Causa:** MapLibre 6 carga su worker desde `maplibre-gl-worker.mjs`, un archivo aparte. `npm run dev` lo encuentra, pero `npm run build` no lo copiaba a `dist/`. En Render el worker fallaba ("Worker failed to load"), el fondo de CARTO nunca se dibujaba y los dos mapas quedaban en blanco. En local con `npm run dev` se veía bien, por eso no se notó.
+- **Arreglo:** `src/shared/maplibreWorker.ts` importa el worker con `?url` (Vite lo copia a `dist/assets`) y se lo pasa a MapLibre con `setWorkerUrl`. Lo importan las dos pantallas con mapa.
+- **Cómo se comprobó:** `npm run build` + `npx vite preview` contra una API local: antes, el error del worker; después, el worker carga y los dos mapas muestran el fondo. **Para revisar un mapa, probar siempre la compilación (`npm run build && npx vite preview`), no solo `npm run dev`.**
+
 ### Corrección del 5-dic: mapa de reportes en blanco
 
 - **Qué pasaba:** en el panel desplegado el mapa de reportes salía en blanco, sin el fondo, y los marcadores se veían deshechos.

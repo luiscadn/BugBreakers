@@ -2,6 +2,7 @@
 // MapLibre (fondo claro de CARTO, sin clave) + deck.gl, como el mapa nacional.
 import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
+import '../../shared/maplibreWorker'
 import type { StyleSpecification } from 'maplibre-gl'
 import { MapboxOverlay } from '@deck.gl/mapbox'
 import { PolygonLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers'
