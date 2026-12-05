@@ -41,7 +41,7 @@ class RegLugar(_Base):
 
 class RegSintomas(_Base):
     tipo: Literal["test_sintomas"]
-    rango_edad: Literal["<1", "1-4", "5-14", "15-44", "45-64", "65+"]
+    rango_edad: Literal["<1", "1-4", "5-14", "15-44", "45-64", "65+"] | None  # None = no sabe la edad
     sintomas: dict[Annotated[str, Field(pattern=r"^[a-z_]{3,30}$")], Resp] = Field(max_length=25)
     dias_enfermedad: int | None = Field(None, ge=0, le=30)
     signo_alarma: bool

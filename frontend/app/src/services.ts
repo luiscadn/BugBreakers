@@ -1,7 +1,6 @@
 /**
  * ÚNICO punto por el que las pantallas llaman a la lógica y al offline.
- * - Lógica: todavía el simulado (src/logic/mock.ts). Cuando entre feature/app-reglas, solo cambia
- *   la línea `export * from './logic/mock'` por `export * from './logic'`.
+ * - Lógica: la real de Isabella (src/logic/index.ts): reglas OPS, precauciones y modelos ONNX.
  * - Offline: módulo real de Luis (src/offline/index.ts), con exports explícitos para no chocar
  *   con los nombres de tipos de la lógica (RespuestasLugar, NivelSintomas, RangoEdad, TipoReporte…).
  */
@@ -9,7 +8,7 @@ import * as offline from './offline'
 import type { RegistroNuevo } from './offline'
 import type { Registro } from './types'
 
-export * from './logic/mock'
+export * from './logic'
 
 export {
   ubicacionActual, paqueteMunicipio, iniciarAutoSync, verificarManifiestoModelos,

@@ -199,6 +199,32 @@ def centros_osm(out: Path) -> pd.DataFrame:
     return pd.DataFrame(filas).drop_duplicates("osm_id")
 
 
+def centros_osm_colombia(out: Path) -> pd.DataFrame:
+    """Hospitales y clínicas de OpenStreetMap (ODbL) en todo Colombia, para la capa de puntos del mapa nacional.
+
+    Una sola consulta por el área del país (unos 3.300 elementos el 4-dic-2026). Overpass responde vacío sin User-Agent.
+    No guarda teléfonos ni direcciones: el mapa solo muestra nombre y tipo.
+    """
+    q = ('[out:json][timeout:240];area["ISO3166-1"="CO"]["admin_level"="2"]->.co;'
+         'nwr["amenity"~"^(hospital|clinic)$"](area.co);out center tags;')
+    for url in OVERPASS:
+        try:
+            elementos = _get(url, params={"data": q}, timeout=300,
+                             headers={"User-Agent": "bugbreakers-hackathon/0.1"}).json()["elements"]
+            break
+        except (requests.RequestException, ValueError):
+            continue
+    else:
+        raise RuntimeError("Overpass no respondió para Colombia")
+    filas = []
+    for e in elementos:
+        tg, c = e.get("tags", {}), e if "lat" in e else e.get("center")
+        if c:
+            filas.append({"osm_id": f'{e["type"]}/{e["id"]}', "nombre": tg.get("name"), "amenity": tg["amenity"],
+                          "lat": round(c["lat"], 5), "lon": round(c["lon"], 5), "urgencias": tg.get("emergency")})
+    return pd.DataFrame(filas).drop_duplicates("osm_id")
+
+
 def clima_nasa_power(out: Path, max_municipios: int | None = None, desde: str = "20070101",
                      force: bool = False) -> pd.DataFrame:
     """Lluvia, temperatura y humedad diarias por centroide de municipio (NASA POWER, MERRA-2 0.5°).
@@ -337,6 +363,7 @@ SOURCES = {
     "oni": (oni, {"SEAS", "YR", "ANOM"}),
     "altitud": (altitud, {"cod_mpio", "altitud_m"}),
     "centros_osm": (centros_osm, {"cod_mpio", "osm_id", "nombre", "lat", "lon"}),
+    "centros_osm_colombia": (centros_osm_colombia, {"osm_id", "amenity", "lat", "lon"}),
     "clima_nasa_power": (clima_nasa_power, {"cod_mpio", "YEAR", "DOY", "PRECTOTCORR", "T2M", "RH2M"}),
     "geo_departamentos": (geo_departamentos, {"DPTO_CCDGO", "DPTO_CNMBRE"}),
     "geo_municipios": (geo_municipios, {"MPIO_CDPMP", "MPIO_CNMBRE", "DPTO_CCDGO"}),
