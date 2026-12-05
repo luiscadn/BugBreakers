@@ -10,6 +10,8 @@ import { estadoEnvio, type EstadoEnvio } from '../../components/estadoEnvio'
 import { diasDesde, fechaHora, fechaLarga } from '../../components/formato'
 import { useEnLinea } from '../../components/useEnLinea'
 import { borrarMisDatos, enviarAhora, listarRegistros, type EstadoSync } from '../../services'
+import Ondas from '../../components/Ondas'
+import { titulo as tituloMunicipio } from '../../api/municipios'
 import { useApp } from '../../state/AppState'
 import type { Registro } from '../../types'
 
@@ -27,11 +29,14 @@ const NIVELES: Record<string, string> = {
 }
 const TIPOS_REPORTE: Record<string, string> = { casos_en_zona: 'Personas enfermas en la zona', criadero: 'Criadero', fumigacion_pendiente: 'Fumigación pendiente' }
 
-function describir(r: Registro): { titulo: string; detalle: string } {
-  if (r.tipo === 'evaluacion_lugar') return { titulo: 'Riesgo de mi zona', detalle: NIVELES[r.nivel] }
-  if (r.tipo === 'test_sintomas') return { titulo: 'Cuestionario de síntomas', detalle: NIVELES[r.nivel] }
-  return { titulo: 'Reporte', detalle: TIPOS_REPORTE[r.tipo_reporte] ?? r.tipo_reporte }
+function describir(r: Registro): { titulo: string; detalle: string; icono: NombreIcono; color: string } {
+  if (r.tipo === 'evaluacion_lugar') return { titulo: 'Riesgo de mi zona', detalle: NIVELES[r.nivel], icono: 'zona', color: 'bg-agua text-turquesa-texto' }
+  if (r.tipo === 'test_sintomas') return { titulo: 'Cuestionario de síntomas', detalle: NIVELES[r.nivel], icono: 'sintomas', color: 'bg-urgencia-fondo text-urgencia' }
+  return { titulo: 'Reporte', detalle: TIPOS_REPORTE[r.tipo_reporte] ?? r.tipo_reporte, icono: 'reportar', color: 'bg-[#FBE3CF] text-[#7A3E12]' }
 }
+
+const GUARDAMOS = ['Tus respuestas y resultados', 'Tu municipio', 'Tu zona aproximada (1 km), si la diste']
+const NO_GUARDAMOS = ['Tu nombre ni tu documento', 'Tu teléfono ni tu correo', 'Tu dirección exacta']
 
 function explicacion(estado: EstadoEnvio, n: number): string {
   const registros = n === 1 ? '1 registro' : `${n} registros`
@@ -45,7 +50,7 @@ function explicacion(estado: EstadoEnvio, n: number): string {
 }
 
 export default function MisDatos() {
-  const { pendientes, paquete, olvidarMunicipio, enviando: enviandoAuto, errorEnvio } = useApp()
+  const { pendientes, paquete, municipio, olvidarMunicipio, enviando: enviandoAuto, errorEnvio } = useApp()
   const enLinea = useEnLinea()
   const [registros, setRegistros] = useState<Registro[]>([])
   const [enviando, setEnviando] = useState(false)
@@ -81,45 +86,70 @@ export default function MisDatos() {
   const edad = diasDesde(paquete?.generado_en)
   const noEnviados = registros.filter((r) => r.estado_sync !== 'enviado').length
 
+  const enviados = registros.filter((r) => r.estado_sync === 'enviado').length
+  const soloTelefono = registros.filter((r) => r.estado_sync === 'local').length
+
   return (
-    <div className="space-y-8">
-      <header className="space-y-2">
-        <h1>Mis datos</h1>
-        <p className="text-petroleo-suave">Esto es lo que hay guardado en este teléfono. No tiene tu nombre ni tu documento.</p>
-      </header>
+    <div className="space-y-6">
+      <section aria-labelledby="titulo-mis-datos" className="bloque-marca sube-suave px-6 pb-6 pt-7">
+        <Ondas className="absolute -right-28 -top-28 h-80 w-80" />
+        <div className="relative">
+          <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brote text-petroleo"><Icono nombre="datos" /></span>
+          <h1 id="titulo-mis-datos" className="mt-4 text-display">Mis datos</h1>
+          <p className="mt-2 text-marfil/85">Todo lo que Arca guarda está en este teléfono. Sin tu nombre ni tu documento.</p>
 
-      <section aria-labelledby="titulo-envio" className="space-y-4">
-        <h2 id="titulo-envio" className="text-h3">Estado del envío</h2>
-        <div className="space-y-2">
-          <PildoraEstado estado={estado} pendientes={pendientes} />
-          <p>{explicacion(estado, pendientes)}</p>
+          <dl className="mt-5 grid grid-cols-3 gap-2">
+            {[
+              { n: registros.length, t: 'Guardados' },
+              { n: pendientes, t: 'Por enviar' },
+              { n: enviados, t: 'Enviados' },
+            ].map((x) => (
+              <div key={x.t} className="rounded-[16px] bg-marfil/[.08] px-3 py-3 ring-1 ring-marfil/10">
+                <dt className="text-aux text-marfil/70">{x.t}</dt>
+                <dd className="font-display text-[30px] font-extrabold leading-none">{x.n}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <PildoraEstado estado={estado} pendientes={pendientes} />
+            <p className="text-aux text-marfil/75">{explicacion(estado, pendientes)}</p>
+          </div>
+          <button type="button" className="btn btn-primario mt-4" onClick={enviar} disabled={sinEnviar} aria-describedby={motivoDeshabilitado ? 'motivo-enviar' : undefined}>
+            <Icono nombre="enviar" className="h-5 w-5" />{enviando ? 'Enviando…' : 'Enviar ahora'}
+          </button>
+          {motivoDeshabilitado && <p id="motivo-enviar" className="mt-2 text-aux text-marfil/65">{motivoDeshabilitado}</p>}
         </div>
-        <button type="button" className="btn btn-primario" onClick={enviar} disabled={sinEnviar} aria-describedby={motivoDeshabilitado ? 'motivo-enviar' : undefined}>
-          <Icono nombre="enviar" className="h-5 w-5" />{enviando ? 'Enviando…' : 'Enviar ahora'}
-        </button>
-        {motivoDeshabilitado && <p id="motivo-enviar" className="text-aux text-petroleo-suave">{motivoDeshabilitado}</p>}
-        {mensaje && <div role="status"><Aviso tipo={mensaje.tipo}><p>{mensaje.texto}</p></Aviso></div>}
       </section>
+      {mensaje && <div role="status"><Aviso tipo={mensaje.tipo}><p>{mensaje.texto}</p></Aviso></div>}
 
-      <section aria-labelledby="titulo-registros" className="space-y-2">
-        <h2 id="titulo-registros" className="text-h3">Registros guardados ({registros.length})</h2>
+      <section aria-labelledby="titulo-registros" className="space-y-3">
+        <div className="flex items-baseline justify-between">
+          <h2 id="titulo-registros" className="text-h3">Tu historial</h2>
+          {soloTelefono > 0 && <p className="text-aux text-petroleo-suave">{soloTelefono} solo en el teléfono</p>}
+        </div>
         {registros.length === 0 ? (
-          <EstadoVacio titulo="Todavía no has guardado nada" icono="datos"
-            accion={<Link to="/lugar" className="btn btn-secundario">Evaluar mi entorno</Link>}>
-            <p>Cuando guardes un resultado o un reporte, aparece aquí con su estado de envío.</p>
-          </EstadoVacio>
+          <div className="tarjeta flex flex-col items-center p-6 text-center">
+            <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full bg-agua text-turquesa-texto"><Icono nombre="datos" className="h-8 w-8" /></span>
+            <p className="mt-4 font-display text-h3">Todavía no has guardado nada</p>
+            <p className="mt-1 text-petroleo-suave">Cuando guardes un resultado o un reporte, aparece aquí con su estado de envío.</p>
+            <Link to="/lugar" className="btn btn-primario mt-5">Evaluar mi casa y mi barrio</Link>
+          </div>
         ) : (
-          <ul>
+          <ul className="space-y-3">
             {registros.map((r) => {
               const d = describir(r)
               const e = ESTADO[r.estado_sync]
               return (
-                <li key={r.id} className="fila-lista">
-                  <p className="text-label">{d.titulo}</p>
-                  <p>{d.detalle}</p>
-                  <p className="text-aux text-petroleo-suave">{fechaHora(r.creado_en)}</p>
-                  <span className={`pildora mt-2 ${e.clase}`}><Icono nombre={e.icono} className="h-4 w-4" />{e.t}</span>
-                  {r.estado_sync === 'error' && r.error_sync && <p className="mt-1 text-aux text-urgencia">Motivo: {r.error_sync}</p>}
+                <li key={r.id} className="tarjeta flex items-start gap-4 p-4">
+                  <span aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${d.color}`}><Icono nombre={d.icono} /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-label">{d.titulo}</p>
+                    <p className="text-petroleo">{d.detalle}</p>
+                    <p className="text-aux text-petroleo-suave">{fechaHora(r.creado_en)}</p>
+                    <span className={`pildora mt-2 ${e.clase}`}><Icono nombre={e.icono} className="h-4 w-4" />{e.t}</span>
+                    {r.estado_sync === 'error' && r.error_sync && <p className="mt-1 text-aux text-urgencia">Motivo: {r.error_sync}</p>}
+                  </div>
                 </li>
               )
             })}
@@ -127,30 +157,49 @@ export default function MisDatos() {
         )}
       </section>
 
-      <section aria-labelledby="titulo-paquete" className="space-y-2">
-        <h2 id="titulo-paquete" className="text-h3">Datos de tu municipio</h2>
-        {paquete ? (
-          <>
-            <p>
-              Descargados el {fechaLarga(paquete.generado_en)}
-              {edad !== null ? (edad === 0 ? ', hoy.' : edad === 1 ? ', hace 1 día.' : `, hace ${edad} días.`) : '.'}
-            </p>
-            {edad !== null && edad > 14 && (
-              <Aviso tipo="alerta"><p>Tienen más de 14 días. Abre la app con internet para actualizarlos.</p></Aviso>
+      <section aria-labelledby="titulo-paquete" className="tarjeta p-5">
+        <div className="flex items-start gap-4">
+          <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-agua text-turquesa-texto"><Icono nombre="zona" /></span>
+          <div className="min-w-0 flex-1">
+            <h2 id="titulo-paquete" className="text-h3">{municipio ? tituloMunicipio(municipio.nombre) : 'Tu municipio'}</h2>
+            {paquete ? (
+              <p className="text-petroleo-suave">
+                Datos para usar sin internet, descargados el {fechaLarga(paquete.generado_en)}
+                {edad !== null ? (edad === 0 ? ' (hoy).' : edad === 1 ? ' (hace 1 día).' : ` (hace ${edad} días).`) : '.'}
+              </p>
+            ) : (
+              <p className="text-petroleo-suave">Aún no hay datos de tu municipio en este teléfono. Abre la app una vez con internet para descargarlos.</p>
             )}
-          </>
-        ) : (
-          <EstadoVacio titulo="Aún no hay datos de tu municipio en este teléfono" icono="nube"
-            accion={<button type="button" className="btn btn-secundario" onClick={() => window.location.reload()}>Reintentar</button>}>
-            <p>Abre la app una vez con internet para descargarlos y poder usarla sin conexión.</p>
-          </EstadoVacio>
+          </div>
+        </div>
+        {paquete && edad !== null && edad > 14 && (
+          <div className="mt-4"><Aviso tipo="alerta"><p>Tienen más de 14 días. Abre la app con internet para actualizarlos.</p></Aviso></div>
         )}
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <button type="button" className="btn-compacto" onClick={() => window.location.reload()}><Icono nombre="nube" className="h-5 w-5" />Actualizar</button>
+          <Link to="/" className="btn-compacto" onClick={() => olvidarMunicipio()}><Icono nombre="zona" className="h-5 w-5" />Cambiar</Link>
+        </div>
       </section>
 
-      <section aria-labelledby="titulo-borrar" className="space-y-3 border-t border-petroleo/10 pt-8">
-        <h2 id="titulo-borrar" className="text-h3">Borrar mis datos</h2>
-        <p className="text-petroleo-suave">Elimina todo lo guardado en este teléfono, por si lo compartes. Lo que ya se envió de forma anónima no se puede ligar a ti.</p>
-        <button type="button" className="btn btn-destructivo" onClick={() => setConfirmar(true)}>
+      <section aria-labelledby="titulo-privacidad" className="tarjeta p-5">
+        <h2 id="titulo-privacidad" className="text-h3">Tu privacidad</h2>
+        <div className="mt-4 grid grid-cols-1 gap-4 min-[380px]:grid-cols-2">
+          <div>
+            <p className="mb-2 flex items-center gap-2 text-label text-riesgo-bajo"><Icono nombre="check" className="h-5 w-5" />Guardamos</p>
+            <ul className="space-y-1.5 text-aux">{GUARDAMOS.map((g) => <li key={g}>{g}</li>)}</ul>
+          </div>
+          <div>
+            <p className="mb-2 flex items-center gap-2 text-label text-urgencia"><Icono nombre="no" className="h-5 w-5" />Nunca pedimos</p>
+            <ul className="space-y-1.5 text-aux">{NO_GUARDAMOS.map((g) => <li key={g}>{g}</li>)}</ul>
+          </div>
+        </div>
+        <p className="mt-4 text-aux text-petroleo-suave">Solo se envía lo que tú aceptas compartir, de forma anónima. Ley 1581 de 2012.</p>
+      </section>
+
+      <section aria-labelledby="titulo-borrar" className="rounded-[20px] border-2 border-urgencia/25 bg-urgencia-fondo/60 p-5">
+        <h2 id="titulo-borrar" className="flex items-center gap-2 text-h3"><Icono nombre="basura" className="h-5 w-5 text-urgencia" />Borrar mis datos</h2>
+        <p className="mt-2 text-petroleo-suave">Elimina todo lo guardado en este teléfono, por si lo compartes. Lo que ya se envió de forma anónima no se puede ligar a ti.</p>
+        <button type="button" className="btn btn-destructivo mt-4" onClick={() => setConfirmar(true)}>
           <Icono nombre="basura" className="h-5 w-5" />Borrar mis datos
         </button>
       </section>

@@ -5,7 +5,8 @@ import { TEXTOS } from '../../components/Avisos'
 import Factores from '../../components/Factores'
 import { fechaLarga } from '../../components/formato'
 import { Icono, type NombreIcono } from '../../components/Iconos'
-import { ChipNivel, Medalla } from '../../components/NivelVisual'
+import { AnillosOscuro, NivelOscuro } from '../../components/NivelVisual'
+import Mosquito from '../../components/Mosquito'
 import Ondas from '../../components/Ondas'
 import { infoNivel } from '../../components/riesgo'
 import { useEnLinea } from '../../components/useEnLinea'
@@ -174,6 +175,23 @@ export default function Inicio() {
         </>
       )}
 
+      {!buscando && (
+        <Link to="/zancu" aria-label="Pregúntale a Zancu, el mosquito que te enseña a cuidarte. Responde sin internet."
+          className="tarjeta-toque relative block overflow-hidden rounded-[24px] bg-agua p-5 pr-[136px] text-petroleo no-underline shadow-tarjeta">
+          <Ondas color="#287C79" className="absolute -bottom-28 -right-24 h-72 w-72" />
+          <span aria-hidden="true" className="absolute -right-1 bottom-0"><Mosquito estado="quieto" tamano={132} /></span>
+          <span aria-hidden="true" className="absolute right-4 top-12 rounded-[14px] rounded-bl-sm bg-blanco px-2.5 py-1 text-[13px] font-bold leading-4 text-petroleo shadow-tarjeta">
+            ¡Pregúntame!
+          </span>
+          <span className="relative block text-aux font-bold text-turquesa-texto">Responde sin internet</span>
+          <span className="relative mt-1 block font-display text-h2 leading-tight">Pregúntale a Zancu</span>
+          <span className="relative mt-1 block text-aux text-petroleo-suave">El mosquito que te enseña a que no lo dejes vivir cerca.</span>
+          <span className="relative mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-pill bg-petroleo px-4 text-label text-marfil">
+            Hablar con Zancu <Icono nombre="chevron" className="h-4 w-4" />
+          </span>
+        </Link>
+      )}
+
       <footer className="space-y-4 border-t border-petroleo/10 pt-6">
         <a href="tel:123" className="flex items-center gap-3 rounded-contenedor bg-urgencia-fondo p-4 text-petroleo no-underline">
           <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-urgencia text-blanco">
@@ -199,14 +217,14 @@ function Vigente({ prediccion, cargando, error }: { prediccion: PrediccionVigent
   const nivel = prediccion ? prediccion.nivel : 'sin_datos'
   return (
     <div aria-live="polite" aria-label="Riesgo vigente" className="mt-6">
-      <div className="flex items-center gap-4 rounded-[20px] bg-marfil/[.07] p-4 ring-1 ring-marfil/10">
-        <Medalla nivel={nivel} animar={!!prediccion} />
-        <div className="min-w-0 space-y-1.5">
+      <div className="flex items-center gap-4 rounded-[20px] bg-black/[.14] p-4 ring-1 ring-marfil/[.08]">
+        <AnillosOscuro nivel={nivel} animar={!!prediccion} />
+        <div className="min-w-0 space-y-1">
           {prediccion ? (
             <>
-              <p className="text-aux text-marfil/75">Próximas 2 a 4 semanas</p>
-              <ChipNivel nivel={nivel} />
-              <p className="text-aux text-marfil/60">Dato del {fechaLarga(prediccion.emitida_en)}</p>
+              <p className="text-aux text-marfil/70">Próximas 2 a 4 semanas</p>
+              <NivelOscuro nivel={nivel} />
+              <p className="text-aux text-marfil/55">Dato del {fechaLarga(prediccion.emitida_en)}</p>
             </>
           ) : (
             <>
