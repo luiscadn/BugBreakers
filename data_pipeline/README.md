@@ -34,6 +34,8 @@ Una fila por municipio y semana epidemiológica, 2007–2024: 1.122 municipios �
 | `altitud_m` | Altitud del centroide | Variable fija del municipio |
 | `oni_anom` | El Niño / La Niña: último trimestre publicado en esa semana | Contexto nacional |
 | `irca_prev` | Calidad del agua del año anterior (vacía en 12,9 %) | Perfil del territorio |
+| `poblacion`, `pct_urbano` | Censo 2018 sumado desde la grilla de 1 km del DANE; urbano = celdas de ciudad o intermedias | Variable fija; denominador de la incidencia |
+| `incidencia_100k` | `casos / poblacion × 100.000` (vacía en `27493`) | Contexto y mapa. Con población fija de 2018, la de 2024 queda algo alta |
 
 Ninguna variable usa información posterior a la semana t; la etiqueta sí mira t+2..t+4, que es lo que se predice.
 
@@ -42,7 +44,8 @@ Ninguna variable usa información posterior a la semana t; la etiqueta sí mira 
 - Casos = 210 + 220, porque OpenDengue incluye dengue grave: en 2022 las dos fuentes dan exactamente 66.758.
 - Semanas sin registro = 0. Las fuentes solo publican semanas con casos.
 - Percentiles con referencia 2007–2021, para no usar el periodo de prueba.
-- Sin población todavía (falta el Excel manual del DANE): no hay incidencia ni `pct_urbano`.
+- Población del Censo 2018 desde la grilla del DANE (`poblacion_grilla.csv`, agregada en el servidor ArcGIS), no del Excel manual de proyecciones. Es reproducible por código; el costo es que no crece año a año.
+- `comunas.geojson` trae `personas`, `viviendas` y `densidad_km2`: cada celda de 1 km (`geo_grilla_comunas.geojson`, por centroide) se suma a la comuna que la contiene. En bordes se asigna la celda entera; basta para colorear exposición.
 - Centros del paquete: IPS del REPS, primero las públicas. Sin profesionales independientes, que son personas naturales. El REPS no trae coordenadas ni teléfono.
 - En los municipios de la demo (`CENTROS_DEMO` en `scripts/download_data.py`: Cali, Tuluá y Bucaramanga) van primero hasta 60 centros de OpenStreetMap con coordenadas. Para agregar un municipio a la demo, se añade su código ahí y se corre `download_data.py --only centros_osm --force` y luego `--solo paquetes`.
 - Los paquetes se escriben con `allow_nan=False`, porque PostgreSQL rechaza `NaN` en JSON.
