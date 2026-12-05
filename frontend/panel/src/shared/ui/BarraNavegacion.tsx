@@ -1,19 +1,18 @@
 // Barra superior del panel: marca, secciones, buscador, acción principal y sesión.
 import { Link, NavLink } from 'react-router-dom'
-import { useSesion } from '../sesion'
 import BuscadorMunicipio from './BuscadorMunicipio'
 import Icono from './Icono'
+import MenuPerfil from './MenuPerfil'
 import './BarraNavegacion.css'
 
 const SECCIONES = [
-  { a: '/resumen', texto: 'Resumen y mapa' },
-  { a: '/municipio', texto: 'Municipio' },
+  { a: '/resumen', texto: 'Mapa' },
+  { a: '/municipio', texto: 'Municipios' },
   { a: '/estadisticas', texto: 'Estadísticas' },
   { a: '/reportes', texto: 'Reportes' },
 ]
 
 export default function BarraNavegacion() {
-  const { sesion, salir } = useSesion()
   return (
     <header className="barra">
       <Link to="/resumen" className="barra-marca" aria-label="Dengue en Claro, ir al resumen">
@@ -34,16 +33,11 @@ export default function BarraNavegacion() {
 
       <div className="barra-acciones">
         <BuscadorMunicipio />
-        <Link to="/exportar" className="barra-principal">
+        <Link to="/exportar" className="btn btn-secundario barra-exportar">
           <Icono nombre="descargar" />
           Exportar
         </Link>
-        {sesion && (
-          <button type="button" className="barra-salir" onClick={salir} title={`${sesion.email} · ${sesion.rol === 'admin' ? 'Administración' : 'Entidad'}`}>
-            <Icono nombre="salir" />
-            Salir
-          </button>
-        )}
+        <MenuPerfil />
       </div>
     </header>
   )
