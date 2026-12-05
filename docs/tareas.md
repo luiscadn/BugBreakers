@@ -298,13 +298,13 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 
 Van en `backend/`, sobre las tablas y el login de José David.
 
-- [ ] `GET /v1/mapa/riesgo?nivel=departamento|municipio|comuna&semana=`: valores por código para pintar sobre el GeoJSON.
-- [ ] `GET /v1/panel/ranking?depto=&semana=`: prioridad = riesgo del Modelo A + cuestionarios con recomendación de prueba + reportes de los últimos 7 días.
-- [ ] `GET /v1/panel/zonas/{cod}/serie`: casos históricos, predicción (`backtest_2023_2024.csv` de Carol, luego `PrediccionRiesgo`) y señales de la app por semana.
-- [ ] `GET /v1/panel/estadisticas`, con la vista `estadistica_zona_semana`. **Grupos de menos de 5 → "pocos datos".**
-- [ ] `GET /v1/panel/reportes` y `PATCH /v1/panel/reportes/{id}`: estados recibido → verificado → atendido, o descartado, con motivo obligatorio y registro en `Auditoria`.
-- [ ] `GET /v1/panel/exportar.csv`.
-- [ ] pytest: un usuario `entidad` solo ve sus municipios, y los grupos de menos de 5 salen ocultos.
+- [ ] `GET /v1/mapa/riesgo?nivel=departamento|municipio|comuna&semana=`: valores por código para pintar sobre el GeoJSON. (en curso: departamento y municipio listos; comuna responde 501)
+- [x] `GET /v1/panel/ranking?depto=&semana=`: prioridad = riesgo del Modelo A + cuestionarios con recomendación de prueba + reportes de los últimos 7 días. → `backend/README.md`, contrato 3
+- [ ] `GET /v1/panel/zonas/{cod}/serie`: casos históricos, predicción (`backtest_2023_2024.csv` de Carol, luego `PrediccionRiesgo`) y señales de la app por semana. (en curso: predicción y señales listas; faltan los casos históricos, que no están en la base)
+- [x] `GET /v1/panel/estadisticas`, con la vista `estadistica_zona_semana`. **Grupos de menos de 5 → "pocos datos".** → `backend/README.md`, contrato 3
+- [x] `GET /v1/panel/reportes` y `PATCH /v1/panel/reportes/{id}`: estados recibido → verificado → atendido, o descartado, con motivo obligatorio y registro en `Auditoria`. → `backend/README.md`, contrato 3
+- [x] `GET /v1/panel/exportar.csv`. → `backend/README.md`, contrato 3
+- [x] pytest: un usuario `entidad` solo ve sus municipios, y los grupos de menos de 5 salen ocultos. → `backend/tests/test_panel.py`
 
 ### 4. Pantallas y despliegue
 
