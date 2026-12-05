@@ -124,7 +124,7 @@ a { color: var(--marca-media); }
 .leyenda-mapa i { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 3px; margin-right: 0.35rem; vertical-align: -0.1rem; border: 1px solid rgba(0, 0, 0, 0.2); }
 .leyenda-mapa i.circ { border-radius: 50%; }
 .leyenda-mapa .rampa { height: 0.6rem; border-radius: 4px; border: 1px solid rgba(0, 0, 0, 0.15); }
-.leyenda-mapa .extremos { display: flex; justify-content: space-between; color: var(--suave); font-size: 0.78rem; }
+.leyenda-mapa .extremos { display: flex; justify-content: space-between; gap: 0.5rem; text-align: center; color: var(--suave); font-size: 0.78rem; }
 .leyenda-mapa small { color: var(--suave); }
 .tour { z-index: 3; position: absolute; left: 1rem; top: 1rem; width: min(26rem, calc(100% - 2rem)); background: #fff; border: 2px solid var(--acento); border-radius: 12px; padding: 0.8rem 0.9rem; box-shadow: 0 8px 30px rgba(2, 72, 75, 0.25); }
 .tour-cab { display: flex; justify-content: space-between; color: var(--acento); }

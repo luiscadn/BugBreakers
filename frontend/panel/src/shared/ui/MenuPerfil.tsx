@@ -1,13 +1,22 @@
 // Menú del perfil en la barra: quién entró, con qué rol, qué municipios ve y hasta cuándo dura la sesión.
 // Todo sale de la sesión y de /v1/municipios; no hay API propia.
 import { useEffect, useId, useRef, useState } from 'react'
-import { titulo, useMisMunicipios } from '../municipios'
+import { titulo, useMisMunicipios, type Municipio } from '../municipios'
 import { useSesion } from '../sesion'
 import Icono from './Icono'
 import './MenuPerfil.css'
 
 const fechaHora = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' })
-const MAXIMO_LISTA = 8
+// Hasta este número se nombran los municipios de cada departamento; con más, solo se cuentan.
+const NOMBRES_POR_DEPTO = 4
+
+/** Municipios agrupados por departamento, el de más municipios primero (una gobernación puede tener 40). */
+export function porDepartamento(municipios: Municipio[]): { departamento: string; nombres: string[] }[] {
+  const grupos = new Map<string, string[]>()
+  for (const m of municipios) grupos.set(m.departamento, [...(grupos.get(m.departamento) ?? []), m.nombre])
+  return [...grupos].map(([departamento, nombres]) => ({ departamento, nombres: nombres.sort((a, b) => a.localeCompare(b, 'es')) }))
+    .sort((a, b) => b.nombres.length - a.nombres.length || a.departamento.localeCompare(b.departamento, 'es'))
+}
 
 /** "maria.cuervo@x.co" → nombre "Maria" e iniciales "MC"; "demo@x.co" → "Demo" y "DE". */
 export function identidad(email: string): { nombre: string; iniciales: string } {
@@ -49,6 +58,7 @@ export default function MenuPerfil() {
 
   if (!sesion) return null
   const { nombre, iniciales } = identidad(sesion.email)
+  const grupos = porDepartamento(municipios)
   const rol = sesion.rol === 'admin' ? 'Administración' : 'Entidad'
 
   return (
@@ -78,13 +88,27 @@ export default function MenuPerfil() {
               ) : cargando ? (
                 'Cargando…'
               ) : (
-                <ul>
-                  {municipios.slice(0, MAXIMO_LISTA).map((m) => (
-                    <li key={m.cod_divipola}>{titulo(m.nombre)} <small>{titulo(m.departamento)}</small></li>
-                  ))}
-                  {municipios.length > MAXIMO_LISTA && <li>y {municipios.length - MAXIMO_LISTA} más</li>}
-                  {municipios.length === 0 && <li>{sesion.municipios.join(', ')}</li>}
-                </ul>
+                <>
+                  <span className="perfil-conteo">
+                    {municipios.length} {municipios.length === 1 ? 'municipio' : 'municipios'}
+                    {grupos.length > 1 && ` en ${grupos.length} departamentos`}
+                  </span>
+                  <ul className="perfil-deptos">
+                    {grupos.map((g) => (
+                      <li key={g.departamento}>
+                        <b>{titulo(g.departamento)}</b>
+                        <small>{g.nombres.length > NOMBRES_POR_DEPTO ? `${g.nombres.length} municipios` : g.nombres.map(titulo).join(', ')}</small>
+                      </li>
+                    ))}
+                    {municipios.length === 0 && <li>{sesion.municipios.join(', ')}</li>}
+                  </ul>
+                  {grupos.some((g) => g.nombres.length > NOMBRES_POR_DEPTO) && (
+                    <details className="perfil-todos">
+                      <summary>Ver la lista completa</summary>
+                      <ul>{municipios.map((m) => <li key={m.cod_divipola}>{titulo(m.nombre)}</li>)}</ul>
+                    </details>
+                  )}
+                </>
               )}
             </dd>
             <dt>La sesión dura hasta</dt>
