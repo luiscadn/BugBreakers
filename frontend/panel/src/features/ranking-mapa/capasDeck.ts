@@ -47,6 +47,8 @@ export type Entrada = {
   comuna: string | null
   ranking: Municipio[]
   capas: Record<CapaVisible, boolean>
+  /** Municipios que la sesión ve a detalle; `null` = todos (administrador). Los demás van en gris y sin clic. */
+  propios: Set<string> | null
   alClicMunicipio: (cod: string) => void
   alClicComuna: (id: string) => void
 }
@@ -56,7 +58,8 @@ const HALO: [number, number, number] = [255, 255, 255]
 
 export function capasDeck(e: Entrada): Layer[] {
   const L: Layer[] = []
-  const enDepto = (cod: string) => !e.depto || cod.startsWith(e.depto)
+  const propio = (cod: string) => e.propios === null || e.propios.has(cod)
+  const enDepto = (cod: string) => propio(cod) && (!e.depto || cod.startsWith(e.depto))
   const hayComunas = e.capas.comunas && e.comunas.length > 0
   const real = e.vista === 'real'
 
@@ -70,6 +73,7 @@ export function capasDeck(e: Entrada): Layer[] {
         filled: true,
         getFillColor: (f) => {
           const cod = f.properties.cod_mpio
+          if (!propio(cod)) return [225, 229, 231, 110] // gris claro: fuera de los municipios de la entidad
           const m = e.porCod[cod]
           const color = m ? e.pintor.color(m) : [213, 219, 222]
           const alfa = !enDepto(cod) ? 45 : hayComunas && cod === e.elegido ? 40 : real && e.capas.columnas ? 120 : 215
@@ -78,9 +82,10 @@ export function capasDeck(e: Entrada): Layer[] {
         getLineColor: (f) => (f.properties.cod_mpio === e.elegido ? [2, 72, 75, 255] : [255, 255, 255, 200]),
         getLineWidth: (f) => (f.properties.cod_mpio === e.elegido ? 3 : 0.5),
         lineWidthUnits: 'pixels',
-        onClick: (i: PickingInfo<Feature<Geometry, PropsMunicipio>>) => i.object && e.alClicMunicipio(i.object.properties.cod_mpio),
+        onClick: (i: PickingInfo<Feature<Geometry, PropsMunicipio>>) =>
+          i.object && propio(i.object.properties.cod_mpio) && e.alClicMunicipio(i.object.properties.cod_mpio),
         updateTriggers: {
-          getFillColor: [e.modo, e.depto, e.elegido, e.pintor, hayComunas, e.capas.columnas, e.vista],
+          getFillColor: [e.modo, e.depto, e.elegido, e.pintor, hayComunas, e.capas.columnas, e.vista, e.propios],
           getLineColor: e.elegido,
           getLineWidth: e.elegido,
         },
@@ -192,9 +197,10 @@ export function capasDeck(e: Entrada): Layer[] {
     )
   }
 
-  // Rótulos: nombres de departamento en el país; puesto en el ranking dentro de un departamento.
+  // Rótulos: nombres de departamento en el país; puesto en el ranking dentro de un departamento
+  // o, para una entidad, en sus municipios.
   // `prioridad` decide cuál se queda cuando dos rótulos se pisan: el mejor puesto del ranking gana.
-  const rotulos: { pos: [number, number]; texto: string; prioridad: number }[] = e.depto
+  const rotulos: { pos: [number, number]; texto: string; prioridad: number }[] = e.depto || e.propios
     ? e.ranking.slice(0, 10).map((m, i) => ({ pos: [m.lon, m.lat], texto: `${i + 1} · ${nombreTitulo(m.nombre)}`, prioridad: 10 - i }))
     : e.capas.departamentos
       ? e.geoDep.features.map((f) => ({ pos: centroCaja(f.geometry), texto: nombreTitulo(f.properties.nombre), prioridad: 0 }))
@@ -207,7 +213,7 @@ export function capasDeck(e: Entrada): Layer[] {
         getPosition: (r: (typeof rotulos)[number]) => r.pos,
         getText: (r: (typeof rotulos)[number]) => r.texto,
         // Texto oscuro con contorno blanco, nunca por debajo de 12 px (legible sobre el tema claro).
-        getSize: e.depto ? 13 : 12,
+        getSize: e.depto || e.propios ? 13 : 12,
         getColor: [10, 46, 48],
         fontFamily: 'system-ui, "Segoe UI", Roboto, sans-serif',
         fontWeight: 700,
@@ -216,7 +222,7 @@ export function capasDeck(e: Entrada): Layer[] {
         fontSettings: { sdf: true },
         characterSet: 'auto',
         billboard: true,
-        getPixelOffset: e.depto ? [0, -14] : [0, 0],
+        getPixelOffset: e.depto || e.propios ? [0, -14] : [0, 0],
         // Los rótulos que se pisan no se dibujan: queda el de mayor prioridad.
         extensions: [new CollisionFilterExtension()],
         collisionEnabled: true,

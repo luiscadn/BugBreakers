@@ -31,8 +31,10 @@ import {
   RGB_NIVEL,
   VISTAS,
   csvMunicipios,
+  esPropio,
   fiabilidad,
   indicadores,
+  municipiosPropios,
   pintor as crearPintor,
   ranking as crearRanking,
   textoIrca,
@@ -43,6 +45,7 @@ import {
 } from './logica'
 import { NIVELES, ORDEN_NIVELES } from './niveles'
 import Simulado from '../../shared/ui/Simulado'
+import { useSesion } from '../../shared/sesion'
 
 const ESTILO_ONLINE = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
 // Sin internet (o si CARTO no responde en 4 s): fondo plano; los polígonos del DANE dibujan el país.
@@ -104,6 +107,7 @@ export default function RankingMapaPage() {
   const mapa = useRef<maplibregl.Map | null>(null)
   const overlay = useRef<MapboxOverlay | null>(null)
 
+  const { sesion } = useSesion()
   const nacional = useNacional()
   const sinApi = nacional.isError || (nacional.isSuccess && nacional.data.municipios.length === 0)
   const respaldo = useCasosDemo(sinApi)
@@ -132,7 +136,12 @@ export default function RankingMapaPage() {
   const elegirModo = (x: Modo) => setModos((s) => ({ ...s, [vista]: x }))
 
   const porCod = useMemo(() => Object.fromEntries(municipios.map((m) => [m.cod, m])), [municipios])
-  const enAmbito = useMemo(() => (depto ? municipios.filter((m) => m.cod_dpto === depto) : municipios), [municipios, depto])
+  // Una entidad ve a detalle solo sus municipios; los demás quedan en gris y fuera del ranking, los indicadores
+  // y el CSV. En los pasos 1 y 2 del recorrido se ve el país entero (casos notificados: datos abiertos).
+  const propiosSesion = useMemo(() => municipiosPropios(sesion), [sesion])
+  const propios = paso === 0 || paso === 1 ? null : propiosSesion
+  const mios = useMemo(() => municipios.filter((x) => esPropio(x.cod, propios)), [municipios, propios])
+  const enAmbito = useMemo(() => (depto ? mios.filter((m) => m.cod_dpto === depto) : mios), [mios, depto])
   const pintor = useMemo(() => crearPintor(modo, enAmbito), [modo, enAmbito])
   const ranking = useMemo(() => crearRanking(enAmbito, modo), [enAmbito, modo])
   const centrosPorMunicipio = useMemo(() => {
@@ -150,11 +159,15 @@ export default function RankingMapaPage() {
     [comunasGeo.data, elegido],
   )
   const deptos = useMemo(
-    () => (geoDep.data?.features ?? []).map((f) => f.properties).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
-    [geoDep.data],
+    () => (geoDep.data?.features ?? []).map((f) => f.properties)
+      .filter((d) => !propiosSesion || [...propiosSesion].some((c) => c.startsWith(d.cod_dpto)))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+    [geoDep.data, propiosSesion],
   )
   const fiable = useMemo(() => fiabilidad(r?.modelo.metricas_test), [r])
-  const nombreDepto = depto ? nombreTitulo(deptos.find((d) => d.cod_dpto === depto)?.nombre ?? depto) : 'Colombia'
+  const nombreDeDepto = (cod: string) =>
+    nombreTitulo(geoDep.data?.features.find((f) => f.properties.cod_dpto === cod)?.properties.nombre ?? cod)
+  const nombreDepto = depto ? nombreDeDepto(depto) : propios ? 'Mis municipios' : 'Colombia'
   const m = elegido ? porCod[elegido] : undefined
   const comunaElegida = comunasCiudad.find((f) => f.properties.id === comuna)?.properties
   const capasDisponibles = (Object.keys(CAPAS_VISIBLES) as CapaVisible[]).filter((c) => vista === 'real' || !CAPAS_SOLO_REAL.includes(c))
@@ -172,6 +185,12 @@ export default function RankingMapaPage() {
     const [o, s, e, n] = caja(g)
     mapa.current?.fitBounds([[o, s], [e, n]], { padding: 60, pitch, duration: 1200, maxZoom: 13.5 })
   }
+  // Una entidad vuelve a sus municipios, no al país.
+  const encuadrarPropios = () => {
+    const mias = (geoMun.data?.features ?? []).filter((x) => propiosSesion?.has(x.properties.cod_mpio))
+    if (mias.length) encuadrar({ type: 'GeometryCollection', geometries: mias.map((x) => x.geometry) }, 0)
+    else mapa.current?.flyTo({ ...COLOMBIA, duration: 1200 })
+  }
   const irADepto = (cod: string | null, conCamara = true) => {
     setDepto(cod)
     setElegido(null)
@@ -179,7 +198,7 @@ export default function RankingMapaPage() {
     if (!conCamara) return
     const f = geoDep.data?.features.find((x) => x.properties.cod_dpto === cod)
     if (f) encuadrar(f.geometry, 0)
-    else mapa.current?.flyTo({ ...COLOMBIA, duration: 1200 })
+    else encuadrarPropios()
   }
   const irAMunicipio = (cod: string | null, conCamara = true) => {
     setElegido(cod)
@@ -223,6 +242,16 @@ export default function RankingMapaPage() {
     }
   }, [])
 
+  // Al abrir el mapa, una entidad empieza en sus municipios.
+  const encuadreInicial = useRef(false)
+  useEffect(() => {
+    if (!listo || !geoMun.data || !propiosSesion || encuadreInicial.current) return
+    encuadreInicial.current = true
+    encuadrarPropios()
+    // encuadrarPropios se recrea en cada render; solo usa lo que ya está en la lista
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listo, geoMun.data, propiosSesion])
+
   // Tooltip: muestra solo lo de la vista activa, más el contexto del territorio.
   const tooltip = ({ object, layer }: PickingInfo): { html: string; className: string } | null => {
     if (!object || !layer) return null
@@ -230,7 +259,7 @@ export default function RankingMapaPage() {
     let h = ''
     if (layer.id === 'municipios' || layer.id === 'columnas') {
       const x = porCod[layer.id === 'columnas' ? o.cod : String(o.properties?.cod_mpio)]
-      if (!x) return null
+      if (!x || !esPropio(x.cod, propios)) return null
       const titulo = `<b>${escapar(nombreTitulo(x.nombre))}</b>${x.departamento ? ` · ${escapar(nombreTitulo(x.departamento))}` : ''}`
       if (vista === 'real') {
         const v = valorDe(x, modo)
@@ -260,7 +289,7 @@ export default function RankingMapaPage() {
     overlay.current.setProps({
       layers: capasDeck({
         geoMun: geoMun.data, geoDep: geoDep.data, comunas: comunasCiudad, centros: centros.data, agua: agua.data,
-        porCod, enAmbito, pintor, modo, vista, depto, elegido, comuna, ranking, capas,
+        porCod, enAmbito, pintor, modo, vista, depto, elegido, comuna, ranking, capas, propios,
         alClicMunicipio: (cod) => irAMunicipio(cod),
         alClicComuna: (id) => setComuna((c) => (c === id ? null : id)),
       }),
@@ -268,14 +297,20 @@ export default function RankingMapaPage() {
     })
     // irAMunicipio y tooltip se recrean en cada render; dependen de lo que ya está en la lista
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listo, geoMun.data, geoDep.data, comunasCiudad, centros.data, agua.data, porCod, enAmbito, pintor, modo, vista, depto, elegido, comuna, ranking, capas])
+  }, [listo, geoMun.data, geoDep.data, comunasCiudad, centros.data, agua.data, porCod, enAmbito, pintor, modo, vista, depto, elegido, comuna, ranking, capas, propios])
 
   // --- Recorrido guiado: de lo que pasó (real) a lo que estima el modelo ---
   const casosPais = useMemo(() => municipios.reduce((s, x) => s + (x.observado.casos_anio ?? 0), 0), [municipios])
   const sobreCanalPais = useMemo(() => municipios.filter((x) => (x.observado.semanas_sobre_canal_4s ?? 0) > 0).length, [municipios])
   const altosPais = useMemo(() => municipios.filter((x) => x.modelo.nivel === 'alto').length, [municipios])
-  const topValle = () =>
-    crearRanking(municipios.filter((x) => x.cod_dpto === '76'), 'comparado', 3).map((x) => nombreTitulo(x.nombre)).join(', ')
+  // Pasos 3 y 4: el administrador va a Valle y Tuluá; una entidad, a su municipio de mayor probabilidad.
+  const misTodos = propiosSesion ? municipios.filter((x) => propiosSesion.has(x.cod)) : []
+  const munTour = propiosSesion ? (crearRanking(misTodos, 'comparado', 1)[0]?.cod ?? [...propiosSesion][0]) : '76834'
+  const deptoTour = munTour.slice(0, 2)
+  const comunasTour = (comunasGeo.data?.features ?? []).some((f) => f.properties.cod_mpio === munTour)
+  const topDepto = () =>
+    crearRanking((propiosSesion ? misTodos : municipios).filter((x) => x.cod_dpto === deptoTour), 'comparado', 3)
+      .map((x) => nombreTitulo(x.nombre)).join(', ')
   const PASOS: Paso[] = [
     {
       titulo: '1 · Datos reales: dónde hubo dengue',
@@ -294,16 +329,16 @@ export default function RankingMapaPage() {
     {
       titulo: '3 · Predicción: qué estima el modelo',
       texto: () =>
-        `El Modelo A estima la probabilidad de brote en 2 a 4 semanas. Hoy pone ${fmt(altosPais)} de ${fmt(municipios.length)} municipios en alto, y en la prueba 2023–2024 no le ganó al canal endémico (F1 ${coma(r?.modelo.metricas_test.F1)} frente a ${coma(CANAL_ENDEMICO.F1)}). Por eso se usa para ordenar, no para declarar: «Riesgo comparado» reparte la probabilidad en tercios. En el Valle van primero ${topValle() || 'los municipios en rojo'}.`,
-      vista: 'modelo', modo: 'comparado', capas: { municipios: true, departamentos: true, agua: true }, depto: '76', elegido: null,
+        `El Modelo A estima la probabilidad de brote en 2 a 4 semanas. Hoy pone ${fmt(altosPais)} de ${fmt(municipios.length)} municipios en alto, y en la prueba 2023–2024 no le ganó al canal endémico (F1 ${coma(r?.modelo.metricas_test.F1)} frente a ${coma(CANAL_ENDEMICO.F1)}). Por eso se usa para ordenar, no para declarar: «Riesgo comparado» reparte la probabilidad en tercios. En ${propiosSesion ? `tus municipios de ${nombreDeDepto(deptoTour)}` : nombreDeDepto(deptoTour)} van primero ${topDepto() || 'los municipios en rojo'}.`,
+      vista: 'modelo', modo: 'comparado', capas: { municipios: true, departamentos: true, agua: true }, depto: deptoTour, elegido: null,
     },
     {
-      titulo: '4 · Dentro de Tuluá',
+      titulo: `4 · Dentro de ${nombreTitulo(porCod[munTour]?.nombre ?? munTour)}`,
       texto: () => {
-        const t = porCod['76834']
-        return `Tuluá: el modelo estima ${pct(t?.modelo.probabilidad)} de probabilidad de brote; hay ${fmt(centrosPorMunicipio['76834'] ?? 0)} hospitales y clínicas en OpenStreetMap. Por debajo del municipio no hay casos ni predicción: las comunas muestran cuánta gente vive en cada una, para repartir brigadas.`
+        const t = porCod[munTour]
+        return `${nombreTitulo(t?.nombre ?? munTour)}: el modelo estima ${pct(t?.modelo.probabilidad)} de probabilidad de brote; hay ${fmt(centrosPorMunicipio[munTour] ?? 0)} hospitales y clínicas en OpenStreetMap. Por debajo del municipio no hay casos ni predicción${comunasTour ? ': las comunas muestran cuánta gente vive en cada una, para repartir brigadas' : ''}.`
       },
-      vista: 'modelo', modo: 'comparado', capas: { municipios: true, comunas: true, centros: true, agua: true }, depto: '76', elegido: '76834',
+      vista: 'modelo', modo: 'comparado', capas: { municipios: true, comunas: true, centros: true, agua: true }, depto: deptoTour, elegido: munTour,
     },
   ]
   const irPaso = (i: number) => {
@@ -321,7 +356,7 @@ export default function RankingMapaPage() {
     const blob = new Blob([csvMunicipios(enAmbito, modo)], { type: 'text/csv;charset=utf-8' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `dengue_${depto ? nombreDepto.toLowerCase().replace(/\s+/g, '_') : 'colombia'}_${vista}_${modo}.csv`
+    a.download = `dengue_${depto || propios ? nombreDepto.toLowerCase().replace(/\s+/g, '_') : 'colombia'}_${vista}_${modo}.csv`
     a.click()
     URL.revokeObjectURL(a.href)
   }
@@ -410,13 +445,13 @@ export default function RankingMapaPage() {
         <label className="campo">
           Departamento
           <select value={depto ?? ''} onChange={(e) => irADepto(e.target.value || null)}>
-            <option value="">Todo el país</option>
+            <option value="">{propiosSesion ? 'Mis municipios' : 'Todo el país'}</option>
             {deptos.map((d) => <option key={d.cod_dpto} value={d.cod_dpto}>{nombreTitulo(d.nombre)}</option>)}
           </select>
         </label>
         {(depto || elegido) && (
           <p className="migas">
-            <button type="button" onClick={() => irADepto(null)}>← Colombia</button>
+            <button type="button" onClick={() => irADepto(null)}>← {propiosSesion ? 'Mis municipios' : 'Colombia'}</button>
             {depto && <> / <button type="button" onClick={() => irADepto(depto)}>{nombreDepto}</button></>}
             {m && <> / <strong>{nombreTitulo(m.nombre)}</strong></>}
           </p>
