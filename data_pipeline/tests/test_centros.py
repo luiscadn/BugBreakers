@@ -4,13 +4,14 @@ from data_pipeline.comunes import atiende_dengue
 def test_deja_fuera_lo_que_no_atiende_fiebre():
     for nombre in ("Centro Odontológico Santa Inés", "Hospital Psiquiátrico San Camilo", "Clínica de Ojos",
                    "Óptica Univisual", "Laboratorio Clínico Belén", "Clínica de Estética Perfec Body",
-                   "Unidad Renal del Sarare", "Veterinaria Valle de Atriz", "IPS Clínica San Francisco - Unidad de Salud Mental"):
+                   "Ese Hospital Mentaluniversitario De Risaralda", "Unidad Renal del Sarare", "Veterinaria Valle de Atriz", "IPS Clínica San Francisco - Unidad de Salud Mental"):
         assert not atiende_dengue(nombre), nombre
 
 
 def test_mantiene_hospitales_y_centros_generales():
     for nombre in ("E.S.E. Hospital San Rafael de Leticia", "Hospital Tomás Uribe Uribe", "Puesto de Salud El Caimo",
-                   "Clínica Materno Infantil", "Centro de Salud Santa Rita", "Fundación Clínica Sagrado Corazón", None):
+                   "Clínica Materno Infantil", "Centro de Salud Santa Rita", "Fundación Clínica Sagrado Corazón",
+                   "Hospital Departamental San Rafael", None):  # "departaMENTAL" no es salud mental
         assert atiende_dengue(nombre), nombre
 
 
