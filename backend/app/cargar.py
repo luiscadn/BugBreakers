@@ -4,6 +4,7 @@ Uso (desde backend/, con DATABASE_URL apuntando a la base que se quiere llenar):
     python -m app.cargar                                  # lee ../data/processed/paquetes
     python -m app.cargar --usuario correo@x.co clave admin
     python -m app.cargar --usuario sec@x.co clave entidad --municipios 76001,76834
+    python -m app.cargar --usuario gob@x.co clave entidad --departamento 76   # gobernación: todo el Valle
 Antes: python -m data_pipeline.run (en la raíz) para generar los paquetes.
 """
 
@@ -90,15 +91,31 @@ def crear_usuario(email: str, clave: str, rol: str, municipios: list[str]) -> No
         db.commit()
 
 
+def municipios_de_departamento(dpto: str) -> list[str]:
+    """Códigos DIVIPOLA de los municipios de un departamento (2 dígitos), para una gobernación."""
+    if not (len(dpto) == 2 and dpto.isdigit()):
+        raise SystemExit("el departamento son 2 dígitos (76 = Valle del Cauca)")
+    with SessionLocal() as db:
+        cods = list(db.scalars(select(m.Municipio.cod_divipola).where(m.Municipio.cod_divipola.like(f"{dpto}%"))
+                               .order_by(m.Municipio.cod_divipola)))
+    if not cods:
+        raise SystemExit(f"no hay municipios del departamento {dpto} en la base; carga primero los municipios")
+    return cods
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--usuario", nargs=3, metavar=("EMAIL", "CLAVE", "ROL"))
     ap.add_argument("--municipios", default="", help="códigos separados por coma (solo rol entidad)")
+    ap.add_argument("--departamento", default="", help="2 dígitos: todos los municipios del departamento (gobernación)")
     ap.add_argument("--paquetes", type=Path, default=PAQUETES)
     a = ap.parse_args()
     if a.usuario:
-        crear_usuario(*a.usuario, [c for c in a.municipios.split(",") if c])
-        print(f"ok usuario {a.usuario[0]} ({a.usuario[2]})")
+        cods = [c for c in a.municipios.split(",") if c]
+        if a.departamento:
+            cods = sorted(set(cods) | set(municipios_de_departamento(a.departamento)))
+        crear_usuario(*a.usuario, cods)
+        print(f"ok usuario {a.usuario[0]} ({a.usuario[2]}, {len(cods) or 'todos los'} municipios)")
     else:
         print(f"ok {cargar_paquetes(a.paquetes)} municipios con paquete y centros")
         print(f"ok {cargar_casos():,} filas de casos observados desde {ANIO_CASOS}")

@@ -3,6 +3,7 @@ predicciones `version_modelo = "demo"`, y con eso la API responde `"simulado": t
 
     python -m app.features.panel.demo                       # siembra (se puede repetir: reemplaza lo demo)
     python -m app.features.panel.demo --usuario demo@alertadengue.co "<clave de 10+>"
+    python -m app.features.panel.demo --usuarios-prueba "<clave de 10+>"   # admin, gobernaciones y secretaría
     python -m app.features.panel.demo --borrar              # quita todo lo demo
 
 Qué hace:
@@ -27,7 +28,7 @@ from pathlib import Path
 from sqlalchemy import delete, func, insert, select
 
 from ... import models as m
-from ...cargar import crear_usuario
+from ...cargar import crear_usuario, municipios_de_departamento
 from ...db import SessionLocal, crear_tablas
 from .comun import PREFIJO_DEMO, VERSION_DEMO, anio_semana_epi, fecha_local, nivel_riesgo
 
@@ -141,11 +142,36 @@ def sembrar() -> dict:
     return resumen
 
 
+# Usuarios para probar cada rol (5-dic). Todos con la misma clave, que se pasa al correr el comando y no se guarda.
+USUARIOS_PRUEBA = [
+    ("demo@alertadengue.co", "admin", None, "administrador: todo el país"),
+    ("gobernacion.valle@alertadengue.co", "entidad", "76", "gobernación: todo el Valle del Cauca"),
+    ("gobernacion.santander@alertadengue.co", "entidad", "68", "gobernación: todo Santander"),
+    ("secretaria.cali@alertadengue.co", "entidad", ["76001"], "secretaría municipal: Cali"),
+    ("secretaria.tulua@alertadengue.co", "entidad", ["76834"], "secretaría municipal: Tuluá"),
+]
+
+
+def crear_usuarios_prueba(clave: str) -> list[tuple[str, str, int]]:
+    """Crea o actualiza los usuarios de prueba. Devuelve (correo, descripción, municipios; 0 = todos)."""
+    hechos = []
+    for email, rol, alcance, texto in USUARIOS_PRUEBA:
+        cods = [] if alcance is None else municipios_de_departamento(alcance) if isinstance(alcance, str) else alcance
+        crear_usuario(email, clave, rol, cods)
+        hechos.append((email, texto, len(cods)))
+    return hechos
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--usuario", nargs=2, metavar=("EMAIL", "CLAVE"), help="crea un usuario entidad de las 3 ciudades")
     ap.add_argument("--borrar", action="store_true", help="quita los datos demo y no siembra")
+    ap.add_argument("--usuarios-prueba", metavar="CLAVE", help="solo crea los usuarios de prueba de cada rol (no siembra)")
     a = ap.parse_args()
+    if a.usuarios_prueba:
+        for email, texto, n in crear_usuarios_prueba(a.usuarios_prueba):
+            print(f"ok {email}: {texto} ({'todos los municipios' if n == 0 else f'{n} municipio' + ('s' if n > 1 else '')})")
+        return
     if a.borrar:
         crear_tablas()
         with SessionLocal() as db:

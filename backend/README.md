@@ -83,6 +83,7 @@ Código en `app/features/panel/` (`mapa.py`, `router.py`, `comun.py`); pruebas e
 | `GET /v1/panel/estadisticas` | Entidad | Conteos por semana epidemiológica |
 | `GET /v1/panel/reportes`, `PATCH /v1/panel/reportes/{id}` | Entidad | Lista de reportes y cambio de estado con motivo |
 | `GET /v1/panel/exportar.csv` | Entidad | Las estadísticas en CSV |
+| `GET /v1/panel/exportar.xlsx` | Entidad | Las mismas filas en Excel, con una hoja «Notas» |
 
 Decisiones:
 
@@ -99,7 +100,20 @@ Datos de demostración (`app/features/panel/demo.py`, prueba en `tests/test_demo
 ```bash
 python -m app.features.panel.demo --usuario demo@alertadengue.co "<clave de 10+>"   # siembra; se puede repetir
 python -m app.features.panel.demo --borrar                                          # quita todo lo demo
+python -m app.features.panel.demo --usuarios-prueba "<clave de 10+>"                # solo crea los usuarios de prueba por rol
 ```
+
+Usuarios de prueba por rol (`USUARIOS_PRUEBA` en `demo.py`; no siembra datos y se puede repetir: actualiza clave, rol y municipios):
+
+| Usuario | Rol | Municipios |
+| --- | --- | --- |
+| `demo@alertadengue.co` | `admin` | todos |
+| `gobernacion.valle@alertadengue.co` | `entidad` | departamento 76 (42) |
+| `gobernacion.santander@alertadengue.co` | `entidad` | departamento 68 (87) |
+| `secretaria.cali@alertadengue.co` | `entidad` | 76001 |
+| `secretaria.tulua@alertadengue.co` | `entidad` | 76834 |
+
+Una gobernación es un usuario `entidad` con todos los municipios de su departamento. Para crear otra a mano: `python -m app.cargar --usuario gob@x.co "<clave>" entidad --departamento 76` (se puede combinar con `--municipios`). Quien ya tenía la sesión abierta debe volver a entrar para ver el rol nuevo.
 
 - Crea reportes, cuestionarios y evaluaciones con id `demo-…` en Cali, Tuluá y Bucaramanga (8 semanas) y un usuario `entidad` de esas tres ciudades.
 - Si no hay ninguna predicción, crea predicciones con `version_modelo = "demo"` para que el mapa tenga tres niveles. Con cualquiera de las dos cosas, la API responde `"simulado": true`. Nunca toca registros ni predicciones reales.

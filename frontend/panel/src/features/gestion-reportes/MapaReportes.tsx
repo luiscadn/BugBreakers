@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { StyleSpecification } from 'maplibre-gl'
 import { MapboxOverlay } from '@deck.gl/mapbox'
-import { PolygonLayer, ScatterplotLayer } from '@deck.gl/layers'
+import { PolygonLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers'
 import type { PickingInfo } from '@deck.gl/core'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { cajaCeldas, type Celda, type Estado } from './celdas'
+import { titulo as tituloMunicipio } from '../../shared/municipios'
+import { cajaCeldas, zonasPorRevisar, type Celda, type Estado } from './celdas'
 
 const ESTILO_ONLINE = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
 const ESTILO_OFFLINE: StyleSpecification = {
@@ -16,6 +17,7 @@ const ESTILO_OFFLINE: StyleSpecification = {
 export const COLOR_ESTADO: Record<Estado, [number, number, number]> = {
   recibido: [230, 150, 20], verificado: [40, 110, 190], atendido: [40, 150, 90], descartado: [140, 150, 160],
 }
+const titulo = (t: string | null) => (t ? tituloMunicipio(t) : 'Zona')
 const TEXTO_ESTADO: Record<Estado, string> = { recibido: 'recibidos', verificado: 'verificados', atendido: 'atendidos', descartado: 'descartados' }
 
 async function estiloBase(): Promise<string | StyleSpecification> {
@@ -72,6 +74,16 @@ export default function MapaReportes({ celdas, elegida, alElegir }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listo, claves])
 
+  // Al elegir una zona (en el mapa o en la lista de zonas), acerca el mapa a ella; al soltarla, vuelve a mostrarlas todas.
+  const elegidaCelda = celdas.find((c) => c.id === elegida)
+  useEffect(() => {
+    if (!listo) return
+    const caja = cajaCeldas(celdas)
+    if (elegidaCelda) mapa.current?.flyTo({ center: [elegidaCelda.lon, elegidaCelda.lat], zoom: Math.max(mapa.current.getZoom(), 13), duration: 800 })
+    else if (caja) mapa.current?.fitBounds([[caja[0], caja[1]], [caja[2], caja[3]]], { padding: 50, maxZoom: 13, duration: 800 })  // al soltar la zona
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listo, elegida])
+
   useEffect(() => {
     if (!listo || !overlay.current) return
     overlay.current.setProps({
@@ -106,11 +118,23 @@ export default function MapaReportes({ celdas, elegida, alElegir }: Props) {
           onClick: (i: PickingInfo<Celda>) => i.object && alElegir(i.object.id === elegida ? null : i.object.id),
           updateTriggers: { getLineColor: elegida, getLineWidth: elegida },
         }),
+        // Cuántos reportes hay en la zona, sobre el marcador (solo si son 2 o más).
+        new TextLayer<Celda>({
+          id: 'conteos',
+          data: celdas.filter((c) => c.total > 1),
+          getPosition: (c) => [c.lon, c.lat],
+          getText: (c) => String(c.total),
+          getSize: 12,
+          fontWeight: 700,
+          getColor: [255, 255, 255, 255],
+          getTextAnchor: 'middle',
+          getAlignmentBaseline: 'center',
+        }),
       ],
       getTooltip: (info: PickingInfo) => {
         const object = info.object as Celda | undefined
         return object ? {
-          html: `<b>${object.total} ${object.total === 1 ? 'reporte' : 'reportes'}</b> en esta zona de ~1 km<br>` +
+          html: `<b>${titulo(object.municipio)}</b><br><b>${object.total} ${object.total === 1 ? 'reporte' : 'reportes'}</b> en esta zona de ~1 km<br>` +
             (Object.keys(TEXTO_ESTADO) as Estado[]).filter((e) => object.porEstado[e]).map((e) => `${object.porEstado[e]} ${TEXTO_ESTADO[e]}`).join(' · ') +
             `<br>${object.porTipo.criadero} criaderos · ${object.porTipo.casos_en_zona} casos en la zona · ${object.porTipo.fumigacion_pendiente} fumigación<br><small>Clic para ver solo esta zona</small>`,
           className: 'tip-mapa',
@@ -119,9 +143,39 @@ export default function MapaReportes({ celdas, elegida, alElegir }: Props) {
     })
   }, [listo, celdas, elegida, alElegir])
 
+  const porRevisar = zonasPorRevisar(celdas)
+  const zona = celdas.find((c) => c.id === elegida)
+  const totalReportes = celdas.reduce((n, c) => n + c.total, 0)
+
   return (
     <div className="mapa-reportes">
       <div ref={contenedor} className="lienzo" />
+      <div className="panel-zonas">
+        {zona ? (
+          <>
+            <b>{titulo(zona.municipio)} · zona de ~1 km</b>
+            <span>{zona.total} {zona.total === 1 ? 'reporte' : 'reportes'}: {(Object.keys(TEXTO_ESTADO) as Estado[]).filter((e) => zona.porEstado[e]).map((e) => `${zona.porEstado[e]} ${TEXTO_ESTADO[e]}`).join(' · ')}</span>
+            <span>{zona.porTipo.criadero} criaderos · {zona.porTipo.casos_en_zona} con síntomas · {zona.porTipo.fumigacion_pendiente} fumigación</span>
+            <small>La lista de abajo muestra solo esta zona.</small>
+            <button type="button" onClick={() => alElegir(null)}>Ver todas las zonas</button>
+          </>
+        ) : (
+          <>
+            <b>{celdas.length} {celdas.length === 1 ? 'zona' : 'zonas'} · {totalReportes} {totalReportes === 1 ? 'reporte' : 'reportes'}</b>
+            {porRevisar.length > 0 ? (
+              <>
+                <small>Más reportes por verificar:</small>
+                <ol>
+                  {porRevisar.map((c) => (
+                    <li key={c.id}><button type="button" onClick={() => alElegir(c.id)}>{titulo(c.municipio)} <em>{c.porEstado.recibido} por verificar</em></button></li>
+                  ))}
+                </ol>
+              </>
+            ) : <small>No hay reportes por verificar en estas zonas.</small>}
+            <small>Clic en una zona del mapa para filtrar la lista.</small>
+          </>
+        )}
+      </div>
       <div className="leyenda-reportes">
         <b>Estado que más pide acción en la zona</b>
         {(Object.keys(COLOR_ESTADO) as Estado[]).map((e) => (

@@ -1,5 +1,6 @@
 // Gestión de reportes (P3): resumen, filtros, mapa por celdas de ~1 km, lista y cambio de estado con motivo.
 // Datos: GET /v1/panel/reportes y PATCH /v1/panel/reportes/{id} (contrato 3.5 y 3.6).
+import { descargarXlsx } from '../../shared/xlsx'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../shared/api'
@@ -116,17 +117,23 @@ export default function ReportesPage() {
     tipo && { clave: 'tipo', texto: `Tipo: ${TIPOS[tipo].texto}`, quitar: () => setTipo('') },
     cod && { clave: 'cod', texto: `Municipio: ${titulo(municipios.find((m) => m.cod_divipola === cod)?.nombre ?? cod)}`, quitar: () => { setCod(''); setComuna('') } },
     comunaElegida && { clave: 'zona', texto: `Zona: ${titulo(comunaElegida.properties.nombre)}`, quitar: () => setComuna('') },
-    celda && { clave: 'celda', texto: `Celda del mapa: ${celda}`, quitar: () => setCelda(null) },
+    celda && { clave: 'celda', texto: `Zona del mapa: ${titulo(zonasMapa.find((z) => z.id === celda)?.municipio ?? '')} (${celda})`.replace(':  (', ': ('), quitar: () => setCelda(null) },
     busqueda.trim() && { clave: 'texto', texto: `Texto: «${busqueda.trim()}»`, quitar: () => setBusqueda('') },
   ].filter((x): x is { clave: string; texto: string; quitar: () => void } => Boolean(x))
 
+  // Lo que se ve en la tabla, con los filtros aplicados. Lo usan el CSV y el Excel.
+  const filasDescarga = () => [
+    ['id', 'recibido', 'tipo', 'cod_divipola', 'municipio', 'zona', 'celda', 'estado', 'descripcion', 'simulado'],
+    ...visibles.map((r) => [r.id, r.creado_en, TIPOS[r.tipo]?.texto ?? r.tipo, r.cod_divipola, r.municipio ?? '', zonaDe(r)?.nombre ?? '', r.celda_geo ?? '', ESTADOS[r.estado], r.descripcion ?? '', r.simulado ? 'si' : 'no']),
+  ]
+  const nombreDescarga = `reportes_${cod || 'todos'}_${estado || 'todos'}`
+  const descargarExcel = () => descargarXlsx(`${nombreDescarga}.xlsx`, filasDescarga(), 'Reportes')
   const descargar = () => {
     const celdaCsv = (v: string) => `"${v.replace(/"/g, '""')}"`
-    const filas = visibles.map((r) => [r.id, r.creado_en, TIPOS[r.tipo]?.texto ?? r.tipo, r.cod_divipola, r.municipio ?? '', zonaDe(r)?.nombre ?? '', r.celda_geo ?? '', ESTADOS[r.estado], r.descripcion ?? '', r.simulado ? 'si' : 'no'])
-    const csv = [['id', 'recibido', 'tipo', 'cod_divipola', 'municipio', 'zona', 'celda', 'estado', 'descripcion', 'simulado'], ...filas].map((f) => f.map(celdaCsv).join(';')).join('\n')
+    const csv = filasDescarga().map((f) => f.map(celdaCsv).join(';')).join('\n')
     const enlace = document.createElement('a')
     enlace.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }))
-    enlace.download = `reportes_${cod || 'todos'}_${estado || 'todos'}.csv`
+    enlace.download = `${nombreDescarga}.csv`
     enlace.click()
     URL.revokeObjectURL(enlace.href)
   }
@@ -147,7 +154,7 @@ export default function ReportesPage() {
           </div>
         </div>
         <div className="reportes-hero-imagen" role="img" aria-label="Ilustración: una trabajadora de salud revisa señales de la comunidad en un mapa">
-          <p className="tarjeta-flotante"><span><Icono nombre="check" /></span><strong>{total(totales.verificado)} verificados</strong><small>en total</small></p>
+          <p className="tarjeta-flotante"><span><Icono nombre="check" /></span><strong>{total(totales.verificado)} {totales.verificado.data?.total === 1 ? 'verificado' : 'verificados'}</strong><small>en total</small></p>
         </div>
       </section>
 
@@ -165,7 +172,10 @@ export default function ReportesPage() {
             <h2>Gestión de reportes</h2>
             <p>La ubicación es una zona aproximada de 1 km, nunca un punto exacto. No son casos confirmados.</p>
           </div>
-          <button type="button" className="btn btn-secundario" onClick={descargar} disabled={visibles.length === 0}><Icono nombre="descargar" /> Descargar CSV</button>
+          <div className="bandeja-descargas" role="group" aria-label="Descargar la lista filtrada">
+            <button type="button" className="btn btn-secundario" onClick={descargarExcel} disabled={visibles.length === 0}><Icono nombre="descargar" /> Excel</button>
+            <button type="button" className="btn btn-secundario" onClick={descargar} disabled={visibles.length === 0}><Icono nombre="descargar" /> CSV</button>
+          </div>
         </header>
 
         <div className="bandeja-filtros">

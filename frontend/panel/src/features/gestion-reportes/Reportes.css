@@ -54,6 +54,7 @@
 .lista-reportes li:hover { border-color: var(--borde-fuerte); background: #FAFCFB; }
 .reporte-principal { flex: 1 1 36rem; min-width: 0; display: grid; grid-template-columns: auto 8.5rem 10rem minmax(0, 1fr) 7rem auto; gap: 1rem; align-items: center; padding: 0.5rem; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .reporte-principal span { display: grid; min-width: 0; }
+.reporte-principal .simulado { display: inline-block; margin-left: 0.3rem; }
 .reporte-principal small { color: var(--texto-suave); }
 .reporte-texto { display: block !important; color: var(--texto-suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reporte-acciones { display: flex; gap: 0.4rem; margin-left: auto; }
@@ -106,3 +107,14 @@
 .cajon-botones { display: flex; gap: 0.6rem; justify-content: flex-end; }
 
 .aviso-flotante { position: fixed; z-index: 50; left: 50%; bottom: 1.5rem; transform: translateX(-50%); margin: 0; display: inline-flex; align-items: center; gap: 0.5rem; background: var(--texto); color: #fff; border-radius: 999px; padding: 0.7rem 1.2rem; box-shadow: 0 12px 30px rgba(2, 72, 75, 0.3); }
+
+/* --- Panel de zonas sobre el mapa --- */
+.mapa-reportes .panel-zonas { position: absolute; z-index: 2; top: 0.6rem; left: 0.6rem; max-width: 17rem; display: grid; gap: 0.25rem; background: rgba(255, 255, 255, 0.96); border: 1px solid var(--borde); border-radius: 12px; padding: 0.6rem 0.75rem; font-size: 0.82rem; box-shadow: 0 4px 14px rgba(2, 72, 75, 0.08); }
+.panel-zonas small { color: var(--texto-suave); }
+.panel-zonas ol { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.15rem; }
+.panel-zonas button { border: 0; background: none; padding: 0; font: inherit; color: var(--acento, #02484B); cursor: pointer; text-align: left; }
+.panel-zonas button:hover { text-decoration: underline; }
+.panel-zonas em { font-style: normal; color: var(--texto-suave); }
+.panel-zonas > button { justify-self: start; font-weight: 700; margin-top: 0.2rem; }
+@media (max-width: 640px) { .mapa-reportes .panel-zonas { max-width: calc(100% - 4rem); } }
+.bandeja-descargas { display: flex; gap: 0.5rem; }
