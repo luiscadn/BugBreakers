@@ -44,7 +44,7 @@ src/
   state/        Juan José   Municipio elegido, paquete y contador de pendientes (contexto)
   api/          compartido  cliente HTTP y catálogo de municipios
   logic/        Isabella    Reglas OPS, precauciones, modelos ONNX (ver "Lógica")
-  offline/      Luis        Dexie, sync, GPS, paquete (hoy mock.ts)
+  offline/      Luis        Dexie, sync, GPS, paquete y configuración PWA
   services.ts   punto único por el que las pantallas llaman a logic/ y offline/
   types.ts      propuesta de contrato 6 y tipos del contrato 4
 ```
@@ -98,7 +98,7 @@ frontend/app/
     offline/                   Almacenamiento Dexie, geo, paquetes, sync y PWA (Luis Cadena)
 ```
 
-> **Estado actual:** el módulo `src/offline/` y los estáticos PWA en `public/` están implementados y **ya integrados** con el esqueleto Vite (`package.json`, `vite.config.ts`, `index.html`) de Juan José. La lógica clínica real de Isabella (`src/logic/`) también está integrada.
+> **Estado actual:** el módulo `src/offline/` y los estáticos PWA en `public/` están implementados, **integrados** con el esqueleto Vite (`package.json`, `vite.config.ts`, `index.html` con íconos iOS/Android y meta tags Apple) y **verificados** (`npm run typecheck`, `npm test` y `npm run build`). La lógica clínica real de Isabella (`src/logic/`) también está integrada.
 
 ---
 
@@ -185,7 +185,7 @@ Adicionalmente, `verificarManifiestoModelos` guarda en `localStorage` (clave `al
 
 ### 5. Integrar `pwaConfig` en el esqueleto Vite (`package.json` y `vite.config.ts`)
 
-> Ya está integrado en esta rama (commit `2d7dbb0`); los pasos quedan como referencia:
+> Ya está integrado y verificado en esta rama (`vite.config.ts`, `index.html` y build de `dist/sw.js`); los pasos quedan como referencia:
 
 1. Instalar dependencias necesarias en `frontend/app/`:
 
@@ -246,7 +246,7 @@ cd frontend/app
 npx vitest run src/offline/__tests__/offline.test.ts
 ```
 
-> **Nota:** el esqueleto (`package.json`, `vite.config.ts`) ya está integrado en esta rama y estas pruebas corren con `npm test`.
+> **Nota (verificada):** `npm run typecheck`, `npm test` (12 archivos, 242 pruebas, incluidas las 18 pruebas de `src/offline/__tests__/offline.test.ts`) y `npm run build` pasan sin errores. `dist/sw.js` precachea 28 entradas (12.695,61 KiB en total), incluyendo `assets/ort-wasm-simd-threaded-*.wasm` (11.246,03 kB, glue `.mjs` empaquetado en el bundle de `onnxruntime-web`), `modelos/*.onnx`, `modelos/*.json`, `municipios_coords.json`, `manifest.webmanifest`, `_redirects` e íconos PNG/SVG.
 
 ### 7. Prueba de aceptación en modo avión real (dispositivo físico)
 
@@ -269,7 +269,7 @@ Para validar la app desplegada por HTTPS (Render Static Site, con `public/_redir
 ### 8. Qué falta en offline / PWA
 
 - Cerrar revisión del **Contrato 6** con Isabella en [`docs/contratos.md`](../../docs/contratos.md).
-- ~~Integrar `pwaConfig` y `index.html`~~ y ~~ejecutar `npx vitest run src/offline/__tests__/offline.test.ts` sobre el esqueleto~~: ya integrado en `feature/app-pantallas` (falta el merge a `develop`).
+- ~~Integrar `pwaConfig` y `index.html`~~, ~~ejecutar `npm run typecheck` y `npm test` (242 pruebas)~~ y ~~verificar precache WASM/ONNX en `dist/sw.js` (`npm run build`)~~: completado y verificado en `feature/app-offline-vite` (listo para merge a `develop`).
 - Desplegar `frontend/app/` en Render como Static Site (`VITE_API_URL` apuntando a la API desplegada y regla `/* /index.html 200` de `public/_redirects`).
 - Ejecutar la prueba real en modo avión y verificar carga sin red de `.onnx` y `.wasm` en dispositivo físico.
 

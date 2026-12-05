@@ -501,7 +501,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 ### 2. PWA y datos locales
 
-- [ ] `vite-plugin-pwa` sobre el esqueleto de Juan José (en curso: manifest, íconos y pwaConfig.ts listos; falta integrar en vite.config.ts cuando llegue package.json):
+- [x] `vite-plugin-pwa` sobre el esqueleto de Juan José → frontend/app/vite.config.ts, frontend/app/README.md:
   - Manifest (nombre, íconos, `display: standalone`).
   - Service worker con precache de la app, los JSON de reglas y precauciones, `municipios_coords.json`, los ONNX y **el WASM de onnxruntime-web**.
 - [x] `guardarRegistro` → frontend/app/src/offline/storage.ts, frontend/app/README.md:
