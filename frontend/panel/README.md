@@ -64,13 +64,17 @@ Luego `npm run dev` y entrar con ese usuario. Todo lo de demostración sale rotu
 
 Visor con el diseño del de DataBridge Hack (guía en `docs/mapa_nacional.md`): panel lateral oscuro y mapa a la derecha. MapLibre dibuja el mapa base (estilo oscuro de CARTO, sin clave; sin internet, fondo plano) y deck.gl las capas. Código en `src/features/ranking-mapa/`: `RankingMapaPage.tsx` (pantalla), `capasDeck.ts` (capas), `logica.ts` (cálculos con prueba) y `datosMapa.ts` (carga).
 
-- **Datos:** `GET /v1/mapa/nacional` (contrato 3.0), un registro por municipio. Si la API no responde, pinta los casos de 2024 de `public/demo/casos_2024.json` con un aviso.
+- **Dos versiones del mapa que no se mezclan** (pestañas arriba del panel lateral):
+  - **Datos reales** (marco verde azulado): casos notificados al SIVIGILA. Casos del año, recientes, por 100 mil, semanas sobre el canal endémico (el método actual) y años con brote. Solo aquí están las columnas 3D y la concentración de casos.
+  - **Predicción del modelo** (marco violeta): nivel del Modelo A y riesgo comparado, con un recuadro de fiabilidad que compara las métricas de prueba con las metas de `docs/metas_modelo_a.md`.
+  - Cada vista tiene su sello en el mapa, sus indicadores, su leyenda y su bloque en la ficha. El tooltip marca "Dato real" o "Estimación". El CSV antepone `real_` o `modelo_` a cada columna. Lo que no es ni lo uno ni lo otro (población, altitud, agua, inundaciones, centros, comunas) va como "Territorio" en las dos.
+- **Datos:** `GET /v1/mapa/nacional` (contrato 3.0), con bloques `observado`, `modelo`, `contexto` y `comunidad` por municipio. Si la API no responde, solo queda la vista de datos reales, con los casos de 2024 de `public/demo/casos_2024.json` y un aviso.
 - **Ámbito:** todo el país o un departamento (selector, migas o clic). Indicadores, ranking, terciles y descarga se calculan sobre lo visible.
-- **Color del mapa:** riesgo de brote (nivel del Modelo A), riesgo comparado (la probabilidad en tercios entre los municipios visibles, porque el modelo pone casi todo en alto), casos del año, casos recientes, casos por 100 mil y años con brote. Los modos continuos usan una rampa por posición, porque los casos están muy concentrados.
+- **Color del mapa:** depende de la vista. El riesgo comparado reparte la probabilidad en tercios entre los municipios visibles, porque el modelo pone casi todo en alto. Los casos usan una rampa por posición, porque están muy concentrados; semanas y años usan escala fija (0 a 4 y 0 a 5).
 - **Capas:** municipios, límites y nombres de departamentos, columnas 3D (altura = raíz de los casos del año), concentración de casos recientes (calor), inundaciones y crecientes de la UNGRD (`geo/agua.geojson`), hospitales y clínicas de OSM (`geo/centros_salud.geojson`) y comunas de la ciudad elegida coloreadas por población.
 - **Ficha del municipio:** riesgo, casos, incidencia, años con brote, población, altitud, calidad del agua (IRCA en palabras), inundaciones, centros, señales de la app (ocultas si son de 1 a 4) y clima de las últimas 2 semanas de NASA POWER (`/v1/clima/{cod}/reciente`, en vivo).
 - **Comunas:** al elegir una de las 53 ciudades con comunas, el mapa baja al casco urbano. Muestra población expuesta, no riesgo; las señales por comuna son simuladas y van rotuladas.
-- **Recorrido guiado:** 4 pasos (dónde hubo dengue → riesgo del modelo → por dónde empezar en el Valle → dentro de Tuluá), con cámara, color y capas de cada paso.
+- **Recorrido guiado:** 4 pasos, primero con datos reales (dónde hubo dengue → el canal endémico avisa tarde) y luego con la predicción (qué estima el modelo y cuán fiable es → dentro de Tuluá), con cámara, vista, color y capas de cada paso.
 - **Descarga:** lista del ámbito en CSV con `;` y coma decimal, ordenada por el color elegido.
 - `npm run dev`: MapLibre está excluido del preempaquetado de Vite (`vite.config.ts`); si no, su worker no carga.
 - El mapa se descarga aparte (`React.lazy`, unos 570 kB comprimidos) para que el login no lo cargue.

@@ -13,16 +13,23 @@ from sqlalchemy.orm import Session
 from ...db import get_db
 from ...models import (CasoSemana, EvaluacionLugar, Municipio, PaqueteMunicipio, PrediccionRiesgo,
                       ReporteComunitario, TestSintomas)
+from ..modelos.servicio import cargar
+from .backtest import SUFIJO as SUFIJO_BACKTEST
 from .comun import VERSIONES_SIMULADAS, fecha_local, nivel_riesgo, ocultar
 
 router = APIRouter(prefix="/v1/mapa", tags=["mapa"])
+
+
+# El backtest 2023-2024 (predicciones sobre el periodo de prueba) vive en la misma tabla: nunca entra al mapa
+# como predicción vigente; solo lo usa la serie del municipio para compararlo con los casos reales.
+_vigentes = PrediccionRiesgo.version_modelo.not_like(f"%{SUFIJO_BACKTEST}")
 
 
 def semana_vigente(db: Session, anio: int | None, semana: int | None) -> tuple[int, int] | None:
     """La semana pedida o, si no se pide, la última con predicciones. `None` si aún no hay ninguna."""
     if anio is not None and semana is not None:
         return anio, semana
-    fila = db.execute(select(PrediccionRiesgo.anio, PrediccionRiesgo.semana_epi)
+    fila = db.execute(select(PrediccionRiesgo.anio, PrediccionRiesgo.semana_epi).where(_vigentes)
                       .order_by(PrediccionRiesgo.anio.desc(), PrediccionRiesgo.semana_epi.desc()).limit(1)).first()
     return (fila[0], fila[1]) if fila else None
 
@@ -30,7 +37,7 @@ def semana_vigente(db: Session, anio: int | None, semana: int | None) -> tuple[i
 def predicciones_de(db: Session, anio: int, semana: int) -> dict[str, PrediccionRiesgo]:
     """Predicción por municipio para una semana. Si hay varias emisiones, queda la más reciente."""
     filas = db.scalars(select(PrediccionRiesgo)
-                       .where(PrediccionRiesgo.anio == anio, PrediccionRiesgo.semana_epi == semana)
+                       .where(PrediccionRiesgo.anio == anio, PrediccionRiesgo.semana_epi == semana, _vigentes)
                        .order_by(PrediccionRiesgo.emitida_en))
     return {p.cod_divipola: p for p in filas}
 
@@ -140,6 +147,24 @@ def casos_ultimo_anio(db: Session) -> tuple[dict[str, int], int | None]:
     return {cod: int(c) for cod, c in filas}, anio
 
 
+def semanas_sobre_canal(db: Session, casos_hasta: dict | None) -> dict[str, int]:
+    """Semanas, entre las 4 últimas publicadas, en que el municipio superó su canal endémico (p75 de los 5 años
+    previos) con al menos 3 casos: la definición de brote del proyecto aplicada a lo observado, que es lo que
+    hacen hoy las secretarías."""
+    if not casos_hasta:
+        return {}
+    semanas = db.execute(select(CasoSemana.anio, CasoSemana.semana_epi).distinct()
+                         .order_by(CasoSemana.anio.desc(), CasoSemana.semana_epi.desc())
+                         .limit(casos_hasta["semanas"])).all()
+    (a1, s1), (a0, s0) = semanas[0], semanas[-1]
+    clave = CasoSemana.anio * 100 + CasoSemana.semana_epi
+    filas = db.execute(select(CasoSemana.cod_divipola, func.count())
+                       .where(clave >= a0 * 100 + s0, clave <= a1 * 100 + s1, CasoSemana.casos >= 3,
+                              CasoSemana.canal_p75.is_not(None), CasoSemana.casos > CasoSemana.canal_p75)
+                       .group_by(CasoSemana.cod_divipola))
+    return {cod: int(n) for cod, n in filas}
+
+
 def senales_7d(db: Session) -> dict[str, int]:
     """Evaluaciones, cuestionarios y reportes de la app en los últimos 7 días, por municipio."""
     desde = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=7)
@@ -155,6 +180,7 @@ def _redondo(valor, nd: int = 1):
     return round(float(valor), nd) if valor is not None else None
 
 
+
 @router.get("/nacional")
 def nacional(
     response: Response,
@@ -162,14 +188,16 @@ def nacional(
     semana: int | None = Query(None, ge=1, le=53),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Todo lo que pinta el mapa nacional, en una respuesta: un registro por municipio (docs/mapa_nacional.md).
+    """Todo lo que pinta el mapa nacional, en una respuesta (contrato 3.0, docs/mapa_nacional.md).
 
-    El panel lo une por `cod` con municipios.geojson y suma por `cod_dpto` para los departamentos.
+    Cada municipio separa lo observado (casos notificados), lo estimado por el modelo, el contexto del territorio
+    y las señales de la app, para que el panel nunca muestre una predicción como si fuera un dato real.
     """
     response.headers["Cache-Control"] = "public, max-age=600"
     vigente = semana_vigente(db, anio, semana)
     preds = predicciones_de(db, *vigente) if vigente else {}
     recientes, casos_hasta = casos_recientes(db)
+    sobre_canal = semanas_sobre_canal(db, casos_hasta)
     del_anio, anio_casos = casos_ultimo_anio(db)
     senales = senales_7d(db)
     # Solo dos valores de cada paquete (no el JSON entero, que pesa unos 30 kB por municipio).
@@ -177,6 +205,7 @@ def nacional(
         PaqueteMunicipio.cod_divipola,
         PaqueteMunicipio.json[("modelo_a", "irca_prev")].as_float(),
         PaqueteMunicipio.json[("variables_fijas", "anios_con_brote_5")].as_float()))}
+    modelo = cargar("riesgo")
 
     municipios = []
     for m in db.scalars(select(Municipio).order_by(Municipio.cod_divipola)):
@@ -187,13 +216,21 @@ def nacional(
         municipios.append({
             "cod": cod, "cod_dpto": cod[:2], "nombre": m.nombre, "departamento": m.departamento,
             "lat": _redondo(m.lat, 5), "lon": _redondo(m.lon, 5),
-            "nivel": p.nivel if p else "sin_datos",
-            "probabilidad": _redondo(p.probabilidad, 4) if p else None,
-            "casos_4s": casos, "incidencia_4s": _redondo(incidencia),
-            "casos_anio": del_anio.get(cod, 0) if anio_casos else None,
-            "poblacion": m.poblacion, "pct_urbano": _redondo(m.pct_urbano, 3), "altitud_m": _redondo(m.altitud_m, 0),
-            "irca": _redondo(irca), "anios_con_brote_5": int(brotes) if brotes is not None else None,
-            "senales_7d": ocultar(senales.get(cod, 0)),
+            "contexto": {"poblacion": m.poblacion, "pct_urbano": _redondo(m.pct_urbano, 3),
+                         "altitud_m": _redondo(m.altitud_m, 0), "irca": _redondo(irca)},
+            "observado": {"casos_4s": casos, "incidencia_4s": _redondo(incidencia),
+                          "semanas_sobre_canal_4s": sobre_canal.get(cod, 0) if casos_hasta else None,
+                          "casos_anio": del_anio.get(cod, 0) if anio_casos else None,
+                          "anios_con_brote_5": int(brotes) if brotes is not None else None},
+            "modelo": {"nivel": p.nivel if p else "sin_datos",
+                       "probabilidad": _redondo(p.probabilidad, 4) if p else None},
+            "comunidad": {"senales_7d": ocultar(senales.get(cod, 0))},
         })
-    return {"anio": vigente[0] if vigente else None, "semana": vigente[1] if vigente else None,
-            **resumen(preds), "casos_hasta": casos_hasta, "anio_casos": anio_casos, "municipios": municipios}
+    return {
+        "observado": {"fuente": "SIVIGILA (INS) y OpenDengue", "casos_hasta": casos_hasta, "anio_casos": anio_casos},
+        "modelo": {"nombre": "Modelo A", "anio": vigente[0] if vigente else None,
+                   "semana": vigente[1] if vigente else None, **resumen(preds),
+                   "umbrales": {k: modelo.umbrales[k] for k in ("medio", "alto") if k in modelo.umbrales},
+                   "metricas_test": modelo.metricas},
+        "municipios": municipios,
+    }

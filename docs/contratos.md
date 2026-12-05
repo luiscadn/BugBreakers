@@ -189,17 +189,24 @@ Reglas comunes:
 
 Público. Todo lo que pinta el mapa nacional del panel en una sola respuesta, un registro por municipio (1.122). El panel lo une por `cod` con `municipios.geojson` y suma por `cod_dpto` para los departamentos. Responde con `Cache-Control: public, max-age=600`. Acepta `anio` y `semana` como 3.1.
 
+**Lo observado y lo estimado nunca van en el mismo campo.** Cada municipio trae cuatro bloques: `observado` (casos notificados), `modelo` (predicción), `contexto` (territorio) y `comunidad` (señales de la app). La metadata también va separada: `observado` dice hasta qué semana llegan los casos; `modelo`, la semana predicha, la versión, los umbrales y las métricas de prueba.
+
 ```json
-{"anio": 2026, "semana": 48, "fecha_dato": "2026-12-04", "version_modelo": "1.0.0", "simulado": false,
- "casos_hasta": {"anio": 2024, "semana": 52, "semanas": 4}, "anio_casos": 2024,
- "municipios": [{"cod": "76834", "cod_dpto": "76", "nombre": "TULUÁ", "departamento": "VALLE DEL CAUCA",
-   "lat": 4.08539, "lon": -76.19765, "nivel": "alto", "probabilidad": 0.6645,
-   "casos_4s": 9, "incidencia_4s": 4.5, "casos_anio": 3120, "poblacion": 183803, "pct_urbano": 0.899,
-   "altitud_m": 978, "irca": 3.3, "anios_con_brote_5": 4, "senales_7d": null}]}
+{"observado": {"fuente": "SIVIGILA (INS) y OpenDengue", "casos_hasta": {"anio": 2024, "semana": 52, "semanas": 4}, "anio_casos": 2024},
+ "modelo": {"nombre": "Modelo A", "anio": 2026, "semana": 48, "fecha_dato": "2026-12-04", "version_modelo": "1.0.0",
+            "simulado": false, "umbrales": {"medio": 0.1507, "alto": 0.2354},
+            "metricas_test": {"recall": 0.9551, "precisión": 0.6646, "F1": 0.7838, "PR-AUC": 0.6765, "ROC-AUC": 0.5602, "Brier": 0.2974}},
+ "municipios": [{"cod": "76834", "cod_dpto": "76", "nombre": "TULUÁ", "departamento": "VALLE DEL CAUCA", "lat": 4.0854, "lon": -76.19773,
+   "contexto": {"poblacion": 183803, "pct_urbano": 0.899, "altitud_m": 978, "irca": 3.3},
+   "observado": {"casos_4s": 81, "incidencia_4s": 44.1, "semanas_sobre_canal_4s": 2, "casos_anio": 4231, "anios_con_brote_5": 4},
+   "modelo": {"nivel": "alto", "probabilidad": 0.6524},
+   "comunidad": {"senales_7d": 24}}]}
 ```
 
-- `nivel`: `bajo`, `medio`, `alto` o `sin_datos`. `casos_4s` e `incidencia_4s`: últimas 4 semanas publicadas (`casos_hasta`). `casos_anio`: casos de `anio_casos`.
-- `irca` y `anios_con_brote_5` salen del paquete del municipio. `senales_7d`: evaluaciones, cuestionarios y reportes de la app en 7 días; `null` si son de 1 a 4.
+- `observado.casos_4s` e `incidencia_4s`: últimas 4 semanas publicadas (`casos_hasta`). `semanas_sobre_canal_4s`: cuántas de esas 4 superaron el canal endémico (p75 de los 5 años previos) con al menos 3 casos, que es el método actual. `casos_anio`: casos de `anio_casos`. `anios_con_brote_5`: del paquete del municipio.
+- `modelo.nivel`: `bajo`, `medio`, `alto` o `sin_datos`. Las predicciones del backtest (`version_modelo` terminada en `-backtest`) **nunca** salen aquí ni en 3.1: solo las usa la serie del municipio para compararlas con los casos.
+- `comunidad.senales_7d`: evaluaciones, cuestionarios y reportes de la app en 7 días; `null` si son de 1 a 4.
+- Metas que deben cumplir `metricas_test` para considerar fiable la predicción: `docs/metas_modelo_a.md`.
 - Capas estáticas del mismo mapa (contrato 7, las genera `data_pipeline/geo.py`): `geo/centros_salud.geojson` (hospitales y clínicas de OSM de todo el país, propiedades `nombre, tipo, urgencias, cod_mpio`) y `geo/agua.geojson` (inundaciones, crecientes súbitas y avenidas torrenciales de la UNGRD en los últimos 12 meses con dato, por municipio: `cod_mpio, eventos, personas, ultima`; el archivo trae `desde` y `hasta`).
 
 #### 3.1 `GET /v1/mapa/riesgo`

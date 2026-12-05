@@ -8,14 +8,22 @@ import { api } from '../../shared/api'
 import type { Municipio } from './logica'
 
 export type RespuestaNacional = {
-  anio: number | null
-  semana: number | null
-  fecha_dato: string | null
-  version_modelo: string | null
-  simulado: boolean
-  /** Hasta qué semana llegan los casos observados (el SIVIGILA se publica con retraso). */
-  casos_hasta: { anio: number; semana: number; semanas: number } | null
-  anio_casos: number | null
+  observado: {
+    fuente: string
+    /** Hasta qué semana llegan los casos observados (el SIVIGILA se publica con retraso). */
+    casos_hasta: { anio: number; semana: number; semanas: number } | null
+    anio_casos: number | null
+  }
+  modelo: {
+    nombre: string
+    anio: number | null
+    semana: number | null
+    fecha_dato: string | null
+    version_modelo: string | null
+    simulado: boolean
+    umbrales: { medio?: number; alto?: number }
+    metricas_test: Record<string, number>
+  }
   municipios: Municipio[]
 }
 
@@ -142,10 +150,13 @@ export function municipiosDeRespaldo(geoMun: Capa<PropsMunicipio>, casos: CasosD
     const [lon, lat] = centroCaja(f.geometry)
     return {
       cod: p.cod_mpio, cod_dpto: p.cod_dpto, nombre: p.nombre, departamento: '', lat, lon,
-      nivel: 'sin_datos', probabilidad: null,
-      casos_4s: casos.casos_4s.municipios[p.cod_mpio] ?? 0, incidencia_4s: null,
-      casos_anio: casos.municipios[p.cod_mpio] ?? 0,
-      poblacion: null, pct_urbano: null, altitud_m: null, irca: null, anios_con_brote_5: null, senales_7d: null,
+      contexto: { poblacion: null, pct_urbano: null, altitud_m: null, irca: null },
+      observado: {
+        casos_4s: casos.casos_4s.municipios[p.cod_mpio] ?? 0, incidencia_4s: null, semanas_sobre_canal_4s: null,
+        casos_anio: casos.municipios[p.cod_mpio] ?? 0, anios_con_brote_5: null,
+      },
+      modelo: { nivel: 'sin_datos', probabilidad: null },
+      comunidad: { senales_7d: null },
     }
   })
 }
