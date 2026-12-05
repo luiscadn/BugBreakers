@@ -376,6 +376,14 @@ Para personas mayores y con baja alfabetización, que son buena parte de la pobl
 - **El cuestionario no se reinicia:** Mi zona y Síntomas guardan el avance (respuestas y pregunta actual) en `localStorage` (`arca:avance:lugar` y `arca:avance:sintomas`, prop `guardarComo` de `Flujo`). Al cambiar de pestaña y volver, siguen donde iban. El avance se borra al terminar, al salir desde la primera pregunta, con "Empezar de nuevo" o a las 2 horas. Solo se guarda si ya se respondió algo.
 - Pruebas: `src/tests/app/voz.test.ts` (elección de voz natural y sin internet, armado de la lectura, que "No estoy seguro" nunca dé menos riesgo que "Ninguno" y que cada síntoma del catálogo tenga pictograma).
 
+### Carga por partes (Isabella, 5-dic)
+
+Para que la app abra rápido en celulares de gama baja:
+- **Cada pantalla se descarga al abrirla** (`React.lazy` en `src/App.tsx`), menos el inicio. Cuando el teléfono queda libre se precargan en segundo plano, así que navegar se siente inmediato.
+- **El motor de los modelos** (`onnxruntime-web`) se importa solo al calcular un resultado (`cargarOrt` en `src/logic/modelos.ts`).
+- Resultado: el archivo inicial pasó de 1.146 KB a 343 KB (de 315 KB a 114 KB comprimido). Ya no aparece el aviso de más de 500 KB.
+- **Sin internet funciona igual:** el service worker precachea todos los pedazos (62 archivos) en la primera visita.
+
 ### Seguimiento de la fase crítica, días 3 a 7 (Isabella, 5-dic)
 
 Según la OPS, el dengue se complica entre el día 3 y el 7, cuando baja la fiebre; ahí ocurren las muertes evitables. Arca acompaña esos días:
