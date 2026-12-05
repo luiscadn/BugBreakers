@@ -73,7 +73,9 @@ Proyecto de riesgo **sísmico** en Cali (réplicas del sismo M7,4 del 10-ago-202
 
 GEM TREQ (edificios, microzonas, licuación), USGS (ShakeMap, réplicas, estaciones), datos prediales del evento y vías: son de riesgo sísmico de Cali o pesan sin aportar a dengue.
 
-## 4. API para el mapa (propuesta)
+## 4. API para el mapa
+
+**Estado (4-dic):** implementado `GET /v1/mapa/nacional` (contrato 3.0) y las capas `centros_salud.geojson` (3.333 puntos asignados a su municipio) y `agua.geojson` (319 municipios con eventos de 2025). Falta el visor del panel con MapLibre + deck.gl. El JSON de abajo fue la propuesta; la forma final está en el contrato 3.0.
 
 Hoy el mapa necesita varias llamadas (`/v1/mapa/riesgo`, ranking, paquete por municipio). Para el visor nacional conviene **una sola respuesta por municipio** con todo lo que se pinta:
 

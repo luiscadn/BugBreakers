@@ -23,3 +23,19 @@ def test_coords_con_cero_inicial():
     coords = {c["cod"]: c for c in geo.municipios_coords()}
     assert "05001" in coords and "76001" in coords
     assert 3 < coords["76001"]["lat"] < 4
+
+
+@pytest.mark.skipif(not (RAW / "centros_osm_colombia.csv").exists(), reason="falta centros_osm_colombia")
+def test_centros_salud_con_municipio():
+    feats = geo.centros_salud(geo.municipios())["features"]
+    assert len(feats) > 3000
+    assert all(len(f["properties"]["cod_mpio"]) == 5 for f in feats)
+    assert any(f["properties"]["cod_mpio"] == "76834" for f in feats)  # Tuluá
+
+
+@pytest.mark.skipif(not (RAW / "emergencias_ungrd.csv").exists(), reason="falta emergencias_ungrd")
+def test_agua_por_municipio():
+    fc = geo.agua(geo.municipios_coords())
+    assert fc["features"] and fc["hasta"] >= fc["desde"]
+    p = fc["features"][0]["properties"]
+    assert p["eventos"] >= 1 and len(p["cod_mpio"]) == 5

@@ -166,3 +166,18 @@ def test_mapa_riesgo(client):
     assert all(v["nivel_riesgo"] == "sin_datos" and v["probabilidad"] is None for v in vacia["valores"])
     assert client.get("/v1/mapa/riesgo?nivel=comuna").status_code == 501
     assert client.get("/v1/mapa/riesgo?nivel=barrio").status_code == 422
+
+
+def test_mapa_nacional(client):
+    r = client.get("/v1/mapa/nacional")
+    assert r.status_code == 200 and "max-age" in r.headers["cache-control"]
+    d = r.json()
+    assert (d["anio"], d["semana"], d["anio_casos"]) == (2024, 48, 2024)
+    mun = {x["cod"]: x for x in d["municipios"]}
+    cali, tulua = mun["76001"], mun["76834"]
+    assert cali["cod_dpto"] == "76" and cali["nivel"] == "alto" and cali["probabilidad"] == 0.62
+    assert cali["casos_4s"] == 149 + 150 + 151 + 152 and cali["casos_anio"] == sum(range(148, 153))
+    assert cali["poblacion"] == 2_200_000 and cali["irca"] is None  # Cali no tiene paquete en las pruebas
+    # Señales de 7 días: Cali 7 reportes; Tuluá 6 tests + 2 reportes. De 1 a 4 saldría null.
+    assert cali["senales_7d"] == 7 and tulua["senales_7d"] == 8
+    assert tulua["anios_con_brote_5"] == 4 and tulua["altitud_m"] is None  # del paquete y de la tabla municipio

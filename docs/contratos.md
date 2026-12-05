@@ -185,6 +185,23 @@ Reglas comunes:
 - Errores con el formato de toda la API: `{"detalle": "mensaje"}`.
 - `simulado` es `true` si la respuesta incluye registros de demostración (id que empieza por `demo-`) o predicciones del modelo falso.
 
+#### 3.0 `GET /v1/mapa/nacional` · José David (implementado el 4-dic en `backend/app/features/panel/mapa.py`)
+
+Público. Todo lo que pinta el mapa nacional del panel en una sola respuesta, un registro por municipio (1.122). El panel lo une por `cod` con `municipios.geojson` y suma por `cod_dpto` para los departamentos. Responde con `Cache-Control: public, max-age=600`. Acepta `anio` y `semana` como 3.1.
+
+```json
+{"anio": 2026, "semana": 48, "fecha_dato": "2026-12-04", "version_modelo": "1.0.0", "simulado": false,
+ "casos_hasta": {"anio": 2024, "semana": 52, "semanas": 4}, "anio_casos": 2024,
+ "municipios": [{"cod": "76834", "cod_dpto": "76", "nombre": "TULUÁ", "departamento": "VALLE DEL CAUCA",
+   "lat": 4.08539, "lon": -76.19765, "nivel": "alto", "probabilidad": 0.6645,
+   "casos_4s": 9, "incidencia_4s": 4.5, "casos_anio": 3120, "poblacion": 183803, "pct_urbano": 0.899,
+   "altitud_m": 978, "irca": 3.3, "anios_con_brote_5": 4, "senales_7d": null}]}
+```
+
+- `nivel`: `bajo`, `medio`, `alto` o `sin_datos`. `casos_4s` e `incidencia_4s`: últimas 4 semanas publicadas (`casos_hasta`). `casos_anio`: casos de `anio_casos`.
+- `irca` y `anios_con_brote_5` salen del paquete del municipio. `senales_7d`: evaluaciones, cuestionarios y reportes de la app en 7 días; `null` si son de 1 a 4.
+- Capas estáticas del mismo mapa (contrato 7, las genera `data_pipeline/geo.py`): `geo/centros_salud.geojson` (hospitales y clínicas de OSM de todo el país, propiedades `nombre, tipo, urgencias, cod_mpio`) y `geo/agua.geojson` (inundaciones, crecientes súbitas y avenidas torrenciales de la UNGRD en los últimos 12 meses con dato, por municipio: `cod_mpio, eventos, personas, ultima`; el archivo trae `desde` y `hasta`).
+
 #### 3.1 `GET /v1/mapa/riesgo`
 
 Valores por código para pintar sobre el GeoJSON estático. Lo usan el panel y la app.
