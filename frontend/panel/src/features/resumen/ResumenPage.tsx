@@ -76,6 +76,7 @@ export default function ResumenPage() {
     return { total: valores.length, cuenta }
   }, [mapa.data, sesion])
   const todoPais = !sesion?.municipios?.length
+  const conPred = misNiveles.total - misNiveles.cuenta.sin_datos
   const dona = NIVELES_DONA.map((n) => ({ ...n, valor: misNiveles.cuenta[n.nivel] })).filter((n) => n.valor > 0)
 
   // Señales por semana: cuestionarios más reportes. Los grupos ocultos (menos de 5) no suman.
@@ -110,7 +111,7 @@ export default function ResumenPage() {
         <Indicador icono="mapa" etiqueta="Municipios monitoreados" valor={mapa.isPending ? '…' : numero.format(misNiveles.total)}
           nota={ranking.data?.semana ? `Predicción de la semana ${ranking.data.semana} de ${ranking.data.anio}` : 'Aún sin predicción'} />
         <Indicador icono="pulso" tono="alerta" etiqueta="En riesgo alto" simulado={riesgoSimulado} valor={mapa.isPending ? '…' : numero.format(misNiveles.cuenta.alto)}
-          nota={misNiveles.total ? `${Math.round((100 * misNiveles.cuenta.alto) / misNiveles.total)} % de ${todoPais ? 'los municipios del país' : 'tus municipios'}` : undefined} />
+          nota={conPred ? `${Math.round((100 * misNiveles.cuenta.alto) / conPred)} % de ${conPred} ${todoPais ? 'municipios' : 'de tus municipios'} con predicción` : undefined} />
         <Indicador icono="documento" tono="info" etiqueta="Reportes por revisar" simulado={reportesSimulados} valor={porRevisar.data ? numero.format(porRevisar.data.total) : '…'}
           nota={totalReportes !== undefined ? `de ${numero.format(totalReportes)} reportes recibidos` : undefined} />
         {/* Verificar y atender son dos pasos: la nota dice cuántos verificados esperan la intervención. */}

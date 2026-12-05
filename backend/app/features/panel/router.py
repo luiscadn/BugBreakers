@@ -20,7 +20,7 @@ from ...db import get_db
 from ...models import Auditoria, CasoSemana, EvaluacionLugar, Municipio, PrediccionRiesgo, ReporteComunitario, TestSintomas
 from ...seguridad import requiere_rol
 from .comun import PREFIJO_DEMO, anio_semana_epi, exigir_municipio, fecha_local, ocultar, permitidos
-from .mapa import predicciones_de, resumen, semana_vigente
+from .mapa import resumen, vigentes
 
 router = APIRouter(prefix="/v1/panel", tags=["panel"])
 _entidad = requiere_rol("entidad", "admin")
@@ -65,8 +65,7 @@ def ranking(
     u: dict = Depends(_entidad),
     db: Session = Depends(get_db),
 ) -> dict:
-    vigente = semana_vigente(db, anio, semana)
-    preds = predicciones_de(db, *vigente) if vigente else {}
+    vigente, preds, _ = vigentes(db, anio, semana)
     desde = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=7)
 
     tests = list(db.scalars(_alcance(select(TestSintomas), TestSintomas.cod_divipola, u, None)

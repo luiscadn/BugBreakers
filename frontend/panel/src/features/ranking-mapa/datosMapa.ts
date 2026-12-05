@@ -23,6 +23,9 @@ export type RespuestaNacional = {
     simulado: boolean
     umbrales: { medio?: number; alto?: number }
     metricas_test: Record<string, number>
+    /** true: última emisión del Modelo A conectado (semana con casos publicados); solo cubre los municipios del modelo. */
+    conectado?: boolean
+    municipios_con_prediccion?: number
   }
   /** Las señales de la app de los últimos 7 días incluyen registros de demostración. */
   senales_simuladas?: boolean

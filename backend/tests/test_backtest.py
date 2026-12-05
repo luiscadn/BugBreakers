@@ -51,3 +51,22 @@ def test_prefiere_el_backtest_del_conectado(tmp_path):
         assert [p.version_modelo for p in db.query(m.PrediccionRiesgo)] == ["1.0.0-backtest"]
         db.query(m.PrediccionRiesgo).delete()
         db.commit()
+
+
+def test_sincronizar_carga_solo_si_cambia_la_version(tmp_path):
+    """Al arrancar: carga el backtest si su versión no está en la base; si ya está, no hace nada."""
+    fila = "cod_divipola,anio,semana_epi,probabilidad,nivel,casos_reales,brote_semana,brote_t2_t4\n76834,2024,48,0.7,alto,9,1,1\n"
+    assert backtest.sincronizar(tmp_path) is None  # sin archivos del conectado
+    (tmp_path / "backtest_conectado_2023_2024.csv").write_text(fila, encoding="utf-8")
+    (tmp_path / "modelo_riesgo_conectado.json").write_text(json.dumps({"version": "4.2.0"}), encoding="utf-8")
+    with SessionLocal() as db:
+        db.query(m.PrediccionRiesgo).delete()
+        db.add(m.PrediccionRiesgo(cod_divipola="76834", anio=2024, semana_epi=48, probabilidad=0.3, nivel="bajo",
+                                  version_modelo="4.1.0-backtest"))
+        db.commit()
+    assert backtest.sincronizar(tmp_path)["version"] == "4.2.0-backtest"  # modelo nuevo: reemplaza al 4.1.0
+    assert backtest.sincronizar(tmp_path) is None  # ya cargado
+    with SessionLocal() as db:
+        assert [p.version_modelo for p in db.query(m.PrediccionRiesgo)] == ["4.2.0-backtest"]
+        db.query(m.PrediccionRiesgo).delete()
+        db.commit()

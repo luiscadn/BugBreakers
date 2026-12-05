@@ -68,6 +68,24 @@ def cargar_backtest(carpeta: Path | None = None, modelo: str = "conectado") -> d
             "sin_municipio_en_la_base": len(sin_municipio)}
 
 
+def sincronizar(carpeta: Path | None = None) -> dict | None:
+    """Al arrancar la API: si el backtest cargado no es de la versión del conectado que está en ml/export, lo carga.
+
+    Así, cambiar de modelo es exportar `modelo_riesgo_conectado.{onnx,json}` con otra `version` y
+    `backtest_conectado_2023_2024.csv`, y desplegar: el mapa pasa al modelo nuevo sin correr nada a mano.
+    Devuelve el resumen de la carga, o None si no hizo falta (ya cargado o sin archivos del conectado).
+    """
+    carpeta = carpeta or get_settings().modelos_dir
+    archivo, json_modelo = ARCHIVOS["conectado"]
+    if not ((carpeta / archivo).exists() and (carpeta / json_modelo).exists()):
+        return None
+    version = json.loads((carpeta / json_modelo).read_text(encoding="utf-8")).get("version", "?")
+    with SessionLocal() as db:
+        if db.query(m.PrediccionRiesgo).filter_by(version_modelo=f"{version}{SUFIJO}"[:20]).first():
+            return None
+    return cargar_backtest(carpeta, "conectado")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--borrar", action="store_true")
