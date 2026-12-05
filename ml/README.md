@@ -72,7 +72,7 @@ Sensibilidad / precisión / F1 / PR-AUC / ROC-AUC / Brier. Fuente: `metricas_mod
 ### Decisiones
 
 - Los pesos de la red salen solo de la adaptación de Tuluá; la imputación (mediana) y el escalado se calculan con el entrenamiento de Bucaramanga y van dentro del ONNX. El campo `datos` de `modelo_sintomas.json` se corrigió a mano para decirlo, igual que la celda del cuaderno que lo genera.
-- Como el modelo usa datos de Tuluá, la prueba en Tuluá es temporal (registros posteriores), no una validación en una ciudad nunca vista. Esto cambia lo escrito en `AGENTS.md` y en el documento de solución ("se entrena con Bucaramanga y se valida con Tuluá").
+- Como el modelo usa datos de Tuluá, la prueba en Tuluá es temporal (registros posteriores), no una validación en una ciudad nunca vista. El plan inicial era entrenar con Bucaramanga y validar con Tuluá; `AGENTS.md` y el documento de solución ya reflejan el cambio.
 - La regla de comparación es la de grupos de riesgo OPS (menor de 5, 65 o más, o 3 a 7 días de enfermedad). La definición de caso (fiebre + 2 síntomas) se aplica en las reglas de la app, no se evaluó como modelo.
 
 ## Modelo A: riesgo de brote (`modelo_riesgo` y `modelo_riesgo_conectado`, versión 1.0.0)
@@ -140,4 +140,4 @@ Por tamaño de municipio (modelo base):
 
 - Experimentos sin clima y con/sin 2020.
 - Falsas alarmas por municipio y año, y ejemplo de anticipación en un municipio real.
-- La API aún no arma las variables de este modelo (ver contrato 1).
+- El modelo conectado todavía no se usa en la API: no hay casos semanales públicos después de 2024. La API usa el modelo base (ver contrato 1).
