@@ -13,6 +13,7 @@
 | `export/` | ONNX, JSON de metadatos y casos de prueba |
 | `figuras/` | Gráficas del cuaderno |
 | `verificar_modelos.py` | Comprueba que cada ONNX reproduce las probabilidades de Colab |
+| `zancu/` | Modelo de intención del chat de la app: frases, entrenamiento y exportación. Ver "Modelo de intención de Zancu" |
 
 ## Cómo correrlo
 
@@ -267,3 +268,29 @@ La prueba 2023–2024 ya se había mirado antes y los cinco criterios de umbral 
 - Figura de ejemplo de anticipación en un municipio (el primer intento no era válido; la celda C1 ya está corregida).
 - Si se reentrena el Modelo A: usar los 150 municipios y limitar el Random Forest para que pese menos de 5 MB.
 - El modelo conectado todavía no se usa en la API: no hay casos semanales públicos después de 2024. La API usa el modelo base (ver contrato 1).
+
+## Modelo de intención de Zancu (chat de la app, versión 1.0.0)
+
+Clasifica lo que la persona escribe en el chat en una de 25 intenciones, para que Zancu entienda otras formas de decir lo mismo. No genera texto: elige entre respuestas ya escritas. Detalle de cómo se usa y de la seguridad en `frontend/app/README.md`, sección "Modelo de intención de Zancu".
+
+```bash
+python ml/zancu/entrenar_zancu.py     # entrena, compara, exporta a frontend/app/src/chat/modelo_zancu.json
+cd frontend/app && npm test           # paridad con Python y comparación contra las palabras clave
+```
+
+- **Datos:** 597 frases de entrenamiento y 230 de prueba (`zancu/frases_*.json`), redactadas para el proyecto con ayuda de IA. No son preguntas de usuarios reales. El script comprueba que ninguna frase de prueba esté en el entrenamiento.
+- **Alternativas** (`export/zancu/metricas_zancu.json`; validación cruzada de 5 pliegues sobre el entrenamiento):
+
+| Alternativa | Exactitud en validación | Exactitud en prueba |
+| --- | --- | --- |
+| Clase más frecuente | 0,07 | 0,09 |
+| Palabras clave (lo que había; medido dentro de la app) | – | 0,53 |
+| Naive Bayes sobre palabras | 0,56 | 0,78 |
+| Regresión logística sobre palabras | 0,61 | 0,85 |
+| **Regresión logística sobre n-gramas de letras (elegida)** | 0,66 | 0,88 |
+
+- **Elección:** n-gramas de letras, por validación. Aguantan errores de escritura y palabras que no estaban en el entrenamiento. Pesa 400 kB y se evalúa sin librerías, así que no hizo falta ONNX.
+- **Umbrales**, fijados con las predicciones fuera de muestra del entrenamiento: tema 0,48 (por debajo deciden las palabras clave) y alarma 0,137 (como mucho 3 % de falsas alarmas en entrenamiento).
+- **Dónde falla:** la exactitud del modelo solo es 0,88; dentro de la app, con reglas y umbral, el tema correcto sale en el 76,5 % de las frases. Sube las falsas alarmas del 1,5 % al 4,4 %. La validación (0,66) es mucho más baja que la prueba (0,88): con pocas frases por intención, quitar un pliegue pesa, y las frases de prueba se parecen entre sí por venir de la misma mano. La cifra de prueba puede ser optimista.
+- Se corrió con scikit-learn 1.9.1; con la versión fija de `requirements.txt` (1.6.1) los pesos pueden variar en los últimos decimales. La prueba de paridad avisa si la app y el archivo dejan de coincidir.
+
