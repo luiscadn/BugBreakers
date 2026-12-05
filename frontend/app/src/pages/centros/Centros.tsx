@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
-import { haversineKm, titulo } from '../../api/municipios'
+import { titulo } from '../../api/municipios'
+import { haversineKm } from '../../services'
 import { Aviso } from '../../components/Avisos'
 import { Icono } from '../../components/Iconos'
 import RequiereMunicipio from '../../components/RequiereMunicipio'
@@ -30,7 +31,7 @@ export default function Centros() {
 
   const lista = useMemo<ConDistancia[]>(() => {
     const base = (paquete?.centros ?? []).map((c) => ({
-      ...c, km: yo && c.lat !== null && c.lon !== null ? haversineKm(yo[0], yo[1], c.lat, c.lon) : null,
+      ...c, km: yo && c.lat !== null && c.lon !== null ? haversineKm({ lat: yo[0], lon: yo[1] }, { lat: c.lat, lon: c.lon }) : null,
     }))
     const filtrada = soloUrgencias ? base.filter((c) => c.tiene_urgencias) : base
     return filtrada.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity) || a.nombre.localeCompare(b.nombre))

@@ -19,14 +19,6 @@ export interface Municipio {
   lon: number
 }
 
-/** Resultado de ubicacionActual() (Luis). `celda_geo` = "lat,lon" con 2 decimales. */
-export interface Ubicacion {
-  lat: number
-  lon: number
-  cod_divipola: string
-  celda_geo: string
-}
-
 // ---------- Cuestionario del lugar (F1) ----------
 export interface RespuestasLugar {
   zona: 'urbana' | 'rural'
@@ -112,7 +104,7 @@ interface RegistroBase {
   id: string
   creado_en: string
   cod_divipola: string
-  celda_geo: string
+  celda_geo: string | null
 }
 
 export interface RegistroLugar extends RegistroBase {
@@ -151,46 +143,17 @@ export type NuevoRegistro =
 
 export type Registro = (RegistroLugar | RegistroSintomas | RegistroReporte) & {
   estado_sync: EstadoSync
+  /** Motivo si el servidor lo rechazó (estado 'error'). */
+  error_sync?: string | null
 }
 
 // ---------- Paquete del municipio (contrato 2) ----------
-export interface Centro {
-  id: string
-  nombre: string
-  direccion: string | null
-  telefono: string | null
-  lat: number | null
-  lon: number | null
-  tipo: string | null
-  tiene_urgencias: boolean | null
-}
-
-export interface PrediccionVigente {
-  anio: number
-  semana_epi: number
-  horizonte: string
-  probabilidad: number
-  nivel: NivelLugar
-  factores: Factor[]
-  version_modelo: string
-  emitida_en: string
-}
-
-export interface PaqueteMunicipio {
-  cod_divipola: string
-  nombre: string
-  departamento: string
-  version: string
-  generado_en: string
-  lat: number
-  lon: number
-  prediccion_vigente: PrediccionVigente | null
-  centros: Centro[]
-  [campo: string]: unknown // variables_fijas, percentiles_clima, oni… (los usa Isabella)
-}
-
-export interface ResultadoEnvio {
-  enviados: number
-  pendientes: number
-  error?: string
-}
+// Los tipos reales viven en src/offline/types.ts (Luis); se reexportan para las pantallas.
+export type {
+  PaqueteMunicipio,
+  PaqueteResultado,
+  PrediccionVigente,
+  ResultadoSync,
+  UbicacionResultado,
+} from './offline/types'
+export type { CentroPaquete as Centro } from './offline/types'
