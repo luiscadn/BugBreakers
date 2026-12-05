@@ -55,6 +55,10 @@
   .opcion > input[type='radio'], .opcion > input[type='checkbox'] { @apply sr-only; }
   .opcion:has(input:focus-visible) { @apply outline outline-[3px] outline-offset-2 outline-turquesa; }
 
+  /* Casilla de consentimiento grande (28 px), sin marcar por defecto. */
+  .casilla { @apply h-7 w-7 shrink-0 cursor-pointer appearance-none rounded-[6px] border-2 border-turquesa bg-blanco; }
+  .casilla:checked { background: theme('colors.turquesa') url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") center / 20px no-repeat; }
+
   /* Alias de las clases anteriores, para no romper pantallas hasta que las fases siguientes las retiren. */
   .btn-peligro { @apply bg-urgencia text-blanco hover:bg-urgencia-oscuro; }
   .btn-suave { @apply bg-agua text-petroleo hover:bg-agua/70; }
@@ -66,10 +70,15 @@
   from { opacity: 0; transform: scale(0.82); }
   to { opacity: 1; transform: scale(1); }
 }
+@keyframes pregunta-entra {
+  from { opacity: 0; transform: translateX(var(--dx, 8px)); }
+  to { opacity: 1; transform: translateX(0); }
+}
 @keyframes punto-pulso {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.35; }
 }
+.pregunta-entra { animation: pregunta-entra 160ms cubic-bezier(.2, .8, .2, 1) both; }
 .anillo-revela { transform-box: fill-box; transform-origin: center; animation: anillo-revela 160ms cubic-bezier(.2, .8, .2, 1) both; }
 
 @media (prefers-reduced-motion: reduce) {

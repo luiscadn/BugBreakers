@@ -11,12 +11,13 @@ export function SelloUrgencia({ tamano = 40 }: { tamano?: number }) {
 }
 
 /** Bloque de urgencia: fondo rojo suave, borde izquierdo de 6 px, sello y mensaje. No dice "riesgo". */
-export default function BloqueUrgencia({ titulo, children }: { titulo: string; children?: ReactNode }) {
+export default function BloqueUrgencia({ titulo, children, principal = false }: { titulo: string; children?: ReactNode; principal?: boolean }) {
+  const Titulo = principal ? 'h1' : 'h2'
   return (
     <section role="alert" className="rounded-contenedor border-l-[6px] border-urgencia bg-urgencia-fondo p-5 text-petroleo">
       <div className="flex items-start gap-3">
         <SelloUrgencia />
-        <h2 className="font-display text-h1 text-urgencia">{titulo}</h2>
+        <Titulo className="font-display text-h1 text-urgencia">{titulo}</Titulo>
       </div>
       {children && <div className="mt-4 space-y-4">{children}</div>}
     </section>

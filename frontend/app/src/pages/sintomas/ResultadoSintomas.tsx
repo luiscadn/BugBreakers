@@ -2,17 +2,18 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Aviso, AvisosResultado } from '../../components/Avisos'
 import Consentimiento from '../../components/Consentimiento'
+import { Icono } from '../../components/Iconos'
 import { clasificarMensajes } from '../../components/mensajes'
+import BloqueUrgencia from '../../components/Urgencia'
 import {
   guardarRegistro, mensajes, registroDeSintomas,
   type NivelSintomas, type RespuestasSintomas, type ResultadoSintomas,
 } from '../../services'
 import { useApp } from '../../state/AppState'
 
-const NIVEL: Record<NivelSintomas, { forma: string; titulo: string; clase: string }> = {
-  urgencias: { forma: '■', titulo: 'Urgencias', clase: 'border-red-700 bg-red-50 text-red-950' },
-  consulta_hoy: { forma: '▲', titulo: 'Consulta hoy', clase: 'border-amber-600 bg-amber-50 text-amber-950' },
-  consulta_vigila: { forma: '●', titulo: 'Consulta y vigila', clase: 'border-emerald-700 bg-emerald-50 text-emerald-950' },
+const TITULO: Record<Exclude<NivelSintomas, 'urgencias'>, string> = {
+  consulta_hoy: 'Consulta hoy',
+  consulta_vigila: 'Consulta y vigila',
 }
 
 export default function ResultadoSintomasPantalla() {
@@ -23,8 +24,6 @@ export default function ResultadoSintomasPantalla() {
   if (!state || !municipio) return <Navigate to="/sintomas" replace />
 
   const { respuestas, resultado } = state
-  const n = NIVEL[resultado.nivel]
-  const urgente = resultado.nivel === 'urgencias'
   const M = mensajes()
   const { titular, ajustes, prueba, avisos } = clasificarMensajes(resultado.mensajes, M)
 
@@ -37,36 +36,47 @@ export default function ResultadoSintomasPantalla() {
     } catch { setErrorGuardar('No pudimos guardar el resultado. Intenta de nuevo.') }
   }
 
-  return (
-    <div className="space-y-5">
-      <h1 className="text-2xl font-extrabold">Tu resultado</h1>
+  const cierre = (
+    <>
+      <AvisosResultado incluir={['noDiagnostico', 'noIbuprofeno']} extra={avisos} />
+      <section aria-label="Guardar" className="space-y-3">
+        {errorGuardar && <Aviso tipo="error">{errorGuardar}</Aviso>}
+        <Consentimiento etiquetaBoton="Guardar resultado" variante="secundario" guardado={guardado} pendientes={pendientes} onGuardar={guardar} />
+      </section>
+      <Link to="/" className="btn btn-secundario">Volver al inicio</Link>
+    </>
+  )
 
-      <div role="status" className={`rounded-2xl border-2 p-4 ${n.clase}`}>
-        <p className="flex items-center gap-3 text-2xl font-extrabold"><span aria-hidden="true" className="text-3xl leading-none">{n.forma}</span>{n.titulo}</p>
-        <p className="mt-2 text-lg font-semibold">{titular}</p>
-        {ajustes.map((m) => <p key={m} className="mt-1">{m}</p>)}
+  if (resultado.nivel === 'urgencias') {
+    return (
+      <div className="space-y-8 pt-2">
+        <BloqueUrgencia principal titulo={titular}>
+          <a href="tel:123" className="btn btn-urgente"><Icono nombre="telefono" /> Llamar al 123</a>
+          {ajustes.map((m) => <p key={m}>{m}</p>)}
+        </BloqueUrgencia>
+        <Link to="/centros" className="btn btn-primario">Ver centros de salud</Link>
+        {cierre}
       </div>
+    )
+  }
 
-      {prueba && !urgente && (
-        <section className="tarjeta border-turquesa bg-agua" aria-label="Recomendación de prueba">
-          <h2 className="text-lg font-bold">{M.recomienda_prueba}</h2>
-          <p className="mt-1">En un centro de salud pueden hacerte la prueba y confirmar.</p>
+  return (
+    <div className="space-y-8 pt-2">
+      <section aria-live="polite" className="space-y-3">
+        <h1 className="flex items-center gap-3"><Icono nombre="info" className="h-8 w-8 shrink-0 text-turquesa" />{TITULO[resultado.nivel]}</h1>
+        <p className="font-display text-h3">{titular}</p>
+        {ajustes.map((m) => <p key={m}>{m}</p>)}
+      </section>
+
+      {prueba && (
+        <section className="contenedor-info" aria-label="Recomendación de prueba">
+          <h2 className="text-h3">{M.recomienda_prueba}</h2>
+          <p className="mt-2">En un centro de salud pueden hacerte la prueba y confirmar.</p>
         </section>
       )}
 
-      {urgente ? (
-        <div className="grid gap-3">
-          <a href="tel:123" className="btn btn-peligro">Llamar al 123</a>
-          <Link to="/centros" className="btn btn-primario">Ver centros de salud cercanos</Link>
-        </div>
-      ) : (
-        <Link to="/centros" className="btn btn-primario">Ver centros de salud cercanos</Link>
-      )}
-
-      <AvisosResultado incluir={['noDiagnostico', 'noIbuprofeno']} extra={avisos} />
-      {errorGuardar && <Aviso tipo="error">{errorGuardar}</Aviso>}
-      <Consentimiento etiquetaBoton="Guardar resultado" guardado={guardado} pendientes={pendientes} onGuardar={guardar} />
-      <Link to="/" className="btn btn-suave">Volver al inicio</Link>
+      <Link to="/centros" className="btn btn-primario">Ver centros de salud cercanos</Link>
+      {cierre}
     </div>
   )
 }
