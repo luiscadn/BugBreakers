@@ -23,6 +23,7 @@ Este archivo es el tablero de avance del equipo. Cada quien mantiene al día **s
 4. **Tarea a medias o bloqueada:** se deja `- [ ]` y se agrega al final `(en curso)` o `(bloqueada: motivo)`. Por ejemplo: `- [ ] Endpoint /v1/sync (bloqueada: falta contrato 4)`.
 5. **Hitos:** quien entrega un hito de "Orden de hitos" pone `✅` al inicio de su línea cuando lo cumple.
 6. **Tarea nueva que no estaba:** se agrega en el bloque que corresponde de tu sección, con `- [ ]`.
+7. **Librería nueva = dependencia en el mismo commit:** `backend/requirements.txt` (con versión fija), `scripts/requirements.txt` o el `package.json` de la app o del panel (con `npm install`, subiendo `package-lock.json`). Una tarea no se marca si la parte no instala en un entorno limpio. Detalle en `AGENTS.md`, regla 12.
 
 **Documentar (cada tarea deja rastro escrito):**
 - **Qué se hizo y cómo se usa:** en el README de tu carpeta (`backend/README.md`, `data_pipeline/README.md`, `ml/README.md`, `frontend/app/README.md`, `frontend/panel/README.md`). Debe decir cómo se corre, cómo se prueba y qué falta.
