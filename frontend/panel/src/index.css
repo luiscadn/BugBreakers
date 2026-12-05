@@ -53,3 +53,29 @@ body { margin: 0; }
 .ranking .punto { width: 0.8rem; height: 0.8rem; border-radius: 3px; }
 .ranking .cifra { font-variant-numeric: tabular-nums; }
 .ranking .etiqueta { color: #52606d; font-size: 0.85rem; }
+
+/* Selector de la capa que se pinta en el mapa. */
+.capas { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.75rem; }
+.capas button { border: 1px solid #9fb3c8; background: #fff; color: #334e68; border-radius: 999px; padding: 0.35rem 0.85rem; cursor: pointer; font: inherit; }
+.capas button[aria-pressed='true'] { background: #102a43; border-color: #102a43; color: #fff; }
+
+/* Sesión: usuario en la barra y pantalla de login. */
+.usuario { margin-left: auto; display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; color: #52606d; }
+.usuario button, .tarjeta-login button { border: 1px solid #102a43; background: #102a43; color: #fff; border-radius: 6px; padding: 0.4rem 0.9rem; cursor: pointer; font: inherit; }
+.tarjeta-login button:disabled { opacity: 0.6; cursor: wait; }
+.login { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
+.tarjeta-login { width: min(24rem, 100%); background: #fff; border: 1px solid #d9e2ec; border-radius: 12px; padding: 1.5rem; display: grid; gap: 0.9rem; }
+.tarjeta-login h1 { margin: 0; }
+.tarjeta-login p { margin: 0; }
+.tarjeta-login label, .filtros label { display: grid; gap: 0.25rem; font-weight: 600; }
+.tarjeta-login input, .filtros input { font: inherit; padding: 0.5rem 0.6rem; border: 1px solid #9fb3c8; border-radius: 6px; }
+.error { color: #9b1c1c; background: #fdecea; border: 1px solid #f5b5ae; border-radius: 6px; padding: 0.5rem 0.7rem; }
+
+/* Serie del municipio. */
+.filtros { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; margin-bottom: 1rem; }
+.filtros label { flex: 1 1 18rem; }
+.filtros .capas { margin: 0; }
+.resumen { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem; }
+.resumen li { background: #fff; border: 1px solid #d9e2ec; border-radius: 12px; padding: 0.75rem 1rem; display: grid; gap: 0.15rem; color: #52606d; }
+.resumen strong { font-size: 1.4rem; color: #102a43; }
+.grafica { background: #fff; border: 1px solid #d9e2ec; border-radius: 12px; padding: 0.75rem 0.5rem 0.25rem; }

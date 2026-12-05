@@ -290,9 +290,9 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 
 - [x] Mapa coroplético con 3 niveles (bajo, medio, alto) más gris para "sin datos" o "pocos datos". → `frontend/panel/README.md`
 - [x] Drill-down: país (departamentos) → clic → municipios del departamento → clic en una ciudad con comunas → comunas. → `frontend/panel/README.md`
-- [ ] Ficha al hacer clic: nombre, nivel escrito, probabilidad, casos recientes y **fecha del dato**. (en curso: falta la probabilidad, depende del Modelo A)
-- [ ] Leyenda con texto, no solo color. Por debajo del municipio dice "vulnerabilidad" o "población expuesta", no "riesgo predicho". (en curso: en comunas dice "señales de la comunidad"; faltan vulnerabilidad y población)
-- [ ] Datos de demostración (reportes y tests ficticios) rotulados como **simulados**. (en curso: listos en el mapa por comuna; faltan en reportes y estadísticas)
+- [x] Ficha al hacer clic: nombre, nivel escrito, probabilidad, casos recientes y **fecha del dato**. → `frontend/panel/README.md`
+- [x] Leyenda con texto, no solo color. Por debajo del municipio dice "vulnerabilidad" o "población expuesta", no "riesgo predicho". → `frontend/panel/README.md`
+- [x] Datos de demostración (reportes y tests ficticios) rotulados como **simulados**. → `backend/README.md` (`app/features/panel/demo.py`)
 
 ### 3. Endpoints del panel
 
@@ -300,7 +300,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 - [ ] `GET /v1/mapa/riesgo?nivel=departamento|municipio|comuna&semana=`: valores por código para pintar sobre el GeoJSON. (en curso: departamento y municipio listos; comuna responde 501)
 - [x] `GET /v1/panel/ranking?depto=&semana=`: prioridad = riesgo del Modelo A + cuestionarios con recomendación de prueba + reportes de los últimos 7 días. → `backend/README.md`, contrato 3
-- [ ] `GET /v1/panel/zonas/{cod}/serie`: casos históricos, predicción (`backtest_2023_2024.csv` de Carol, luego `PrediccionRiesgo`) y señales de la app por semana. (en curso: predicción y señales listas; faltan los casos históricos, que no están en la base)
+- [x] `GET /v1/panel/zonas/{cod}/serie`: casos históricos, predicción (`backtest_2023_2024.csv` de Carol, luego `PrediccionRiesgo`) y señales de la app por semana. → `backend/README.md`, contrato 3
 - [x] `GET /v1/panel/estadisticas`, con la vista `estadistica_zona_semana`. **Grupos de menos de 5 → "pocos datos".** → `backend/README.md`, contrato 3
 - [x] `GET /v1/panel/reportes` y `PATCH /v1/panel/reportes/{id}`: estados recibido → verificado → atendido, o descartado, con motivo obligatorio y registro en `Auditoria`. → `backend/README.md`, contrato 3
 - [x] `GET /v1/panel/exportar.csv`. → `backend/README.md`, contrato 3
@@ -308,8 +308,8 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 ### 4. Pantallas y despliegue
 
-- [ ] Pantallas: login, mapa + ranking (P1), estadísticas por semana (P2), gestión de reportes (P3), serie del municipio con Recharts (P4) y exportar (P5).
-- [ ] Conectar con la API real y con las predicciones de Carol.
+- [ ] Pantallas: login, mapa + ranking (P1), estadísticas por semana (P2), gestión de reportes (P3), serie del municipio con Recharts (P4) y exportar (P5). (en curso: login, mapa + ranking y serie listos; faltan estadísticas, reportes y exportar)
+- [ ] Conectar con la API real y con las predicciones de Carol. (en curso: el mapa ya lee `/v1/mapa/riesgo`; faltan las demás pantallas y el Modelo A real)
 - [ ] Desplegar en Render como Static Site, con la regla de reescritura a `index.html`. Crear un usuario de demostración para el jurado.
 
 ### 5. Prueba, README y presentación

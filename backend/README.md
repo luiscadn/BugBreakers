@@ -72,9 +72,9 @@ Código en `app/features/panel/` (`mapa.py`, `router.py`, `comun.py`); pruebas e
 
 | Ruta | Quién | Qué da |
 | --- | --- | --- |
-| `GET /v1/mapa/riesgo` | Público | Probabilidad y nivel por municipio o departamento |
+| `GET /v1/mapa/riesgo` | Público | Probabilidad y nivel por municipio o departamento, con casos recientes e incidencia |
 | `GET /v1/panel/ranking` | Entidad | Municipios ordenados por prioridad, con el criterio |
-| `GET /v1/panel/zonas/{cod}/serie` | Entidad | Predicción y señales de la app por semana |
+| `GET /v1/panel/zonas/{cod}/serie` | Entidad | Casos, canal endémico, predicción y señales de la app por semana |
 | `GET /v1/panel/estadisticas` | Entidad | Conteos por semana epidemiológica |
 | `GET /v1/panel/reportes`, `PATCH /v1/panel/reportes/{id}` | Entidad | Lista de reportes y cambio de estado con motivo |
 | `GET /v1/panel/exportar.csv` | Entidad | Las estadísticas en CSV |
@@ -87,4 +87,17 @@ Decisiones:
 - **La agregación por semana se hace en Python**, para que dé lo mismo en SQLite y en PostgreSQL.
 - **`simulado`:** `true` si hay registros con id `demo-…` o predicciones del modelo falso.
 
-Qué falta: el nivel comuna del mapa (`501`), los casos históricos del SIVIGILA en la serie (no están en la base; van en `null`) y un script que cargue los datos de demostración con id `demo-…`.
+- **"Casos recientes" son las últimas 4 semanas publicadas en `caso_semana`**, no las de hoy: el SIVIGILA llega con retraso. La respuesta dice el corte en `casos_hasta`.
+
+Datos de demostración (`app/features/panel/demo.py`, prueba en `tests/test_demo.py`):
+
+```bash
+python -m app.features.panel.demo --usuario demo@alertadengue.co "<clave de 10+>"   # siembra; se puede repetir
+python -m app.features.panel.demo --borrar                                          # quita todo lo demo
+```
+
+- Crea reportes, cuestionarios y evaluaciones con id `demo-…` en Cali, Tuluá y Bucaramanga (8 semanas) y un usuario `entidad` de esas tres ciudades.
+- Si no hay ninguna predicción, crea predicciones con `version_modelo = "demo"` para que el mapa tenga tres niveles. Con cualquiera de las dos cosas, la API responde `"simulado": true`. Nunca toca registros ni predicciones reales.
+- En una base local vacía carga además los municipios (de `municipios_coords.json`) y los casos (de `data/raw/sivigila_2022_2024.csv`, sin incidencia ni canal endémico), para poder trabajar sin correr el pipeline.
+
+Qué falta: el nivel comuna del mapa (`501`).
