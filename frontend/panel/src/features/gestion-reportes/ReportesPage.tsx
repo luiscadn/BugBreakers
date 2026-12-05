@@ -88,7 +88,9 @@ export default function ReportesPage() {
       api<Reporte>(`/v1/panel/reportes/${id}`, { method: 'PATCH', body: JSON.stringify({ estado: a, motivo }) }),
     onSuccess: (r) => {
       setAbierto(null)
-      setAviso(r.estado === 'verificado' ? 'Reporte verificado: ya cuenta como señal' : `Reporte marcado como ${ESTADOS[r.estado].toLocaleLowerCase('es')}`)
+      setAviso(r.estado === 'verificado'
+        ? 'Reporte verificado: ya cuenta como señal. Cuando se intervenga, márcalo como atendido.'
+        : `Reporte marcado como ${ESTADOS[r.estado].toLocaleLowerCase('es')}`)
       consultas.invalidateQueries({ queryKey: ['reportes'] })
     },
   })
