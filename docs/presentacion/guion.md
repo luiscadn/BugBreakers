@@ -4,7 +4,7 @@
 **Duración:** 6:00 exactos, más 4 minutos de preguntas.
 **Regla:** una diapositiva, una sola voz. Quien no habla maneja la demo o pasa las diapositivas.
 
-**Diapositivas:** `docs/presentacion/alerta_dengue_presentacion.pptx`. Sus notas del orador traen el guion anterior (voces compartidas): se ensaya con este archivo.
+**Diapositivas:** `docs/presentacion/alerta_dengue_presentacion.pptx`. Sus notas del orador traen este mismo guion, con la voz de cada diapositiva.
 
 Lo que va entre corchetes es acción y no se dice.
 
