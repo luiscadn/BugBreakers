@@ -169,7 +169,8 @@ En `src/features/gestion-reportes/`: `MapaReportes.tsx` (mapa) y `celdas.ts` (ag
   - Los límites de los departamentos (`public/geo/departamentos.geojson`) van siempre debajo de los reportes. Aunque el fondo de CARTO no cargue, se ve Colombia.
   - Si las teselas de CARTO fallan tres veces, el mapa pasa al fondo plano y conserva los departamentos.
   - Si el navegador pierde el contexto WebGL, se vuelve a pintar al recuperarlo.
-- Revisado en Edge sin interfaz: vista del país, zona acercada con conteos y con las teselas de CARTO bloqueadas. **Falta verlo en el panel desplegado.**
+- Revisado en Edge sin interfaz: vista del país, zona acercada con conteos y con las teselas de CARTO bloqueadas. Verificado después en el panel desplegado (5-dic).
+- **Mapa nacional:** se revisó igual, con y sin CARTO, en datos reales y en predicción, y se ve completo en los dos casos, porque municipios y departamentos los dibuja deck.gl, no el fondo. Se le puso el mismo blindaje: fondo plano si las teselas fallan tres veces y repintado si se pierde el contexto WebGL.
 
 ## Decisiones
 
