@@ -60,7 +60,7 @@ export default function ResultadoLugarPantalla() {
         </ul>
       </section>
 
-      <AvisosResultado incluir={['noDiagnostico', 'noIbuprofeno']} extra={resultado.mensajes} />
+      <AvisosResultado incluir={['estimacion', 'noDiagnostico', 'noIbuprofeno']} extra={resultado.mensajes} />
       {errorGuardar && <Aviso tipo="error">{errorGuardar}</Aviso>}
       <Consentimiento etiquetaBoton="Guardar resultado" guardado={guardado} pendientes={pendientes} onGuardar={guardar} />
 
