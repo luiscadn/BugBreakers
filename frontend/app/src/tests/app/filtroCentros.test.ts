@@ -11,7 +11,7 @@ describe('solo centros útiles para el dengue', () => {
     'Aic Atencion Integral En Casa Sede Tulua', 'Veterinaria Mascotas',
     'Salud Auditiva Empresarial Ltda. Sae Ltda', 'Oral Center', 'Centro Auditivo del Valle', 'Otorrino Especialistas',
     'DENTHAUS S.A.S.', 'CLINICA ORTHODENTX', 'DERMAVIDA SAS', 'PROMOSALUD IPS-PROGRAMA VISUAL', 'IPS MEDILAB SAS',
-    'COSMITET LTDA- HOSPITALIZACION EN CASA', 'LIGA SANTANDEREANA CONTRA EL CANCER', 'E.S.E. HOSPITAL DEPARTAMENTAL PSIQUIATRICO UNIVERSITARIO DEL VALLE',
+    'COSMITET LTDA- HOSPITALIZACION EN CASA', 'Provida # 7', 'Centro de Reconocimiento de Conductores Avalamos Ltda', 'A A Splendor Center', 'Galileo', 'LIGA SANTANDEREANA CONTRA EL CANCER', 'E.S.E. HOSPITAL DEPARTAMENTAL PSIQUIATRICO UNIVERSITARIO DEL VALLE',
   ])('saca "%s"', (nombre) => {
     expect(esCentroParaDengue(c(nombre))).toBe(false)
   })
@@ -19,7 +19,7 @@ describe('solo centros útiles para el dengue', () => {
   it.each([
     'ESE Hospital Municipal Rubén Cruz Vélez', 'IPS Clínica Oriente', 'Puesto De Salud Barragan', 'Centro de Salud Floralia',
     'Policlinico y Laboratorio de Diagnostico del Sur Numero 2', 'Urgencias Foscal', 'Centro Médico Imbanaco',
-    'Puesto De Salud La Independencia', 'PUESTO DE SALUD VISTA HERMOSA', 'CLINICA MATERNO INFANTIL SAN LUIS SA', 'PEDIATRAS ASOCIADOS LTDA',
+    'Uba Coomeva Tequendama', 'IPS Sinergia Salud', 'Cruz Roja Colombiana - Seccional Valle del Cauca', 'Puesto De Salud La Independencia', 'PUESTO DE SALUD VISTA HERMOSA', 'CLINICA MATERNO INFANTIL SAN LUIS SA', 'PEDIATRAS ASOCIADOS LTDA',
   ])('deja "%s"', (nombre) => {
     expect(esCentroParaDengue(c(nombre))).toBe(true)
   })
