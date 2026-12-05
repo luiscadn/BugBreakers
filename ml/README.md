@@ -250,6 +250,14 @@ La prueba 2023–2024 ya se había mirado antes y los cinco criterios de umbral 
 - La v4 con Cali mejora la discriminación: ROC-AUC 0,716 en Tuluá y 0,727 en Bucaramanga, frente a 0,685 y 0,641 de la v1. Aun así, ninguna variante llega a ROC-AUC 0,75 ni a Brier < 0,20. Con las variables que trae la ficha, este parece el techo.
 - Para subirlo hacen falta variables clínicas que se puedan preguntar antes de la consulta: comorbilidades, náuseas, petequias. Las trae SINAN Brasil, pero hay que correrlo en Colab o en Linux, por el bloqueo de `pysus` en Windows.
 
+### Figura: aviso del conectado en los municipios de la demostración
+
+`python ml/figura_aviso_conectado.py` dibuja `figuras/A10_aviso_conectado.png` desde `export/backtest_conectado_2023_2024.csv`: casos por semana, semanas en brote y nivel que dio el modelo, en Cali, Tuluá y Bucaramanga.
+
+- **Lo que muestra:** el aviso "alto" acompaña casi todo el brote con muy pocas falsas alarmas (semanas en "alto" sin brote entre 2 y 4 semanas después: 1 en Cali, 2 en Tuluá, 0 en Bucaramanga).
+- **Lo que no muestra:** anticipación del primer brote. En estas tres ciudades el brote duró entre 66 y 90 de las 104 semanas. El aviso "alto" llegó antes del inicio (entre 2 y 4 semanas antes) en 0 de 1 inicios en Cali, 3 de 6 en Tuluá y 1 de 4 en Bucaramanga. El aviso "medio" sí aparece antes en las tres.
+- No usar esta figura para decir "avisa antes". La cifra de anticipación es la del conjunto de 150 municipios (`export/v4_local/anticipacion_comparacion_modelo_a.csv`).
+
 ### Procedencia de los archivos (5-dic)
 
 - `export/modelo_riesgo_conectado.*`, `casos_prueba_riesgo_conectado.json`, `backtest_conectado_2023_2024.csv` y `variables_conectado_muestra.csv` salen de la corrida completa en PC: Optuna con 20 intentos en X1 y umbrales 0,3143 y 0,5479. El backtest cargado en la base corresponde a esta corrida.

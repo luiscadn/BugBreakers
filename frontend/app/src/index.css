@@ -44,6 +44,7 @@
   .pildora-agua { @apply bg-agua; }
   .pildora-borde { @apply border-2 border-petroleo bg-marfil; }
   .pildora-gris { @apply bg-sin-datos-fondo text-sin-datos; }
+  .pildora-atendido { @apply bg-riesgo-bajo-fondo text-riesgo-bajo; }
   .pildora-error { @apply bg-urgencia-fondo text-urgencia; }
   .punto { @apply inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-turquesa; }
   .punto-pulso { animation: punto-pulso 1.2s ease-in-out infinite; }
@@ -60,7 +61,7 @@
 
   /* Casilla de consentimiento grande (28 px), sin marcar por defecto. */
   .casilla { @apply h-7 w-7 shrink-0 cursor-pointer appearance-none rounded-[6px] border-2 border-turquesa bg-blanco; }
-  .casilla:checked { background: theme('colors.turquesa') url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") center / 20px no-repeat; }
+  .casilla:checked { background: theme('colors.turquesa.DEFAULT') url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") center / 20px no-repeat; }
 
   /* Botón compacto de fila (Llamar, Cómo llegar): secundario de 48 px. */
   .btn-compacto { @apply inline-flex min-h-tactil items-center justify-center gap-2 rounded-control border-2 border-petroleo bg-blanco px-4 text-label text-petroleo no-underline transition-colors duration-claro ease-claro hover:bg-agua; }

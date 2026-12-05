@@ -70,6 +70,18 @@ Eventos: Luis debe disparar `window.dispatchEvent(new Event('registros-cambiaron
 - Inputs con `label` (visible o `sr-only`); resultados y errores en regiones `role="status"` / `role="alert"`; enlaces repetidos ("Llamar", "Cómo llegar") con `aria-label` que nombra el centro.
 - Revisión por lectura de código; **falta** pasar un lector de pantalla y Lighthouse en el celular.
 
+### Mis datos: en qué va mi reporte (María Juliana, 5-dic)
+
+- Cada reporte enviado muestra lo que la entidad de salud marcó en el panel: "La entidad lo recibió", "Lo están revisando", "Atendido" o "Revisado, sin acción", con una frase que lo explica. Así quien reporta sabe que alguien lo vio.
+- La app pregunta por sus propios ids (`POST /v1/reportes/estado`, contrato 4.1) al abrir "Mis datos" con internet. Solo viajan los ids, que son al azar. El último estado se guarda en el teléfono y se ve sin internet; "Borrar mis datos" lo elimina.
+- **Límite:** no hay notificación. La persona lo ve cuando abre "Mis datos". No se muestra el motivo que escribió la entidad.
+- Código: `src/api/estadosReportes.ts`, `src/api/normalizarEstados.ts`; prueba en `src/tests/app/estadosReportes.test.ts`. La consulta real contra la API se probó en `backend/tests`; **falta verla de punta a punta en un celular** (reportar, cambiar el estado en el panel y abrir "Mis datos").
+
+### Correcciones del 5-dic
+
+- **El círculo de Zancu ya no tapa "Empezar".** Se oculta en `/lugar`, `/sintomas` y `/sintomas/preguntas`, donde el botón principal va abajo.
+- **La casilla de consentimiento no tenía estilos.** `theme('colors.turquesa')` no es un color (es un grupo) y Tailwind descartaba toda la clase `.casilla` con un aviso al compilar. Ahora usa `colors.turquesa.DEFAULT`.
+
 ## Pendiente / límites conocidos
 - `/mapa` solo colorea el municipio del usuario (viene del paquete). Cuando María Juliana publique `GET /v1/mapa/riesgo?nivel=municipio`, se pintan los demás municipios del departamento.
 - Los centros del REPS aún no traen coordenadas ni teléfono (contrato 2): la lista sale sin distancia y el mapa no aparece hasta que se completen para los municipios de la demo. Nunca se muestran datos de personas naturales.

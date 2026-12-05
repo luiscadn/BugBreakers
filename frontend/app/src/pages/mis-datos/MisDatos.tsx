@@ -10,6 +10,7 @@ import { estadoEnvio, type EstadoEnvio } from '../../components/estadoEnvio'
 import { diasDesde, fechaHora, fechaLarga } from '../../components/formato'
 import { useEnLinea } from '../../components/useEnLinea'
 import { borrarMisDatos, enviarAhora, listarRegistros, type EstadoSync } from '../../services'
+import { borrarEstadosReportes, consultarEstadosReportes, estadosGuardados, TEXTO_ESTADO, type EstadoReporte } from '../../api/estadosReportes'
 import Ondas from '../../components/Ondas'
 import { borrarSeguimiento } from '../../state/seguimiento'
 import { borrarRonda } from '../../state/ronda'
@@ -67,6 +68,16 @@ export default function MisDatos() {
     return () => window.removeEventListener('registros-cambiaron', cargar)
   }, [cargar])
 
+  // En qué va cada reporte enviado: lo que la entidad de salud marcó en su panel. Sin internet se ve lo último que se supo.
+  const [estados, setEstados] = useState<Record<string, EstadoReporte>>(estadosGuardados)
+  const idsEnviados = registros.filter((r) => r.tipo === 'reporte' && r.estado_sync === 'enviado').map((r) => r.id).join(',')
+  useEffect(() => {
+    if (!idsEnviados || !enLinea) return
+    const control = new AbortController()
+    consultarEstadosReportes(idsEnviados.split(','), control.signal).then(setEstados).catch(() => undefined)
+    return () => control.abort()
+  }, [idsEnviados, enLinea])
+
   const estado = estadoEnvio({ enLinea, pendientes, enviando: enviando || enviandoAuto, errorEnvio })
   const sinEnviar = enviando || pendientes === 0 || !enLinea
   const motivoDeshabilitado = enviando ? '' : pendientes === 0 ? 'No hay nada por enviar.' : !enLinea ? 'Sin internet no se puede enviar ahora. Se enviará solo cuando vuelva.' : ''
@@ -81,7 +92,7 @@ export default function MisDatos() {
 
   const borrar = async () => {
     await borrarMisDatos()
-    borrarSeguimiento(); borrarRonda(); borrarAvance('lugar'); borrarAvance('sintomas')
+    borrarSeguimiento(); borrarRonda(); borrarAvance('lugar'); borrarAvance('sintomas'); borrarEstadosReportes(); setEstados({})
     try { sessionStorage.removeItem('arca:chat') } catch { /* modo privado */ }
     olvidarMunicipio()
     setConfirmar(false)
@@ -145,6 +156,7 @@ export default function MisDatos() {
             {registros.map((r) => {
               const d = describir(r)
               const e = ESTADO[r.estado_sync]
+              const atencion = r.tipo === 'reporte' && r.estado_sync === 'enviado' ? estados[r.id] : undefined
               return (
                 <li key={r.id} className="tarjeta flex items-start gap-4 p-4">
                   <span aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${d.color}`}><Icono nombre={d.icono} /></span>
@@ -153,6 +165,14 @@ export default function MisDatos() {
                     <p className="text-petroleo">{d.detalle}</p>
                     <p className="text-aux text-petroleo-suave">{fechaHora(r.creado_en)}</p>
                     <span className={`pildora mt-2 ${e.clase}`}><Icono nombre={e.icono} className="h-4 w-4" />{e.t}</span>
+                    {atencion && (
+                      <div className="mt-2" role="status">
+                        <span className={`pildora ${TEXTO_ESTADO[atencion].clase}`}>
+                          <Icono nombre={atencion === 'atendido' ? 'check' : 'reportar'} className="h-4 w-4" />{TEXTO_ESTADO[atencion].t}
+                        </span>
+                        <p className="mt-1 text-aux text-petroleo-suave">{TEXTO_ESTADO[atencion].detalle}</p>
+                      </div>
+                    )}
                     {r.estado_sync === 'error' && r.error_sync && <p className="mt-1 text-aux text-urgencia">Motivo: {r.error_sync}</p>}
                   </div>
                 </li>
