@@ -93,20 +93,20 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 
 ### 1. Datos y decisión del Modelo B
 
-- [ ] Abrir Colab y cargar los datos de síntomas. Opción rápida: `!git clone` del repo + `!python scripts/download_data.py --only casos_bucaramanga,casos_tulua,casos_casanare`.
-- [ ] Explorar `clasfinal`:
+- [x] Abrir Colab y cargar los datos de síntomas. Opción rápida: `!git clone` del repo + `!python scripts/download_data.py --only casos_bucaramanga,casos_tulua,casos_casanare`. → `ml/notebooks/modelos_dengue_colab.ipynb`, `ml/README.md`
+- [x] Explorar `clasfinal`: → `ml/README.md`, `ml/notebooks/modelos_dengue_colab.ipynb` (B1 y B2)
   - Unificar Bucaramanga: `1` y `DENGUE-89SIN-89SIGNOS-89DE-89ALARMA` → 1 (sin signos); `2` y `DENGUE-89CON-89SIGNOS...` → 2 (con signos); `3` y `DENGUE-89GRAVE` → 3 (grave). Descartar `0` y `-89`.
   - En Tuluá, `1.0` = `1` y `2.0` = `2`.
   - Contar clases por ciudad y por año.
-- [ ] **Proponer al equipo** el camino del Modelo B, con los conteos en la mano:
+- [x] **Proponer al equipo** el camino del Modelo B, con los conteos en la mano: → `AGENTS.md` sección 3
   - **Camino 1:** "¿me hago la prueba?", con negativos de Bangladesh o Ecuador. Requiere descargar y armonizar esas bases.
   - **Camino 2:** "¿riesgo de complicarse?" (con signos de alarma o grave, frente a sin signos), solo con datos de Colombia: entrenar con Bucaramanga y validar con Tuluá.
-- [ ] **Borrador del contrato 1:** variables de cada modelo con nombre, tipo, unidad, rango y orden. Si la decisión cambia algo, se actualiza y se avisa a Isabella y José David.
+- [ ] **Borrador del contrato 1:** variables de cada modelo con nombre, tipo, unidad, rango y orden. Si la decisión cambia algo, se actualiza y se avisa a Isabella y José David. (en curso: Modelo B en el contrato 1; falta el Modelo A)
 - [ ] Llevar a los mentores de Loka la definición de brote y la pregunta del Modelo B.
 
 ### 2. Modelo B versión 0
 
-- [ ] Mapear las columnas SIVIGILA al esquema común:
+- [x] Mapear las columnas SIVIGILA al esquema común: → `ml/README.md`, `ml/notebooks/modelos_dengue_colab.ipynb` (B1)
 
 | SIVIGILA | Variable del modelo |
 | --- | --- |
@@ -118,18 +118,18 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
   **Decidido (4-dic): camino 2.** 10 variables en ese orden (contrato 1). Vómito, dolor abdominal y sangrado no entran: son signos de alarma.
 
   Los valores van `1` = sí y `2` = no, que se convierte a 0. Hay que revisar los valores raros, como `fiebre` = 3.
-- [ ] **Ojo con la fuga de información:** la etiqueta "con signos de alarma" se define por los signos de alarma. Por eso `dolor_abdo`, `vomito` persistente, `somnolenci`, `hipotensio`, `hepatomeg`, `hem_mucosa`, `caida_plaq`, `aum_hemato`, `acum_liqui`, `pac_hos_` y `conducta` **no pueden ser variables**. Solo se usan síntomas tempranos y edad.
-- [ ] Partición:
+- [x] **Ojo con la fuga de información:** la etiqueta "con signos de alarma" se define por los signos de alarma. Por eso `dolor_abdo`, `vomito` persistente, `somnolenci`, `hipotensio`, `hepatomeg`, `hem_mucosa`, `caida_plaq`, `aum_hemato`, `acum_liqui`, `pac_hos_` y `conducta` **no pueden ser variables**. Solo se usan síntomas tempranos y edad. → `ml/README.md`
+- [x] Partición: → `ml/README.md` (la red elegida usa además el 15 % más antiguo de Tuluá)
   - Entrenar con Bucaramanga y validar y probar con Tuluá (validación externa). Si hay tiempo, también partición temporal por `fec_not`.
-- [ ] Entrenar las 4 alternativas con la misma partición:
+- [ ] Entrenar las 4 alternativas con la misma partición: (en curso: en la alternativa 1 se usó la regla de grupos de riesgo de la OPS; la definición de caso se aplica en las reglas de la app, no como modelo. Ver `ml/README.md`)
   1. Definición de caso OPS (regla: fiebre + 2 síntomas típicos).
   2. Regresión logística calibrada.
   3. Random Forest.
   4. SVM RBF calibrada.
-- [ ] Métricas:
+- [x] Métricas: → `ml/README.md`, `ml/export/modelo_sintomas.json`
   - Sensibilidad para los casos que se complican (la prioritaria), especificidad, ROC-AUC y Brier.
   - `umbrales.prioridad_hoy` elegido en validación. El JSON lleva `variables`, `entrada_onnx` y `umbrales`.
-- [ ] **Exportar la versión 0** a `ml/export/`:
+- [x] **Exportar la versión 0** a `ml/export/`: → `ml/export/`, contrato 1 (exportado desde PyTorch por ser una red)
   - `modelo_sintomas.onnx` (skl2onnx, `zipmap=False`).
   - `modelo_sintomas.json` (formato del documento de solución).
   - `casos_prueba_sintomas.json` (20 entradas con la probabilidad esperada).
@@ -157,9 +157,9 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
   - Recall, precisión, F1, PR-AUC, Brier y curva de calibración.
   - **Semanas de anticipación frente al canal endémico** y falsas alarmas por municipio y año.
   - Desglose por tamaño de municipio.
-  - Con y sin 2020.
+  - Con y sin 2020. (pendiente: no se hizo)
 - [ ] Experimentos para C3:
-  - Quitar el clima y medir cuánto aporta.
+  - Quitar el clima y medir cuánto aporta. (pendiente: no se hizo)
   - Versión con casos recientes, para mostrar cuánto aportaría si una secretaría conectara su flujo semanal.
   - IRCA como variable extra.
 - [ ] **Exportar** a `ml/export/`:
