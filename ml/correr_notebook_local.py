@@ -49,7 +49,8 @@ def main() -> None:
     ap.add_argument('--desde', type=int, default=0, help='primera celda (las anteriores no se corren)')
     ap.add_argument('--parar-en-error', action='store_true')
     ap.add_argument('--timeout', type=int, default=4 * 3600, help='segundos máximos por celda')
-    ap.add_argument('--extra', type=Path, help='archivo .py con celdas "# %%" que se agregan al final')
+    ap.add_argument('--extra', type=Path, action='append', default=[],
+                    help='archivo .py con celdas "# %%" que se agregan al final (se puede repetir; van en ese orden)')
     a = ap.parse_args()
 
     SALIDA.mkdir(parents=True, exist_ok=True)
@@ -58,8 +59,8 @@ def main() -> None:
         if c.cell_type == 'code':
             c.source = adaptar(c.source)
             c.outputs, c.execution_count = [], None
-    if a.extra:
-        bloques = a.extra.read_text(encoding='utf-8').split('\n# %%')[1:]
+    for extra in a.extra:
+        bloques = extra.read_text(encoding='utf-8').split('\n# %%')[1:]
         nb.cells += [nbformat.v4.new_code_cell('# %%' + b) for b in bloques]
     destino = SALIDA / f'{a.cuaderno.stem}_ejecutado.ipynb'
     log = (SALIDA / 'avance.log').open('a', encoding='utf-8')

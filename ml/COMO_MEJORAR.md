@@ -66,6 +66,34 @@ Reglas que no se cambian sin hablarlo con el equipo (AGENTS.md, sección 3):
 2. TabPFN: crear una cuenta en https://ux.priorlabs.ai, aceptar la licencia y poner `TABPFN_TOKEN` en el entorno. Nunca se sube el token.
 3. Agregar preguntas a la app solo si el modelo mejora con ellas en validación, y avisar a Isabella (`frontend/app/src/logic/`).
 
+## 4b. Versión 5: escrita, sin correr
+
+Las celdas v5 están en `experimentos_v5_mejoras.py`. Se escribieron en Colab y no se alcanzaron a correr, así que **no hay cifras de la v5**. Para correrlas después de la v4.1:
+
+```bash
+ml/.venv/Scripts/python ml/correr_notebook_local.py ml/notebooks/modelos_dengue_colab_v4.ipynb \
+    --extra ml/experimentos_v4_mejoras.py --extra ml/experimentos_v5_mejoras.py
+```
+
+| Celda | Qué hace | Frente a lo que ya hay | Qué esperar |
+| --- | --- | --- | --- |
+| A1 | Límite del canal en t+2..t+4 como variable, y entrenamiento final sin las semanas 49-52 del año anterior a la prueba | La misma idea que X1 (ya en producción, conectado 4.1.0). Corrige dos fugas pequeñas que X1 y la v4 tienen: X1 toma el límite de enero del año siguiente, que usa semanas posteriores a t; la v4 entrena con semanas cuya etiqueta mira la prueba | Cifras parecidas a X1, un poco más honestas. Si no le gana a X1 en validación, X1 se queda |
+| A2 | Reglas de alerta: cupo semanal (alertar solo al 50 % de municipios con más riesgo), presupuesto fijo e histéresis (dos semanas seguidas) | Nuevo. Ataca la meta que le falta al conectado: semanas de falsa alarma (6,9 frente a 6 o menos) | Menos falsas alarmas. **Límite:** si el 64,6 % de las semanas termina en brote, alertar como máximo el 50 % deja la sensibilidad en 0,77 o menos. El cupo solo sirve en la API y el panel, que ven todos los municipios; la app sin internet no |
+| A3 | Pronóstico de casos a 2, 3 y 4 semanas con intervalos (Gradient Boosting por cuantiles) frente a *naive* y *naive* estacional | Nuevo. Es un modelo distinto, no una variable más | Una serie con intervalo para el panel (`pronostico_2023_2024_v5.csv`). Su probabilidad de brote es orientativa: combina las semanas como independientes y usa un corte de 0,5 que no se eligió en validación |
+| A4 | Exporta la v5 solo si ganó en validación, y el límite del canal de 2025 por municipio (`canal_umbral_semana.json`) | El paquete del municipio necesitaría ese archivo para que la app use la variable nueva | Si la API usa la v5, hay que calcular las variables nuevas (contrato 1) |
+| B1 | SINAN de Brasil con PySUS 2.x y un espejo del FTP de DATASUS | La v4 lo intentó con la API vieja y falló | Solo en Colab o Linux |
+| B2 | TabPFN con token | Falló por licencia en la v4 | Licencia no comercial: se destila a Gradient Boosting para el ONNX |
+| B3 | Ensamble de los mejores modelos B, umbral con sensibilidad 0,90 en validación y calibración isotónica | X3 ya probó metas de 0,85, 0,90 y 0,92 | Más sensibilidad a cambio de precisión. El Brier calibrado no llega a la app: el ONNX no lleva la calibración |
+
+Al mezclarla con el repositorio se corrigió:
+
+- B3 entraba en recursión infinita si la celda se corría dos veces (envolvía `umbral_recall` sobre sí mismo).
+- A2 usaba `fillna(False)` sobre un desplazamiento por grupo; ahora usa `shift(1, fill_value=False)`.
+- La celda V4·B1 del cuaderno v5 deshacía el arreglo de numpy 2 (`None` en vez de `np.nan`). Se dejó la versión del repositorio.
+- `correr_notebook_local.py` acepta varios `--extra`, para correr X1 y la v5 en la misma sesión y compararlas.
+
+**¿Vamos por buen camino?** En el Modelo A, sí: la v5 sigue la misma línea que ya dio resultado (el límite futuro) y ataca lo que falta, las falsas alarmas. La meta del 50 % de semanas en alerta hay que hablarla, porque choca con la de sensibilidad. En el Modelo B, la v5 cambia de modelo y de umbral, pero ninguna alternativa ha pasado de ROC-AUC 0,72. Lo que falta son datos y variables (Brasil, más ciudades), no otro algoritmo.
+
 ## 5. Llevar un modelo nuevo a producción
 
 | Paso | Dónde | Quién |
