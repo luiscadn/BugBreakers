@@ -143,7 +143,7 @@ La API lee `ml/export/` directamente. Desplegar `develop` en Render basta para q
 
 ### El conectado en producción
 
-`modelo_riesgo_conectado` (4.1.0) usa 44 variables. Su definición está en el JSON, en `definicion_variables_nuevas`. Necesita:
+`modelo_riesgo_conectado` (4.2.0 desde el 5-dic; antes 4.1.0) usa 44 variables. Su definición está en el JSON, en `definicion_variables_nuevas`. Necesita:
 
 - Casos semanales del municipio hasta t-2.
 - Casos del departamento.
