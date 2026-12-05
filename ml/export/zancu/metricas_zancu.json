@@ -1,0 +1,71 @@
+{
+  "nota": "Frases redactadas para el proyecto, no preguntas de usuarios reales. Las cifras de la app completa (reglas + modelo + palabras clave) las calcula frontend/app/src/tests/app/zancu_modelo.test.ts.",
+  "frases": {
+    "entrenamiento": 597,
+    "prueba": 230,
+    "intenciones": 25
+  },
+  "alternativas": [
+    {
+      "alternativa": "Clase más frecuente",
+      "exactitud_validacion": 0.067,
+      "exactitud_prueba": 0.087,
+      "f1_macro_prueba": 0.0064
+    },
+    {
+      "alternativa": "Naive Bayes sobre palabras",
+      "exactitud_validacion": 0.5628,
+      "exactitud_prueba": 0.7826,
+      "f1_macro_prueba": 0.7764
+    },
+    {
+      "alternativa": "Regresión logística sobre palabras (C=3)",
+      "exactitud_validacion": 0.5963,
+      "exactitud_prueba": 0.8,
+      "f1_macro_prueba": 0.8004
+    },
+    {
+      "alternativa": "Regresión logística sobre n-gramas de letras (C=3)",
+      "exactitud_validacion": 0.6583,
+      "exactitud_prueba": 0.8391,
+      "f1_macro_prueba": 0.8495
+    },
+    {
+      "alternativa": "Regresión logística sobre palabras (C=10)",
+      "exactitud_validacion": 0.6097,
+      "exactitud_prueba": 0.8522,
+      "f1_macro_prueba": 0.8509
+    },
+    {
+      "alternativa": "Regresión logística sobre n-gramas de letras (C=10)",
+      "exactitud_validacion": 0.6616,
+      "exactitud_prueba": 0.8783,
+      "f1_macro_prueba": 0.8866
+    },
+    {
+      "alternativa": "Regresión logística sobre palabras (C=30)",
+      "exactitud_validacion": 0.5997,
+      "exactitud_prueba": 0.8478,
+      "f1_macro_prueba": 0.846
+    },
+    {
+      "alternativa": "Regresión logística sobre n-gramas de letras (C=30)",
+      "exactitud_validacion": 0.66,
+      "exactitud_prueba": 0.8696,
+      "f1_macro_prueba": 0.8763
+    }
+  ],
+  "elegida": "Regresión logística sobre n-gramas de letras (C=10)",
+  "umbrales": {
+    "tema": 0.48,
+    "alarma": 0.1373,
+    "criterio": "fijados con las predicciones fuera de muestra del entrenamiento (5 pliegues): tema = menor umbral con 90 % de aciertos entre lo aceptado; alarma = como mucho 3 % de frases que no son de alarma enviadas a urgencias"
+  },
+  "solo_modelo_en_prueba": {
+    "exactitud": 0.8783,
+    "acepta_%": 61.3,
+    "exactitud_en_lo_que_acepta": 0.9645,
+    "alarma_detectada_%": 87.5,
+    "falsa_alarma_%": 2.9
+  }
+}

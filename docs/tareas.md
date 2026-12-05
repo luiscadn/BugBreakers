@@ -352,6 +352,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 - [ ] Video de respaldo de la demo, por si falla el wifi.
 - [ ] Ensayo cronometrado con alguien externo.
 - [ ] Repartir las preguntas probables del jurado (tabla del documento de solución) entre los responsables de cada parte.
+- [x] Modelo de intención para el chat de Zancu (clasificador en el teléfono, comparado con las palabras clave). → `frontend/app/README.md`, sección "Modelo de intención de Zancu"; `ml/README.md`
 
 ### 6. Correcciones del panel (5-dic, repartidas con José David)
 
