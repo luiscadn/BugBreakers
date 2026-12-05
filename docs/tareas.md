@@ -259,7 +259,7 @@ En este orden. Cada hito desbloquea a los siguientes; quien lo cumple pone `✅`
 ### 5. Cierre: prueba final y presentación
 
 - [ ] Despertar la API (`/v1/salud`) antes de la prueba de punta a punta y 5 minutos antes de presentar.
-- [ ] Sección de datos del README: cómo reproducir desde cero, fuentes y el paso manual del DANE.
+- [x] Sección de datos del README: cómo reproducir desde cero, fuentes y problemas. Ya no hay paso manual del DANE (población desde la grilla). → `README.md`, sección "Datos"
 - [ ] Diapositiva de ingeniería de datos (C2): fuentes, pipeline y problemas encontrados con cantidades.
 - [ ] Hacer el merge `develop` → `main`, junto con María Juliana.
 
