@@ -373,6 +373,14 @@ Las mismas estadísticas de 3.4 en CSV, para informes. Mismos parámetros (`cod`
 - Columnas: `cod_divipola, municipio, anio, semana, evaluaciones_lugar, tests, tests_recomendacion, pct_recomendacion, signos_alarma, reportes_casos_en_zona, reportes_criadero, reportes_fumigacion_pendiente, pocos_datos`.
 - Los conteos ocultos van vacíos. Cada exportación queda en `Auditoria`.
 
+#### 3.7 bis `GET /v1/panel/exportar.xlsx`
+
+Las mismas filas y columnas de 3.7, en Excel. Mismos parámetros y permisos (`403` si el municipio no es del usuario).
+
+- Responde `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` con `filename="estadisticas_<cod>_<desde>_<hasta>.xlsx"`.
+- Hoja «Estadísticas»: encabezado fijo y con filtro; los números van como números y los conteos ocultos como celdas vacías. Hoja «Notas»: periodo, municipio y las reglas de privacidad.
+- Queda en `Auditoria` con `accion = "exportar_xlsx"`.
+
 ## 4. Lote de `/v1/sync` · José David y Luis
 
 **Estado: acordado y alineado con `backend/app/features/sync/router.py` (4-dic).**

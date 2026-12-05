@@ -248,3 +248,18 @@ def test_mapa_prefiere_la_ultima_emision_del_conectado(client, admin, monkeypatc
                 synchronize_session=False)
             db.query(m.PrediccionRiesgo).filter_by(anio=2026).delete(synchronize_session=False)
             db.commit()
+
+
+def test_exportar_xlsx(client, entidad):
+    """Mismas filas que el CSV, en Excel: números como números, ocultos vacíos y hoja de notas."""
+    import io
+    from openpyxl import load_workbook
+    r = client.get("/v1/panel/exportar.xlsx?cod=76834", headers=entidad)
+    assert r.status_code == 200 and "spreadsheetml" in r.headers["content-type"]
+    assert r.headers["content-disposition"].endswith('.xlsx"')
+    libro = load_workbook(io.BytesIO(r.content))
+    assert libro.sheetnames == ["Estadísticas", "Notas"]
+    filas = list(libro["Estadísticas"].iter_rows(values_only=True))
+    assert filas[0][:4] == ("cod_divipola", "municipio", "anio", "semana")
+    assert filas[1][0] == "76834" and filas[1][5] == 6 and filas[1][8] is None and filas[1][-1] == "si"
+    assert client.get("/v1/panel/exportar.xlsx?cod=76001", headers=entidad).status_code == 403  # Cali no es suyo

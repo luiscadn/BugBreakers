@@ -207,6 +207,24 @@ COLUMNAS_CSV = ["cod_divipola", "municipio", "anio", "semana", "evaluaciones_lug
                 "reportes_fumigacion_pendiente", "pocos_datos"]
 
 
+def _filas_exportar(db: Session, u: dict, cod: str | None, desde: dt.date, hasta: dt.date) -> list[list]:
+    """Una fila por municipio y semana, en el orden de COLUMNAS_CSV. Los conteos ocultos (1 a 4) van en None."""
+    nombres = {m.cod_divipola: m.nombre for m in db.scalars(select(Municipio))}
+    filas = []
+    for (c, anio, semana), f in sorted(_semanas(*_registros(db, u, cod, desde, hasta)).items()):
+        p = _publica(f)
+        filas.append([c, nombres.get(c, ""), anio, semana, p["evaluaciones_lugar"], p["tests"], p["tests_recomendacion"],
+                      p["pct_recomendacion"], p["signos_alarma"], *(p["reportes"][t] for t in TIPOS_REPORTE),
+                      "si" if p["pocos_datos"] else "no"])
+    return filas
+
+
+def _auditar_exportacion(db: Session, u: dict, formato: str, cod: str | None, desde: dt.date, hasta: dt.date) -> None:
+    db.add(Auditoria(usuario_id=int(u["sub"]), accion=f"exportar_{formato}",
+                     detalle={"cod": cod, "desde": desde.isoformat(), "hasta": hasta.isoformat()}))
+    db.commit()
+
+
 @router.get("/exportar.csv")
 def exportar(
     cod: str | None = Query(None, pattern=r"^\d{5}$"),
@@ -216,23 +234,68 @@ def exportar(
     db: Session = Depends(get_db),
 ) -> Response:
     desde, hasta = _rango(desde, hasta)
-    nombres = {m.cod_divipola: m.nombre for m in db.scalars(select(Municipio))}
     salida = io.StringIO()
     w = csv.writer(salida, lineterminator="\n")
     w.writerow(COLUMNAS_CSV)
-    for (c, anio, semana), f in sorted(_semanas(*_registros(db, u, cod, desde, hasta)).items()):
-        p = _publica(f)
-        fila = [c, nombres.get(c, ""), anio, semana, p["evaluaciones_lugar"], p["tests"], p["tests_recomendacion"],
-                p["pct_recomendacion"], p["signos_alarma"], *(p["reportes"][t] for t in TIPOS_REPORTE),
-                "si" if p["pocos_datos"] else "no"]
+    for fila in _filas_exportar(db, u, cod, desde, hasta):
         w.writerow(["" if x is None else x for x in fila])  # los conteos ocultos van vacíos
-    db.add(Auditoria(usuario_id=int(u["sub"]), accion="exportar_csv",
-                     detalle={"cod": cod, "desde": desde.isoformat(), "hasta": hasta.isoformat()}))
-    db.commit()
+    _auditar_exportacion(db, u, "csv", cod, desde, hasta)
     archivo = f"estadisticas_{cod or 'todos'}_{desde}_{hasta}.csv"
     # BOM para que Excel abra bien las tildes.
     return Response("﻿" + salida.getvalue(), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{archivo}"'})
+
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+@router.get("/exportar.xlsx")
+def exportar_xlsx(
+    cod: str | None = Query(None, pattern=r"^\d{5}$"),
+    desde: dt.date | None = None,
+    hasta: dt.date | None = None,
+    u: dict = Depends(_entidad),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Lo mismo que exportar.csv, en Excel: números como números, encabezado fijo y una hoja «Notas»."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+
+    desde, hasta = _rango(desde, hasta)
+    filas = _filas_exportar(db, u, cod, desde, hasta)
+    libro = Workbook()
+    hoja = libro.active
+    hoja.title = "Estadísticas"
+    hoja.append(COLUMNAS_CSV)
+    for celda in hoja[1]:
+        celda.font = Font(bold=True, color="FFFFFF")
+        celda.fill = PatternFill("solid", fgColor="02484B")
+    for fila in filas:
+        hoja.append(fila)  # None queda como celda vacía: conteo oculto
+    hoja.freeze_panes = "A2"
+    hoja.auto_filter.ref = hoja.dimensions
+    for i, nombre in enumerate(COLUMNAS_CSV, start=1):
+        largo = max([len(nombre)] + [len(str(f[i - 1])) for f in filas if f[i - 1] is not None])
+        hoja.column_dimensions[hoja.cell(1, i).column_letter].width = min(largo + 2, 40)
+    notas = libro.create_sheet("Notas")
+    for linea in (
+        ["Alerta Dengue · estadísticas del panel"],
+        ["Periodo", f"{desde} a {hasta}"],
+        ["Municipio", cod or "todos los permitidos para tu usuario"],
+        ["Generado", dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")],
+        [],
+        ["Una fila por municipio y semana epidemiológica. Solo conteos: sin datos de personas ni ubicaciones."],
+        ["Los grupos de 1 a 4 registros van vacíos y la columna pocos_datos dice «si», para que nadie sea identificado."],
+        ["Si el periodo incluye datos de demostración (rotulados SIMULADO en el panel), van mezclados: no usar en un informe oficial."],
+    ):
+        notas.append(linea)
+    notas["A1"].font = Font(bold=True, size=13)
+    notas.column_dimensions["A"].width = 18
+    salida = io.BytesIO()
+    libro.save(salida)
+    _auditar_exportacion(db, u, "xlsx", cod, desde, hasta)
+    archivo = f"estadisticas_{cod or 'todos'}_{desde}_{hasta}.xlsx"
+    return Response(salida.getvalue(), media_type=XLSX, headers={"Content-Disposition": f'attachment; filename="{archivo}"'})
 
 
 # ---------- 3.3 serie del municipio ----------
