@@ -142,7 +142,9 @@ export default function RankingMapaPage() {
   const propios = paso === 0 || paso === 1 ? null : propiosSesion
   const mios = useMemo(() => municipios.filter((x) => esPropio(x.cod, propios)), [municipios, propios])
   const enAmbito = useMemo(() => (depto ? mios.filter((m) => m.cod_dpto === depto) : mios), [mios, depto])
-  const pintor = useMemo(() => crearPintor(modo, enAmbito), [modo, enAmbito])
+  // Una entidad tiene 1 a 3 municipios: una escala calculada solo con ellos los deja casi de un solo color. Se pintan
+  // con la escala del país, así el color significa lo mismo para todos; el administrador sigue con la del ámbito.
+  const pintor = useMemo(() => crearPintor(modo, propiosSesion ? municipios : enAmbito), [modo, propiosSesion, municipios, enAmbito])
   const ranking = useMemo(() => crearRanking(enAmbito, modo), [enAmbito, modo])
   const centrosPorMunicipio = useMemo(() => {
     const c: Record<string, number> = {}
@@ -189,14 +191,14 @@ export default function RankingMapaPage() {
       : `${VISTAS.modelo.sello} · semana ${r?.modelo.semana ?? '–'} de ${r?.modelo.anio ?? '–'}`
 
   // --- Cámara ---
-  const encuadrar = (g: GeoJSON.Geometry, pitch: number) => {
+  const encuadrar = (g: GeoJSON.Geometry, pitch: number, maxZoom = 13.5) => {
     const [o, s, e, n] = caja(g)
-    mapa.current?.fitBounds([[o, s], [e, n]], { padding: 60, pitch, duration: 1200, maxZoom: 13.5 })
+    mapa.current?.fitBounds([[o, s], [e, n]], { padding: 60, pitch, duration: 1200, maxZoom })
   }
   // Una entidad vuelve a sus municipios, no al país.
   const encuadrarPropios = () => {
     const mias = (geoMun.data?.features ?? []).filter((x) => propiosSesion?.has(x.properties.cod_mpio))
-    if (mias.length) encuadrar({ type: 'GeometryCollection', geometries: mias.map((x) => x.geometry) }, 0)
+    if (mias.length) encuadrar({ type: 'GeometryCollection', geometries: mias.map((x) => x.geometry) }, 0, 9)
     else mapa.current?.flyTo({ ...COLOMBIA, duration: 1200 })
   }
   const irADepto = (cod: string | null, conCamara = true) => {
@@ -250,14 +252,14 @@ export default function RankingMapaPage() {
     }
   }, [])
 
-  // Al abrir el mapa, una entidad entra a su municipio (el de más casos si tiene varios) y luego alterna
-  // entre los suyos con el selector «Municipio».
+  // Al abrir el mapa, una entidad ve todos sus municipios a la vez (con los vecinos en gris de contexto) y luego entra
+  // a cada uno con el selector «Municipio». Entrar directo a uno lo llenaba de un solo color y parecía vacío.
   const encuadreInicial = useRef(false)
   useEffect(() => {
     if (!listo || !geoMun.data || !propiosSesion || !mios.length || encuadreInicial.current) return
     encuadreInicial.current = true
-    irAMunicipio(crearRanking(mios, 'casos_anio', 1)[0]?.cod ?? mios[0].cod)
-    // irAMunicipio se recrea en cada render; solo usa lo que ya está en la lista
+    encuadrarPropios()
+    // encuadrarPropios se recrea en cada render; solo usa lo que ya está en la lista
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listo, geoMun.data, propiosSesion, mios])
 
@@ -650,7 +652,7 @@ export default function RankingMapaPage() {
               <div className="rampa" style={{ background: `linear-gradient(90deg, ${RAMPA.map(rgb).join(',')})` }} />
               <div className="extremos">
                 <span>{modo === 'semanas_sobre_canal_4s' || modo === 'anios_con_brote_5' ? '0' : 'menos'}</span>
-                <span>{modo === 'semanas_sobre_canal_4s' ? 'semanas sobre el canal' : modo === 'anios_con_brote_5' ? 'años con brote' : 'por posición entre los visibles'}</span>
+                <span>{modo === 'semanas_sobre_canal_4s' ? 'semanas sobre el canal' : modo === 'anios_con_brote_5' ? 'años con brote' : propiosSesion ? 'por posición en el país' : 'por posición entre los visibles'}</span>
                 <span>{modo === 'semanas_sobre_canal_4s' ? '4' : modo === 'anios_con_brote_5' ? '5' : 'más'}</span>
               </div>
               <span><i style={{ background: rgb(RGB_NIVEL.sin_datos) }} />sin dato</span>
@@ -660,7 +662,13 @@ export default function RankingMapaPage() {
           {!esModelo && capas.calor && <small>Mancha: concentración de casos recientes</small>}
           {capas.agua && <span><i className="circ" style={{ background: 'rgb(37,99,200)' }} />Inundación o creciente ({agua.data?.desde} a {agua.data?.hasta})</span>}
           {capas.centros && <span><i className="circ" style={{ background: 'rgb(123,75,160)' }} />Hospital o clínica</span>}
-          {capas.comunas && comunasCiudad.length > 0 && <small>Comunas: personas (Censo 2018), de menos a más</small>}
+          {capas.comunas && comunasCiudad.length > 0 && (
+            <>
+              <b>Comunas: personas que viven ahí (Censo 2018)</b>
+              <div className="rampa" style={{ background: `linear-gradient(90deg, ${RAMPA.map(rgb).join(',')})` }} />
+              <div className="extremos"><span>menos</span><span>exposición, no riesgo</span><span>más</span></div>
+            </>
+          )}
         </div>
 
         {paso >= 0 && (
