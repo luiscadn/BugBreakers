@@ -1,208 +1,306 @@
-// Gestión de reportes (P3): mapa por celdas de ~1 km, lista y cambio de estado con motivo.
+// Gestión de reportes (P3): resumen, filtros, mapa por celdas de ~1 km, lista y cambio de estado con motivo.
 // Datos: GET /v1/panel/reportes y PATCH /v1/panel/reportes/{id} (contrato 3.5 y 3.6).
-import { lazy, Suspense, useCallback, useMemo, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../shared/api'
-import { titulo } from '../../shared/municipios'
-import { celdas as agrupar } from './celdas'
-
-// El mapa se descarga aparte (MapLibre + deck.gl), como en el mapa nacional.
-const MapaReportes = lazy(() => import('./MapaReportes'))
-import Simulado from '../../shared/ui/Simulado'
+import { titulo, useMisMunicipios } from '../../shared/municipios'
 import Etiqueta from '../../shared/ui/Etiqueta'
-import Pagina from '../../shared/ui/Pagina'
-import Tabla from '../../shared/ui/Tabla'
-import Tarjeta from '../../shared/ui/Tarjeta'
+import Icono from '../../shared/ui/Icono'
+import Indicador from '../../shared/ui/Indicador'
+import Simulado from '../../shared/ui/Simulado'
+import { useComunas } from '../ranking-mapa/datosMapa'
+import CajonReporte from './CajonReporte'
+import { celdas as agrupar } from './celdas'
+import { ESTADOS, SIGUIENTES, TIPOS, TONOS, type Estado, type Reporte, type Respuesta, type Tipo } from './tipos'
+import { celdaEnComuna } from './zona'
+import './Reportes.css'
 
-type Estado = 'recibido' | 'verificado' | 'atendido' | 'descartado'
-type Tipo = 'casos_en_zona' | 'criadero' | 'fumigacion_pendiente'
-type Reporte = {
-  id: string
-  tipo: Tipo
-  cod_divipola: string
-  municipio: string | null
-  celda_geo: string | null
-  descripcion: string | null
-  creado_en: string
-  estado: Estado
-  motivo_estado: string | null
-  actualizado_en: string | null
-  simulado: boolean
-}
-type Respuesta = { total: number; pagina: number; tamano: number; simulado: boolean; reportes: Reporte[] }
+// El mapa se descarga aparte (MapLibre + deck.gl), como el mapa nacional.
+const MapaReportes = lazy(() => import('./MapaReportes'))
 
-const ESTADOS: Record<Estado, string> = { recibido: 'Recibido', verificado: 'Verificado', atendido: 'Atendido', descartado: 'Descartado' }
-const TIPOS: Record<Tipo, string> = { casos_en_zona: 'Casos en la zona', criadero: 'Criadero o foco', fumigacion_pendiente: 'Fumigación pendiente' }
-// Mismas transiciones que valida la API.
-const SIGUIENTES: Record<Estado, { a: Estado; texto: string }[]> = {
-  recibido: [{ a: 'verificado', texto: 'Verificar' }, { a: 'descartado', texto: 'Descartar' }],
-  verificado: [{ a: 'atendido', texto: 'Marcar atendido' }, { a: 'descartado', texto: 'Descartar' }],
-  atendido: [],
-  descartado: [],
-}
-const TONOS: Record<Estado, 'aviso' | 'info' | 'ok' | 'neutro'> = { recibido: 'aviso', verificado: 'info', atendido: 'ok', descartado: 'neutro' }
-const TAMANO = 25
-// El mapa pide hasta 200 reportes con los mismos filtros (el máximo que acepta la API).
-const TAMANO_MAPA = 200
-const fecha = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' })
+// shortcut: se piden los 200 reportes más recientes del filtro (el máximo de la API) y la búsqueda, la zona,
+// la celda y las páginas se resuelven en el navegador. Si un filtro tiene más de 200, se avisa en pantalla.
+const TOPE = 200
+const POR_PAGINA = 20
+const dia = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium' })
+const hora = new Intl.DateTimeFormat('es-CO', { timeStyle: 'short' })
+const numero = new Intl.NumberFormat('es-CO')
+
+/** Cuántos reportes hay en un estado: se pide una sola fila y se lee el total. */
+const useTotal = (estado: Estado | '') =>
+  useQuery({ queryKey: ['reportes', 'total', estado], queryFn: () => api<Respuesta>(`/v1/panel/reportes?tamano=1${estado && `&estado=${estado}`}`) })
 
 export default function ReportesPage() {
   const [estado, setEstado] = useState<Estado | ''>('recibido')
   const [tipo, setTipo] = useState<Tipo | ''>('')
+  const [cod, setCod] = useState('')
+  const [comuna, setComuna] = useState('')
+  const [celda, setCelda] = useState<string | null>(null)
+  const [busqueda, setBusqueda] = useState('')
   const [pagina, setPagina] = useState(1)
-  const [cambio, setCambio] = useState<{ reporte: Reporte; a: Estado } | null>(null)
-  const [motivo, setMotivo] = useState('')
+  const [abierto, setAbierto] = useState<{ id: string; destino: Estado | null } | null>(null)
+  const [aviso, setAviso] = useState('')
   const consultas = useQueryClient()
+  const { municipios } = useMisMunicipios()
+  const comunasGeo = useComunas()
 
-  const parametros = new URLSearchParams({ pagina: String(pagina), tamano: String(TAMANO) })
+  const parametros = new URLSearchParams({ pagina: '1', tamano: String(TOPE) })
   if (estado) parametros.set('estado', estado)
   if (tipo) parametros.set('tipo', tipo)
+  if (cod) parametros.set('cod', cod)
   const lista = useQuery({
-    queryKey: ['reportes', estado, tipo, pagina],
+    queryKey: ['reportes', 'lista', estado, tipo, cod],
     queryFn: () => api<Respuesta>(`/v1/panel/reportes?${parametros}`),
   })
-  const [celda, setCelda] = useState<string | null>(null)
-  const paramMapa = new URLSearchParams({ pagina: '1', tamano: String(TAMANO_MAPA) })
-  if (estado) paramMapa.set('estado', estado)
-  if (tipo) paramMapa.set('tipo', tipo)
-  const enMapa = useQuery({
-    queryKey: ['reportes', 'mapa', estado, tipo],
-    queryFn: () => api<Respuesta>(`/v1/panel/reportes?${paramMapa}`),
-  })
-  const zonas = useMemo(() => agrupar(enMapa.data?.reportes ?? []), [enMapa.data])
-  const elegirCelda = useCallback((id: string | null) => { setCelda(id); setCambio(null) }, [])
-  // Con una zona elegida, la tabla muestra los reportes de esa celda (sin paginar); si no, la página actual.
-  const filas = celda ? (enMapa.data?.reportes ?? []).filter((r) => r.celda_geo === celda) : (lista.data?.reportes ?? [])
+  const totales = { todos: useTotal(''), recibido: useTotal('recibido'), verificado: useTotal('verificado'), atendido: useTotal('atendido') }
+
+  // Comunas del municipio elegido: son las opciones del filtro de zona.
+  const comunas = useMemo(
+    () => (cod ? (comunasGeo.data?.features ?? []).filter((f) => f.properties.cod_mpio === cod) : [])
+      .sort((a, b) => a.properties.nombre.localeCompare(b.properties.nombre, 'es', { numeric: true })),
+    [comunasGeo.data, cod],
+  )
+  const comunaElegida = comunas.find((f) => f.properties.id === comuna)
+  const zonaDe = useCallback(
+    (r: Reporte) => comunas.find((f) => celdaEnComuna(r.celda_geo, f.geometry))?.properties,
+    [comunas],
+  )
+
+  // Filtros que resuelve el navegador sobre lo ya cargado: zona (comuna), celda del mapa y texto.
+  const cargados = lista.data?.reportes ?? []
+  const enZona = useMemo(
+    () => (comunaElegida ? cargados.filter((r) => celdaEnComuna(r.celda_geo, comunaElegida.geometry)) : cargados),
+    [cargados, comunaElegida],
+  )
+  const visibles = useMemo(() => {
+    const texto = busqueda.trim().toLocaleLowerCase('es')
+    return enZona.filter((r) =>
+      (!celda || r.celda_geo === celda) &&
+      (!texto || `${TIPOS[r.tipo]?.texto} ${r.municipio ?? ''} ${r.descripcion ?? ''} ${r.id}`.toLocaleLowerCase('es').includes(texto)))
+  }, [enZona, celda, busqueda])
+  const zonasMapa = useMemo(() => agrupar(enZona), [enZona])
+  const paginas = Math.max(1, Math.ceil(visibles.length / POR_PAGINA))
+  const enPagina = visibles.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA)
+  const reporteAbierto = abierto ? cargados.find((r) => r.id === abierto.id) : undefined
 
   const guardar = useMutation({
-    mutationFn: () =>
-      api<Reporte>(`/v1/panel/reportes/${cambio!.reporte.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ estado: cambio!.a, motivo: motivo.trim() }),
-      }),
-    onSuccess: () => {
-      setCambio(null)
-      setMotivo('')
+    mutationFn: ({ id, a, motivo }: { id: string; a: Estado; motivo: string }) =>
+      api<Reporte>(`/v1/panel/reportes/${id}`, { method: 'PATCH', body: JSON.stringify({ estado: a, motivo }) }),
+    onSuccess: (r) => {
+      setAbierto(null)
+      setAviso(r.estado === 'verificado'
+        ? 'Reporte verificado: ya cuenta como señal. Cuando se intervenga, márcalo como atendido.'
+        : `Reporte marcado como ${ESTADOS[r.estado].toLocaleLowerCase('es')}`)
       consultas.invalidateQueries({ queryKey: ['reportes'] })
     },
   })
+  useEffect(() => {
+    if (!aviso) return
+    const t = window.setTimeout(() => setAviso(''), 4000)
+    return () => window.clearTimeout(t)
+  }, [aviso])
 
+  // Cualquier cambio de filtro vuelve a la primera página y suelta la celda del mapa.
   const filtrar = (cambiar: () => void) => {
     cambiar()
     setPagina(1)
-    setCambio(null)
     setCelda(null)
   }
-  const enviar = (e: FormEvent) => {
-    e.preventDefault()
-    guardar.mutate()
+  const elegirCelda = useCallback((id: string | null) => { setCelda(id); setPagina(1) }, [])
+  const limpiar = () => filtrar(() => { setEstado(''); setTipo(''); setCod(''); setComuna(''); setBusqueda('') })
+  const abrir = (r: Reporte, destino: Estado | null = null) => { guardar.reset(); setAbierto({ id: r.id, destino }) }
+
+  // Filtros activos, cada uno con su forma de quitarlo.
+  const activos = [
+    estado && { clave: 'estado', texto: `Estado: ${ESTADOS[estado]}`, quitar: () => setEstado('') },
+    tipo && { clave: 'tipo', texto: `Tipo: ${TIPOS[tipo].texto}`, quitar: () => setTipo('') },
+    cod && { clave: 'cod', texto: `Municipio: ${titulo(municipios.find((m) => m.cod_divipola === cod)?.nombre ?? cod)}`, quitar: () => { setCod(''); setComuna('') } },
+    comunaElegida && { clave: 'zona', texto: `Zona: ${titulo(comunaElegida.properties.nombre)}`, quitar: () => setComuna('') },
+    celda && { clave: 'celda', texto: `Celda del mapa: ${celda}`, quitar: () => setCelda(null) },
+    busqueda.trim() && { clave: 'texto', texto: `Texto: «${busqueda.trim()}»`, quitar: () => setBusqueda('') },
+  ].filter((x): x is { clave: string; texto: string; quitar: () => void } => Boolean(x))
+
+  const descargar = () => {
+    const celdaCsv = (v: string) => `"${v.replace(/"/g, '""')}"`
+    const filas = visibles.map((r) => [r.id, r.creado_en, TIPOS[r.tipo]?.texto ?? r.tipo, r.cod_divipola, r.municipio ?? '', zonaDe(r)?.nombre ?? '', r.celda_geo ?? '', ESTADOS[r.estado], r.descripcion ?? '', r.simulado ? 'si' : 'no'])
+    const csv = [['id', 'recibido', 'tipo', 'cod_divipola', 'municipio', 'zona', 'celda', 'estado', 'descripcion', 'simulado'], ...filas].map((f) => f.map(celdaCsv).join(';')).join('\n')
+    const enlace = document.createElement('a')
+    enlace.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }))
+    enlace.download = `reportes_${cod || 'todos'}_${estado || 'todos'}.csv`
+    enlace.click()
+    URL.revokeObjectURL(enlace.href)
   }
-  const paginas = lista.data ? Math.max(1, Math.ceil(lista.data.total / TAMANO)) : 1
+
+  const haySimulado = lista.data?.simulado || Object.values(totales).some((t) => t.data?.simulado)
+  const total = (t: { data?: Respuesta }) => (t.data ? numero.format(t.data.total) : '…')
 
   return (
-    <Pagina
-      titulo="Gestión de reportes"
-      descripcion="Reportes anónimos de la comunidad. No son casos confirmados y no cuentan como señal hasta ser verificados."
-    >
-      <div className="filtros">
-        <label>
-          Estado
-          <select value={estado} onChange={(e) => filtrar(() => setEstado(e.target.value as Estado | ''))}>
-            <option value="">Todos</option>
-            {Object.entries(ESTADOS).map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
-          </select>
-        </label>
-        <label>
-          Tipo
-          <select value={tipo} onChange={(e) => filtrar(() => setTipo(e.target.value as Tipo | ''))}>
-            <option value="">Todos</option>
-            {Object.entries(TIPOS).map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
-          </select>
-        </label>
+    <div className="reportes">
+      <section className="reportes-hero">
+        <div>
+          <p className="antetitulo"><i /> <b>Centro de gestión</b> {haySimulado && <>· <Simulado /></>}</p>
+          <h1>Reportes que impulsan <em>acciones en territorio</em></h1>
+          <p>Revisa las señales anónimas de la comunidad, valida su contexto y coordina una respuesta oportuna.</p>
+          <div className="reportes-hero-acciones">
+            <a href="#bandeja" className="btn btn-primario" onClick={() => filtrar(() => setEstado('recibido'))}>Revisar pendientes <Icono nombre="flecha" /></a>
+            {lista.dataUpdatedAt > 0 && <span><Icono nombre="reloj" /> Actualizado a las {hora.format(lista.dataUpdatedAt)}</span>}
+          </div>
+        </div>
+        <div className="reportes-hero-imagen" role="img" aria-label="Ilustración: una trabajadora de salud revisa señales de la comunidad en un mapa">
+          <p className="tarjeta-flotante"><span><Icono nombre="check" /></span><strong>{total(totales.verificado)} verificados</strong><small>en total</small></p>
+        </div>
+      </section>
+
+      <div className="rejilla-indicadores">
+        <Indicador icono="documento" etiqueta="Reportes recibidos" valor={total(totales.todos)} nota="En tus municipios" simulado={totales.todos.data?.simulado} />
+        <Indicador icono="reloj" tono="alerta" etiqueta="Por verificar" valor={total(totales.recibido)} nota="Requieren revisión" simulado={totales.recibido.data?.simulado} />
+        <Indicador icono="check" tono="info" etiqueta="Verificados" valor={total(totales.verificado)} nota="Ya cuentan como señal" simulado={totales.verificado.data?.simulado} />
+        <Indicador icono="personas" tono="ok" etiqueta="Atendidos" valor={total(totales.atendido)} nota="Intervención registrada" simulado={totales.atendido.data?.simulado} />
       </div>
 
-      <Suspense fallback={<p className="pista">Cargando mapa…</p>}>
-        <MapaReportes celdas={zonas} elegida={celda} alElegir={elegirCelda} />
-      </Suspense>
-      {enMapa.data && (
-        <p className="pista">
-          {zonas.length} zonas en el mapa
-          {enMapa.data.total > TAMANO_MAPA && ` · se muestran los ${TAMANO_MAPA} reportes más recientes de ${enMapa.data.total}`}
-          {enMapa.data.reportes.some((r) => !r.celda_geo) && ' · los reportes sin zona solo están en la lista'}
-        </p>
-      )}
-
-      {lista.isPending && <p>Cargando…</p>}
-      {lista.error && <p role="alert" className="error">{lista.error.message}</p>}
-      {lista.data && filas.length === 0 && <p>No hay reportes con ese filtro.</p>}
-
-      {lista.data && filas.length > 0 && (
-        <>
-          <Tarjeta
-            titulo="Reportes"
-            descripcion={celda
-              ? `${filas.length} ${filas.length === 1 ? 'reporte' : 'reportes'} en la zona ${celda} · zona de cerca de 1 km, nunca un punto exacto`
-              : `${lista.data.total} encontrados · página ${pagina} de ${paginas} · la ubicación es una zona de cerca de 1 km, nunca un punto exacto`}
-            relleno={false}
-          >
-          {celda && (
-            <p className="pista zona-elegida">
-              Solo la zona elegida en el mapa.
-              <button type="button" className="btn btn-secundario btn-chico" onClick={() => setCelda(null)}>Ver todos</button>
-            </p>
-          )}
-          <Tabla>
-              <thead>
-                <tr><th>Recibido</th><th>Tipo</th><th>Municipio y zona</th><th>Descripción</th><th>Estado</th><th>Acción</th></tr>
-              </thead>
-              <tbody>
-                {filas.map((r) => (
-                  <tr key={r.id}>
-                    <td>{fecha.format(new Date(r.creado_en))}</td>
-                    <td>{TIPOS[r.tipo] ?? r.tipo} {r.simulado && <Simulado />}</td>
-                    <td>{r.municipio ? titulo(r.municipio) : r.cod_divipola}<br /><small>{r.celda_geo ?? 'sin zona'}</small></td>
-                    <td>{r.descripcion ?? <em>Sin descripción</em>}</td>
-                    <td>
-                      <Etiqueta tono={TONOS[r.estado]}>{ESTADOS[r.estado]}</Etiqueta>
-                      {r.motivo_estado && <><br /><small>{r.motivo_estado}</small></>}
-                    </td>
-                    <td className="acciones">
-                      {SIGUIENTES[r.estado].length === 0 && <small>Cerrado</small>}
-                      {SIGUIENTES[r.estado].map((s) => (
-                        <button key={s.a} type="button" className="btn btn-secundario btn-chico" onClick={() => { setCambio({ reporte: r, a: s.a }); setMotivo(''); guardar.reset() }}>
-                          {s.texto}
-                        </button>
-                      ))}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-          </Tabla>
-          </Tarjeta>
-          {!celda && <div className="paginas">
-            <button type="button" className="btn btn-secundario btn-chico" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>← Anterior</button>
-            <button type="button" className="btn btn-secundario btn-chico" disabled={pagina >= paginas} onClick={() => setPagina(pagina + 1)}>Siguiente →</button>
-          </div>}
-        </>
-      )}
-
-      {cambio && (
-        <form className="cambio-estado" onSubmit={enviar}>
-          <h2>Pasar a «{ESTADOS[cambio.a]}»</h2>
-          <p>{TIPOS[cambio.reporte.tipo]} · {cambio.reporte.descripcion ?? 'sin descripción'}</p>
-          <label>
-            Motivo (obligatorio, queda en la auditoría)
-            <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} minLength={5} maxLength={280} required rows={3} autoFocus />
-          </label>
-          {guardar.error && <p role="alert" className="error">{guardar.error.message}</p>}
-          <div className="paginas">
-            <button type="submit" className="btn btn-primario" disabled={guardar.isPending || motivo.trim().length < 5}>
-              {guardar.isPending ? 'Guardando…' : 'Guardar cambio'}
-            </button>
-            <button type="button" className="btn btn-secundario" onClick={() => setCambio(null)}>Cancelar</button>
+      <section className="bandeja" id="bandeja">
+        <header className="bandeja-cabecera">
+          <div>
+            <span className="rotulo">Bandeja territorial</span>
+            <h2>Gestión de reportes</h2>
+            <p>La ubicación es una zona aproximada de 1 km, nunca un punto exacto. No son casos confirmados.</p>
           </div>
-        </form>
+          <button type="button" className="btn btn-secundario" onClick={descargar} disabled={visibles.length === 0}><Icono nombre="descargar" /> Descargar CSV</button>
+        </header>
+
+        <div className="bandeja-filtros">
+          <label className="campo-buscar">
+            <Icono nombre="buscar" />
+            <span className="solo-lectores">Buscar en los reportes</span>
+            <input type="search" value={busqueda} onChange={(e) => filtrar(() => setBusqueda(e.target.value))} placeholder="Buscar por municipio, tipo o descripción…" />
+          </label>
+          <label>
+            <span>Estado</span>
+            <select value={estado} onChange={(e) => filtrar(() => setEstado(e.target.value as Estado | ''))}>
+              <option value="">Todos</option>
+              {Object.entries(ESTADOS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+            </select>
+          </label>
+          <label>
+            <span>Tipo de reporte</span>
+            <select value={tipo} onChange={(e) => filtrar(() => setTipo(e.target.value as Tipo | ''))}>
+              <option value="">Todos</option>
+              {Object.entries(TIPOS).map(([v, t]) => <option key={v} value={v}>{t.texto}</option>)}
+            </select>
+          </label>
+          <label>
+            <span>Municipio</span>
+            {municipios.length > 0 && municipios.length <= 60 ? (
+              <select value={cod} onChange={(e) => filtrar(() => { setCod(e.target.value); setComuna('') })}>
+                <option value="">Todos</option>
+                {municipios.map((m) => <option key={m.cod_divipola} value={m.cod_divipola}>{titulo(m.nombre)}</option>)}
+              </select>
+            ) : (
+              // Administración ve los 1.122: se escribe el código en vez de recorrer una lista enorme.
+              <input value={cod} inputMode="numeric" placeholder="Código DANE (5 dígitos)"
+                onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 5); if (v.length === 5 || v === '') filtrar(() => { setCod(v); setComuna('') }) }} />
+            )}
+          </label>
+          <label>
+            <span>Zona</span>
+            <select value={comuna} disabled={comunas.length === 0} onChange={(e) => filtrar(() => setComuna(e.target.value))}>
+              <option value="">{!cod ? 'Elige un municipio' : comunas.length ? 'Todas' : 'Sin comunas en el mapa'}</option>
+              {comunas.map((f) => <option key={f.properties.id} value={f.properties.id}>{titulo(f.properties.nombre)}</option>)}
+            </select>
+          </label>
+        </div>
+
+        {activos.length > 0 && (
+          <div className="filtros-activos" aria-label="Filtros activos">
+            {activos.map((f) => (
+              <button key={f.clave} type="button" onClick={() => filtrar(f.quitar)} aria-label={`Quitar el filtro ${f.texto}`}>{f.texto} <Icono nombre="cerrar" /></button>
+            ))}
+            <button type="button" className="limpiar" onClick={limpiar}>Limpiar filtros</button>
+          </div>
+        )}
+
+        <Suspense fallback={<p className="pista">Cargando mapa…</p>}>
+          <MapaReportes celdas={zonasMapa} elegida={celda} alElegir={elegirCelda} />
+        </Suspense>
+
+        <p className="bandeja-meta" role="status">
+          <strong>{numero.format(visibles.length)}</strong> {visibles.length === 1 ? 'reporte visible' : 'reportes visibles'} · página {pagina} de {paginas}
+          {lista.data && lista.data.total > TOPE && <> · se cargaron los {TOPE} más recientes de {numero.format(lista.data.total)}: afina los filtros para ver el resto</>}
+          {comunaElegida && <> · la zona se calcula con el centro de cada celda</>}
+        </p>
+
+        {lista.isPending && <p className="pista">Cargando reportes…</p>}
+        {lista.error && <p role="alert" className="error">{lista.error.message}</p>}
+
+        {lista.data && visibles.length === 0 && (
+          <div className="sin-reportes">
+            <span><Icono nombre="buscar" /></span>
+            <strong>No encontramos reportes</strong>
+            <p>Prueba cambiando los filtros o el texto de búsqueda.</p>
+            <button type="button" className="btn btn-secundario" onClick={limpiar}>Limpiar filtros</button>
+          </div>
+        )}
+
+        <ul className="lista-reportes">
+          {enPagina.map((r) => {
+            const t = TIPOS[r.tipo]
+            const zona = zonaDe(r)
+            return (
+              <li key={r.id}>
+                <button type="button" className="reporte-principal" onClick={() => abrir(r)} aria-label={`Ver el detalle: ${t.texto} en ${r.municipio ? titulo(r.municipio) : r.cod_divipola}`}>
+                  <span className={`tipo-icono tono-${t.tono}`}><Icono nombre={t.icono} /></span>
+                  <span className="reporte-tipo"><strong>{t.corto}</strong><small>{t.texto}</small></span>
+                  <span className="reporte-lugar">
+                    <strong>{r.municipio ? titulo(r.municipio) : r.cod_divipola}</strong>
+                    <small>{zona ? titulo(zona.nombre) : 'Zona aproximada · 1 km'}</small>
+                  </span>
+                  <span className="reporte-texto">{r.descripcion ?? 'Sin descripción'} {r.simulado && <Simulado />}</span>
+                  <span className="reporte-fecha"><strong>{dia.format(new Date(r.creado_en))}</strong><small>{hora.format(new Date(r.creado_en))}</small></span>
+                  <Etiqueta tono={TONOS[r.estado]}>{ESTADOS[r.estado]}</Etiqueta>
+                </button>
+                <span className="reporte-acciones">
+                  {SIGUIENTES[r.estado].map((s) => (
+                    <button key={s.a} type="button" className={`btn btn-chico ${s.a === 'descartado' ? 'btn-secundario' : 'btn-primario'}`} onClick={() => abrir(r, s.a)}>
+                      {s.a === 'descartado' ? <Icono nombre="papelera" /> : <Icono nombre="check" />} {s.texto}
+                    </button>
+                  ))}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+
+        {paginas > 1 && (
+          <footer className="bandeja-paginas">
+            <span>Mostrando {enPagina.length} de {numero.format(visibles.length)}</span>
+            <div>
+              <button type="button" className="btn btn-secundario btn-chico" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>Anterior</button>
+              <button type="button" className="btn btn-secundario btn-chico" disabled={pagina >= paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
+            </div>
+          </footer>
+        )}
+      </section>
+
+      <section className="franja-privacidad">
+        <span><Icono nombre="personas" /></span>
+        <div>
+          <strong>Privacidad desde el diseño</strong>
+          <p>Los reportes son anónimos, muestran zonas aproximadas y solo entran al análisis territorial después de ser verificados.</p>
+        </div>
+      </section>
+
+      {reporteAbierto && (
+        <CajonReporte
+          reporte={reporteAbierto}
+          zona={zonaDe(reporteAbierto) ? titulo(zonaDe(reporteAbierto)!.nombre) : null}
+          destino={abierto!.destino}
+          guardando={guardar.isPending}
+          error={guardar.error?.message ?? null}
+          alGuardar={(a, motivo) => guardar.mutate({ id: reporteAbierto.id, a, motivo })}
+          alCerrar={() => setAbierto(null)}
+        />
       )}
-    </Pagina>
+      {aviso && <p className="aviso-flotante" role="status"><Icono nombre="check" /> {aviso}</p>}
+    </div>
   )
 }
