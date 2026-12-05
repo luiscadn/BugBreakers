@@ -1,14 +1,14 @@
 {
-  "name": "Alerta Dengue",
-  "short_name": "Alerta Dengue",
-  "description": "Orientación ciudadana offline sobre riesgo de brote de dengue y signos de alarma en Colombia. No diagnostica.",
+  "name": "Dengue en Claro",
+  "short_name": "Dengue en Claro",
+  "description": "Entiende el riesgo de dengue en tu zona y actúa a tiempo, también sin internet. No diagnostica.",
   "lang": "es-CO",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#0f766e",
-  "background_color": "#ffffff",
+  "theme_color": "#103E43",
+  "background_color": "#F8F5EB",
   "categories": ["health", "medical"],
   "icons": [
     {
