@@ -310,7 +310,7 @@ Van en `backend/`, sobre las tablas y el login de José David.
 
 - [x] Pantallas: login, mapa + ranking (P1), estadísticas por semana (P2), gestión de reportes (P3), serie del municipio con Recharts (P4) y exportar (P5). → `frontend/panel/README.md`
 - [x] Conectar con la API real y con las predicciones de Carol. → `frontend/panel/README.md`, `backend/README.md` (backtest)
-- [ ] Desplegar en Render como Static Site, con la regla de reescritura a `index.html`. Crear un usuario de demostración para el jurado.
+- [ ] Desplegar en Render como Static Site, con la regla de reescritura a `index.html`. Crear un usuario de demostración para el jurado. (en curso: usuario de demostración creado en producción y servicio definido en `render.yaml`; falta crearlo en Render y anotar la URL)
 
 ### 5. Prueba, README y presentación
 

@@ -28,6 +28,18 @@ La URL de la API se configura con `VITE_API_URL` (ver `.env.example`; por defect
 
 Carpetas: `src/features/<pantalla>/` por funcionalidad y `src/shared/` para lo común (`Layout`, cliente `api.ts`).
 
+## Despliegue en Render (Static Site)
+
+- **Servicio:** `alerta-dengue-panel`, definido en `render.yaml` de la raíz. El nombre importa: la API acepta por CORS los dominios `https://alerta-dengue-*.onrender.com`.
+- **Root directory:** `frontend/panel` · **Build:** `npm ci && npm run build` · **Publish:** `dist`.
+- **Reescritura a `index.html`:** está en `render.yaml` y también en `public/_redirects`, para que las rutas del panel funcionen al recargar.
+- **API:** la variable de entorno `VITE_API_URL=https://alerta-dengue-api.onrender.com` va en el servicio de Render (ya está en `render.yaml`). Se lee al compilar: si se cambia, hay que volver a desplegar. En desarrollo sigue siendo `http://localhost:8000`, para no escribir en producción por accidente.
+- **Usuario de demostración:** `demo@alertadengue.co`, creado en producción con `python -m app.features.panel.demo --usuario …` (ver `backend/README.md`). Solo ve Cali, Tuluá y Bucaramanga, con datos rotulados como simulados.
+
+## Marca
+
+El logo está en `public/marca/logo.svg` y se usa en la barra, el login y el ícono de la pestaña. El color principal del panel (`#02484B`) sale del logo.
+
 ## Verlo con datos en local
 
 Sin la API, solo se ve el login. Para levantarla con datos de demostración (base SQLite local, no toca producción):

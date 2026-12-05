@@ -14,7 +14,11 @@ export default function Layout() {
   return (
     <div className="app">
       <header className="barra">
-        <strong>Alerta Dengue · Panel de entidades</strong>
+        <span className="marca">
+          <img src="/marca/logo.svg" alt="" />
+          <strong>Dengue en Claro</strong>
+          <span>Panel de entidades</span>
+        </span>
         <nav>
           {enlaces.map((e) => (
             <NavLink key={e.a} to={e.a}>
