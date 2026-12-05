@@ -93,7 +93,7 @@ Si falla el wifi: video de respaldo con estos mismos siete pasos. Hay que grabar
 | ¿Los datos del panel son reales? | Los casos y la predicción, sí. Las señales de la comunidad son de demostración y van rotuladas "Simulado". El reporte que acaban de ver entrar es real. | |
 | ¿Un reporte con la ubicación a 1 km sirve para mandar una brigada? | Hoy sirve para saber en qué zona hay más avisos, no para llegar a un lote. Lo que sigue es pedir ubicación exacta, con permiso, solo para reportes de lugares. | |
 | ¿Qué pasa si nadie usa la app? | El panel funciona con los casos oficiales aunque no haya un solo reporte. La app suma señales; no es condición. | |
-| ¿El Modelo B sirve? | Empata con la regla de la OPS (F1 0,61 frente a 0,60). Por eso mandan las reglas. | |
+| ¿El Modelo B sirve? | Le gana poco a la regla de la OPS, pero en las tres pruebas (Bucaramanga, Tuluá y Caldas; F1 0,63 frente a 0,61 en Tuluá) y manda a urgencias o consulta hoy al 94-99 % de quienes terminaron hospitalizados. A cambio, manda a consulta hoy a muchas personas sin complicación. Por eso mandan las reglas. | |
 | ¿Por qué no hay riesgo por barrio ni datos de 2026? | No hay casos públicos por barrio, ni serie municipal después de 2024. | |
 
 ## Antes de salir

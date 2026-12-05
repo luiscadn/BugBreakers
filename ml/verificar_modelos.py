@@ -15,6 +15,10 @@ MODELOS = {  # onnx: casos de prueba
     'modelo_riesgo': 'casos_prueba_riesgo.json',
     'modelo_riesgo_conectado': 'casos_prueba_riesgo_conectado.json',
     'modelo_sintomas': 'casos_prueba_sintomas.json',
+    # v4 (cuaderno modelos_dengue_colab_v4): se verifican si están en ml/export
+    'modelo_riesgo_v4': 'casos_prueba_riesgo_v4.json',
+    'modelo_riesgo_conectado_v4': 'casos_prueba_riesgo_conectado_v4.json',
+    'modelo_sintomas_v4': 'casos_prueba_sintomas_v4.json',
 }
 TOLERANCIA = 1e-4
 MAX_MB = 5  # AGENTS.md: ONNX menores de 5 MB en ml/export/
@@ -49,6 +53,8 @@ def verificar(nombre, archivo_casos):
     assert dif < TOLERANCIA, f'{nombre}: diferencia {dif:.2e} con Colab'
     assert np.all((p >= 0) & (p <= 1)), f'{nombre}: probabilidades fuera de [0, 1]'
 
+    if any(v is None for c in casos for v in c['x']):     # los v4 traen filas con NaN a propósito
+        print(f'    {nombre}: incluye casos con datos faltantes (NaN) y los reproduce')
     umbrales = ', '.join(f'{k}={v}' for k, v in meta.get('umbrales', {}).items())
     print(f'OK  {nombre:<26} {mb:4.1f} MB · {n_var:>2} variables · {len(casos)} casos · dif. máx {dif:.1e} · umbrales: {umbrales}')
     return dif

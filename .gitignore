@@ -34,6 +34,8 @@ pnpm-debug.log*
 data/raw/
 data/processed/
 data/ml_local/
+ml/data/
+BORRAME*/
 *.parquet
 
 # Base SQLite local del backend y cachés de pruebas

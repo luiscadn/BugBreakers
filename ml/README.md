@@ -30,6 +30,8 @@ La entrada y la salida de cada modelo están en `docs/contratos.md`, contrato 1.
 
 ## Modelo B: prioridad de consulta (`modelo_sintomas`, versión 2.0.0)
 
+> **5-dic: la versión en uso es la 7.0.0** (red 2.0.0 × 0,2 + Gradient Boosting con Bucaramanga, Tuluá y Caldas × 0,8; umbral 0,2852). Por qué y con qué métricas: [`resultados_v6.md`](resultados_v6.md). Esta sección describe la 2.0.0, que sigue dentro de la 7.0.0.
+
 Para quien **no** tiene signos de alarma, estima la probabilidad de dengue con signos de alarma o grave. No es diagnóstico; las reglas OPS van primero.
 
 ### Datos y limpieza

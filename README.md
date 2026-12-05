@@ -110,10 +110,11 @@ Prueba: 2023 y 2024, años que el modelo no vio (150 municipios, 15.000 semanas;
 
 ### Modelo B · con estos síntomas, ¿qué tan pronto conviene consultar?
 
-Para quien no tiene signos de alarma, estima la probabilidad de un dengue con signos de alarma o grave. Se entrenó con fichas reales de Bucaramanga y Tuluá.
+Para quien no tiene signos de alarma, estima la probabilidad de un dengue con signos de alarma o grave. Versión 7.0.0: combina la red neuronal anterior (20 %) con un Gradient Boosting (80 %) entrenado con fichas reales de Bucaramanga, Tuluá y Caldas. Se prueba en tres lugares que no vio: Bucaramanga 2024+, el 85 % más reciente de Tuluá y Caldas 2024.
 
-- En Tuluá detecta el 77 % de los casos que se complican (sensibilidad 0,77, precisión 0,51).
-- **La mejora frente a la regla de grupos de riesgo de la OPS es pequeña** (F1 0,61 frente a 0,60). Por eso en la app mandan las reglas clínicas y el modelo solo ajusta la prioridad dentro de lo que las reglas permiten.
+- **Le gana a la regla de grupos de riesgo de la OPS en los tres**, con intervalo de confianza por encima de cero: F1 0,537 frente a 0,513 (Bucaramanga), 0,627 frente a 0,605 (Tuluá) y 0,522 frente a 0,506 (Caldas). La versión anterior perdía o empataba.
+- **Seguridad:** entre el 94 % y el 99,9 % de las personas que terminaron hospitalizadas habrían salido con "urgencias" o "consulta hoy" (la versión anterior, 86 a 88 %).
+- **Dónde falla:** para lograrlo manda a "consulta hoy" a muchas personas sin complicación. Precisión entre 0,36 y 0,46; en Tuluá casi todas las fichas quedan en "consulta hoy". La mejora frente a la OPS es real pero pequeña. Por eso en la app mandan las reglas clínicas y el modelo solo ajusta la prioridad dentro de lo que las reglas permiten.
 
 Comparación completa de alternativas (regresión logística, Random Forest, Gradient Boosting, SVM, red neuronal) y dónde falla cada una: [`ml/README.md`](ml/README.md). Metas de los dos modelos, medidas contra referencias y con intervalos: [`ml/metas_rendimiento.md`](ml/metas_rendimiento.md).
 

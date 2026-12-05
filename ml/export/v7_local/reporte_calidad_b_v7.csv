@@ -1,0 +1,29 @@
+fuente,problema,filas afectadas,decisión
+Bucaramanga,filas duplicadas exactas,0,se eliminan
+Bucaramanga,"clasfinal vacía o inválida (0, -89, otros)",14,se excluyen
+Bucaramanga,casos descartados (ajuste_ = 6),1,se excluyen: no son dengue
+Bucaramanga,cefalea: valor fuera de 1/2,1,se deja vacío
+Bucaramanga,dolrretroo: valor fuera de 1/2,1,se deja vacío
+Bucaramanga,erupcionr: valor fuera de 1/2,1,se deja vacío
+Bucaramanga,diarrea: valor fuera de 1/2,1,se deja vacío
+Bucaramanga,dolor_abdo: valor fuera de 1/2,1,se deja vacío
+Bucaramanga,vomito: valor fuera de 1/2,1,se deja vacío
+Bucaramanga,somnolenci: valor fuera de 1/2,1,se deja vacío
+Bucaramanga,hipotensio: valor fuera de 1/2,1,se deja vacío
+Bucaramanga,hepatomeg: valor fuera de 1/2,1,se deja vacío
+Bucaramanga,hem_mucosa: valor fuera de 1/2,1,se deja vacío
+Bucaramanga,hipotermia: valor fuera de 1/2,1,se deja vacío
+Bucaramanga,aum_hemato: valor fuera de 1/2,1,se deja vacío
+Bucaramanga,caida_plaq: valor fuera de 1/2,1,se deja vacío
+Bucaramanga,acum_liqui: valor fuera de 1/2,1,se deja vacío
+Bucaramanga,días de enfermedad negativos o > 30,73,se dejan vacíos
+Bucaramanga,sin año de notificación,0,se excluyen
+Bucaramanga,"años [2017, 2018, 2019, 2020] con ~100 % de una sola clase",4753,se excluyen: el dataset solo publicó un tipo de caso esos años
+Tuluá,filas duplicadas exactas,887,se eliminan
+Tuluá,"clasfinal vacía o inválida (0, -89, otros)",1,se excluyen
+Tuluá,casos descartados (ajuste_ = 6),6139,se excluyen: no son dengue
+Tuluá,días de enfermedad negativos o > 30,46,se dejan vacíos
+Tuluá,sin año de notificación,0,se excluyen
+Caldas,síntoma o signo con valor distinto de SI/NO,1,se deja vacío
+Caldas,días de enfermedad negativos o > 30,29,se dejan vacíos
+Caldas,filas iguales en todas las variables usadas,540,se conservan: sin identificador no se sabe si son la misma persona
