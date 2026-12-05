@@ -6,6 +6,7 @@ import Icono from './Icono'
 import './BarraNavegacion.css'
 
 const SECCIONES = [
+  { a: '/resumen', texto: 'Resumen' },
   { a: '/mapa', texto: 'Mapa' },
   { a: '/municipio', texto: 'Municipio' },
   { a: '/estadisticas', texto: 'Estadísticas' },
@@ -16,7 +17,7 @@ export default function BarraNavegacion() {
   const { sesion, salir } = useSesion()
   return (
     <header className="barra">
-      <Link to="/mapa" className="barra-marca" aria-label="Dengue en Claro, ir al mapa">
+      <Link to="/resumen" className="barra-marca" aria-label="Dengue en Claro, ir al resumen">
         <img src="/marca/logo.svg" alt="" />
         <span>
           <strong>Dengue en Claro</strong>

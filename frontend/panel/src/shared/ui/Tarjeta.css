@@ -1,0 +1,8 @@
+.tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 1.5rem 1.6rem; box-shadow: var(--sombra); min-width: 0; }
+.tarjeta-sin-relleno { padding: 0; overflow: hidden; }
+.tarjeta-sin-relleno .tarjeta-cabecera { padding: 1.4rem 1.6rem 1.1rem; margin: 0; }
+.tarjeta-cabecera { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; align-items: start; margin-bottom: 1rem; }
+.tarjeta-cabecera h2 { margin: 0; font-size: 1.3rem; font-weight: 500; color: var(--texto); letter-spacing: -0.01em; }
+.tarjeta-cabecera p { margin: 0.25rem 0 0; color: var(--texto-suave); }
+.tarjeta-enlace { color: var(--marca-media); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.tarjeta-enlace:hover { text-decoration: underline; }

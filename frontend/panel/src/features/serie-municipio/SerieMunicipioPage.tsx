@@ -19,8 +19,12 @@ import {
 import { api } from '../../shared/api'
 import { useSesion } from '../../shared/sesion'
 import { nombreTitulo } from '../ranking-mapa/datosMapa'
-import { NIVELES, type Nivel } from '../ranking-mapa/niveles'
+import type { Nivel } from '../ranking-mapa/niveles'
 import Simulado from '../../shared/ui/Simulado'
+import { EtiquetaNivel } from '../../shared/ui/Etiqueta'
+import Indicador from '../../shared/ui/Indicador'
+import Pagina from '../../shared/ui/Pagina'
+import Tarjeta from '../../shared/ui/Tarjeta'
 
 type Punto = {
   anio: number
@@ -49,7 +53,7 @@ const RANGOS = [
   { semanas: 104, texto: 'Últimos 2 años' },
   { semanas: 0, texto: 'Todo' },
 ]
-const COLOR = { casos: '#334E68', canal: '#D95335', prob: '#6B4FA0', tests: '#5B8DB8', prueba: '#16404A', reportes: '#E0A030' }
+const COLOR = { casos: '#1F7A74', canal: '#D95335', prob: '#6B4FA0', tests: '#1F7A74', prueba: '#0F3B3D', reportes: '#E0A030' }
 const numero = new Intl.NumberFormat('es-CO')
 
 const etiquetaMunicipio = (m: Municipio) =>
@@ -111,8 +115,10 @@ export default function SerieMunicipioPage() {
   const totalCasos = datos.reduce((suma, p) => suma + (p.casos ?? 0), 0)
 
   return (
-    <section>
-      <h1>Serie del municipio{serie.data ? `: ${nombreTitulo(serie.data.nombre)}` : ''}</h1>
+    <Pagina
+      titulo={serie.data ? nombreTitulo(serie.data.nombre) : 'Serie del municipio'}
+      descripcion="Casos notificados, canal endémico, predicción del modelo y señales de la app, semana a semana."
+    >
 
       <div className="filtros">
         <label>
@@ -152,26 +158,18 @@ export default function SerieMunicipioPage() {
             </p>
           )}
 
-          <ul className="resumen">
-            <li>
-              <strong>{numero.format(totalCasos)}</strong>
-              casos notificados en el periodo
-            </li>
-            <li>
-              <strong>{conCanal.length ? `${sobreCanal} de ${conCanal.length}` : 'Sin dato'}</strong>
-              semanas por encima del canal endémico
-            </li>
-            <li>
-              <strong>
-                {ultimaPrediccion ? `${ultimaPrediccion.probabilidad_pct} % · ${NIVELES[ultimaPrediccion.nivel_riesgo].texto}` : 'Sin predicción'}
-              </strong>
-              {ultimaPrediccion
-                ? `probabilidad de brote, semana ${ultimaPrediccion.semana} de ${ultimaPrediccion.anio}`
-                : 'el Modelo A aún no ha emitido predicciones'}
-            </li>
-          </ul>
+          <div className="rejilla-indicadores">
+            <Indicador icono="documento" tono="info" etiqueta="Casos notificados" valor={numero.format(totalCasos)} nota="en el periodo elegido" />
+            <Indicador icono="pulso" tono="alerta" etiqueta="Semanas sobre el canal endémico"
+              valor={conCanal.length ? `${sobreCanal} de ${conCanal.length}` : 'Sin dato'} nota="lo que hoy dispara la alerta" />
+            <Indicador icono="mapa" etiqueta="Probabilidad de brote"
+              valor={ultimaPrediccion ? `${ultimaPrediccion.probabilidad_pct} %` : '–'}
+              nota={ultimaPrediccion
+                ? <><EtiquetaNivel nivel={ultimaPrediccion.nivel_riesgo} /> semana {ultimaPrediccion.semana} de {ultimaPrediccion.anio}</>
+                : 'El modelo aún no ha emitido predicciones'} />
+          </div>
 
-          <h2>Casos, canal endémico y predicción</h2>
+          <Tarjeta titulo="Casos, canal endémico y predicción" descripcion="El área son los casos; la línea punteada, el límite del canal endémico; los puntos, la probabilidad de brote">
           {datos.length === 0 ? (
             <p className="pista">Este municipio no tiene casos, predicciones ni señales registradas.</p>
           ) : (
@@ -199,7 +197,9 @@ export default function SerieMunicipioPage() {
             {serie.data.fecha_dato && ` Última predicción emitida el ${serie.data.fecha_dato}.`}
           </p>
 
-          <h2>Señales de la app por semana {serie.data.simulado && <Simulado />}</h2>
+          </Tarjeta>
+
+          <Tarjeta titulo={<>Señales de la app por semana {serie.data.simulado && <Simulado />}</>}>
           {conSenales.length === 0 ? (
             <p className="pista">Aún no hay cuestionarios ni reportes de la app en este municipio.</p>
           ) : (
@@ -223,8 +223,9 @@ export default function SerieMunicipioPage() {
               )}
             </>
           )}
+          </Tarjeta>
         </>
       )}
-    </section>
+    </Pagina>
   )
 }
