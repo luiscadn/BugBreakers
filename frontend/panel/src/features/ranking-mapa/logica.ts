@@ -177,6 +177,17 @@ export function pintor(modo: Modo, visibles: Municipio[]): Pintor {
   }
 }
 
+/**
+ * Municipios que la sesión ve a detalle. `null` = todos: administrador, o entidad sin lista en el token
+ * (misma regla que `permitidos` en backend/app/features/panel/comun.py).
+ */
+export function municipiosPropios(sesion: { rol: string; municipios: string[] } | null): Set<string> | null {
+  if (!sesion || sesion.rol === 'admin' || sesion.municipios.length === 0) return null
+  return new Set(sesion.municipios)
+}
+
+export const esPropio = (cod: string, propios: Set<string> | null): boolean => propios === null || propios.has(cod)
+
 /** Los `n` municipios con mayor valor en el modo. Empates: el más poblado primero. */
 export function ranking(municipios: Municipio[], modo: Modo, n = 15): Municipio[] {
   return municipios
