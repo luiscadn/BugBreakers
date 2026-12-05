@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Aviso } from '../../components/Avisos'
 import { aRespuestasSintomas, PREFIJO_ALARMA, preguntarEmbarazo } from '../../components/cuestionarios'
 import Flujo, { type Pregunta, type Valores } from '../../components/Flujo'
+import type { NombreIlustracion } from '../../components/Ilustraciones'
 import RequiereMunicipio from '../../components/RequiereMunicipio'
 import { evaluarSintomas, preguntasSignosAlarma, preguntasSintomas } from '../../services'
 
@@ -13,11 +14,11 @@ function armarPreguntas(): Pregunta[] {
   return [
     ...preguntasSignosAlarma().map((a): Pregunta => ({
       tipo: 'opciones', id: PREFIJO_ALARMA + a.id, titulo: a.pregunta, ayuda: a.ayuda || undefined, opciones: SNS, marca: 'alarma',
-      corta: (v) => v !== 'no',
+      corta: (v) => v !== 'no', ilustracion: a.id as NombreIlustracion,
     })),
     ...preguntasSintomas().map((s): Pregunta => ({
       tipo: 'opciones', id: s.id, titulo: s.pregunta, ayuda: s.ayuda || undefined, opciones: SNS,
-      seccion: 'Tus síntomas', icono: s.id === 'fiebre' ? 'termometro' : 'sintomas',
+      seccion: 'Tus síntomas', icono: s.id === 'fiebre' ? 'termometro' : 'sintomas', ilustracion: s.id as NombreIlustracion,
     })),
     { tipo: 'numero', id: 'dias_enfermedad', titulo: '¿Hace cuántos días empezaron los síntomas?', ayuda: '0 = empezaron hoy.', seccion: 'Tus síntomas', icono: 'historial', min: 0, max: 30, unidad: 'días', permitirNoSe: true, inicial: 1 },
     { tipo: 'edad', id: 'edad', titulo: '¿Qué edad tiene la persona?', seccion: 'Sobre la persona', icono: 'personas', ayuda: 'La edad no sale de tu teléfono; solo se envía un rango.' },

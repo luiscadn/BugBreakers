@@ -100,7 +100,7 @@ export const pwaConfig: PwaConfig = {
   workbox: {
     // Precachea shell de la app, íconos, JSON (reglas, precauciones, municipios_coords),
     // modelos ONNX y binarios/workers WASM de onnxruntime-web (.wasm y .mjs).
-    globPatterns: ['**/*.{html,js,mjs,css,svg,png,ico,json,onnx,wasm,woff2}'],
+    globPatterns: ['**/*.{html,js,mjs,css,svg,png,ico,json,onnx,wasm,woff2,mp3}'],
     maximumFileSizeToCacheInBytes: MAX_PRECACHE_FILE_SIZE_BYTES,
     cleanupOutdatedCaches: true,
     clientsClaim: true,
