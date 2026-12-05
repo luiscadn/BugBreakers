@@ -417,11 +417,34 @@ Convierte el riesgo en acción medible. El Aedes pasa de huevo a adulto en unos 
 
 Mascota y chat en `/zancu`, con un botón flotante en todas las pantallas (menos en los cuestionarios) y una tarjeta en el inicio.
 - **Personaje** (`components/Mosquito.tsx`): un Aedes aegypti amigable con los colores de Arca y las bandas blancas en las patas del Aedes real. Tiene estados (quieto, habla, feliz, alerta): aletea, parpadea y mueve la boca al hablar.
-- **Funciona sin internet** (`src/chat/`): `conocimiento.ts` es una base curada (OPS/OMS 2016 y MinSalud) con 22 temas; `motor.ts` entiende la pregunta por palabras clave. No usa un modelo de lenguaje en la nube, así que no inventa respuestas ni necesita una llave de API.
-- **Seguridad clínica primero**, en este orden: 1) cualquier signo de alarma escrito como lo diría la gente ("me sangran las encías", "me duele mucho la barriga") → urgencias y botón al 123; 2) "¿tengo dengue?" → nunca diagnostica: lleva al cuestionario y a la prueba; 3) "¿cómo está mi zona?" → responde con el riesgo real del municipio y dice que no es oficial; 4) el tema que más coincide; 5) si no sabe, lo dice.
+- **Funciona sin internet** (`src/chat/`): `conocimiento.ts` es una base curada (OPS/OMS 2016 y MinSalud) con 22 temas; `motor.ts` entiende la pregunta con reglas, un modelo de intención propio (`clasificador.ts`, ver abajo) y palabras clave. No usa un modelo de lenguaje en la nube, así que no inventa respuestas ni necesita una llave de API.
+- **Seguridad clínica primero**, en este orden: 1) cualquier signo de alarma escrito como lo diría la gente ("me sangran las encías", "me duele mucho la barriga") → urgencias y botón al 123; 2) "¿tengo dengue?" → nunca diagnostica: lleva al cuestionario y a la prueba; 3) "¿cómo está mi zona?" → responde con el riesgo real del municipio y dice que no es oficial; 4) el modelo de intención, si está seguro; 5) el tema con más palabras clave; 6) si no sabe, lo dice.
 - Usa los mensajes obligatorios de `reglas_ops.json` (no diagnóstico, no AINES, urgencias, riesgo no oficial).
 - **Accesible:** respuestas rápidas en botones, "Escuchar" en cada respuesta (con el modo voz se leen solas; las urgentes siempre), micrófono para dictar donde el navegador lo permite y botones de acción (evaluar mi casa, síntomas, centros, reportar, 123).
 - Pruebas: `src/tests/app/chat.test.ts` (signos de alarma → 123, nunca diagnostica, AINES solo para prohibirlos y 10 preguntas comunes).
+
+#### Modelo de intención de Zancu (María Juliana, 5-dic)
+
+Las palabras clave fallan cuando la persona lo dice de otra forma o con errores ("devuelve todo lo que toma", "wenas"). El modelo clasifica la pregunta en una de 25 intenciones: los 21 temas, signo de alarma, pedido de diagnóstico, riesgo de la zona y fuera de tema.
+
+- **Qué es:** regresión logística sobre n-gramas de 2 a 4 letras. Se entrena con `python ml/zancu/entrenar_zancu.py` y exporta sus pesos a `src/chat/modelo_zancu.json` (unos 400 kB, 2.237 n-gramas). `src/chat/clasificador.ts` lo evalúa en TypeScript puro: corre sin internet, sin ONNX y en menos de un milisegundo.
+- **No genera texto.** Solo elige entre las respuestas escritas en `conocimiento.ts`, así que no puede inventar ni diagnosticar.
+- **Las reglas van primero.** Signos de alarma, diagnóstico y riesgo de la zona se resuelven antes por reglas. El modelo solo puede **sumar** avisos de urgencias: si cree que la frase describe un signo de alarma que las reglas no reconocieron, manda a urgencias. Si no está seguro del tema (probabilidad menor de 0,48), deciden las palabras clave, como antes.
+- **Cuánto aporta**, en 230 frases de prueba que no se usaron para entrenar ni para fijar umbrales (`npm test` lo imprime; `responder(pregunta, ctx, { modelo: false })` apaga el modelo para comparar):
+
+| | Solo reglas y palabras clave | Con el modelo |
+| --- | --- | --- |
+| Responde con el tema correcto | 53,5 % | 76,5 % |
+| Signos de alarma que manda a urgencias (24 frases) | 58,3 % | 91,7 % |
+| Frases que no son de alarma y manda a urgencias | 1,5 % | 4,4 % |
+| Pedidos de diagnóstico bien tratados (10 frases) | 80,0 % | 90,0 % |
+
+- **Dónde falla:**
+  - Manda a urgencias por error unas 4 de cada 100 frases que no son de alarma ("me pongo manga larga", "esto es anónimo o no"). Se aceptó ese costo a cambio de detectar más signos de alarma; el umbral se fijó en entrenamiento para dejar como mucho un 3 %.
+  - No detectó 2 de 24 signos de alarma de la prueba ("hizo deposición negra", "le dio un ataque y temblaba").
+  - **Las frases las redactó el equipo con ayuda de IA; no son preguntas de usuarios reales.** Las cifras dicen si entiende otras formas de decir lo mismo, no cómo le irá con personas. Para eso hay que guardar (con consentimiento) preguntas reales y volver a medir.
+- Pruebas: `src/tests/app/zancu_modelo.test.ts`: paridad con Python (40 casos), el modelo nunca quita un aviso de urgencias ni cambia un "no diagnostico", y la comparación de la tabla.
+- Para mejorarlo: agregar frases a `ml/zancu/frases_entrenamiento.json` (nunca copiar las de prueba), correr el script y `npm test`.
 
 ### Decisiones de las pantallas (Juan José)
 
