@@ -1,0 +1,163 @@
+// Gestión de reportes (P3): lista y cambio de estado con motivo.
+// Datos: GET /v1/panel/reportes y PATCH /v1/panel/reportes/{id} (contrato 3.5 y 3.6).
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api } from '../../shared/api'
+import { titulo } from '../../shared/municipios'
+
+type Estado = 'recibido' | 'verificado' | 'atendido' | 'descartado'
+type Tipo = 'casos_en_zona' | 'criadero' | 'fumigacion_pendiente'
+type Reporte = {
+  id: string
+  tipo: Tipo
+  cod_divipola: string
+  municipio: string | null
+  celda_geo: string | null
+  descripcion: string | null
+  creado_en: string
+  estado: Estado
+  motivo_estado: string | null
+  actualizado_en: string | null
+  simulado: boolean
+}
+type Respuesta = { total: number; pagina: number; tamano: number; simulado: boolean; reportes: Reporte[] }
+
+const ESTADOS: Record<Estado, string> = { recibido: 'Recibido', verificado: 'Verificado', atendido: 'Atendido', descartado: 'Descartado' }
+const TIPOS: Record<Tipo, string> = { casos_en_zona: 'Casos en la zona', criadero: 'Criadero o foco', fumigacion_pendiente: 'Fumigación pendiente' }
+// Mismas transiciones que valida la API.
+const SIGUIENTES: Record<Estado, { a: Estado; texto: string }[]> = {
+  recibido: [{ a: 'verificado', texto: 'Verificar' }, { a: 'descartado', texto: 'Descartar' }],
+  verificado: [{ a: 'atendido', texto: 'Marcar atendido' }, { a: 'descartado', texto: 'Descartar' }],
+  atendido: [],
+  descartado: [],
+}
+const TAMANO = 25
+const fecha = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' })
+
+export default function ReportesPage() {
+  const [estado, setEstado] = useState<Estado | ''>('recibido')
+  const [tipo, setTipo] = useState<Tipo | ''>('')
+  const [pagina, setPagina] = useState(1)
+  const [cambio, setCambio] = useState<{ reporte: Reporte; a: Estado } | null>(null)
+  const [motivo, setMotivo] = useState('')
+  const consultas = useQueryClient()
+
+  const parametros = new URLSearchParams({ pagina: String(pagina), tamano: String(TAMANO) })
+  if (estado) parametros.set('estado', estado)
+  if (tipo) parametros.set('tipo', tipo)
+  const lista = useQuery({
+    queryKey: ['reportes', estado, tipo, pagina],
+    queryFn: () => api<Respuesta>(`/v1/panel/reportes?${parametros}`),
+  })
+
+  const guardar = useMutation({
+    mutationFn: () =>
+      api<Reporte>(`/v1/panel/reportes/${cambio!.reporte.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ estado: cambio!.a, motivo: motivo.trim() }),
+      }),
+    onSuccess: () => {
+      setCambio(null)
+      setMotivo('')
+      consultas.invalidateQueries({ queryKey: ['reportes'] })
+    },
+  })
+
+  const filtrar = (cambiar: () => void) => {
+    cambiar()
+    setPagina(1)
+    setCambio(null)
+  }
+  const enviar = (e: FormEvent) => {
+    e.preventDefault()
+    guardar.mutate()
+  }
+  const paginas = lista.data ? Math.max(1, Math.ceil(lista.data.total / TAMANO)) : 1
+
+  return (
+    <section>
+      <h1>Gestión de reportes</h1>
+      <p className="pista">
+        Reportes anónimos de la comunidad. Se muestran aparte de los casos confirmados y no cuentan como señal
+        hasta ser verificados. La ubicación es una zona de cerca de 1 km, nunca un punto exacto.
+      </p>
+      <div className="filtros">
+        <label>
+          Estado
+          <select value={estado} onChange={(e) => filtrar(() => setEstado(e.target.value as Estado | ''))}>
+            <option value="">Todos</option>
+            {Object.entries(ESTADOS).map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
+          </select>
+        </label>
+        <label>
+          Tipo
+          <select value={tipo} onChange={(e) => filtrar(() => setTipo(e.target.value as Tipo | ''))}>
+            <option value="">Todos</option>
+            {Object.entries(TIPOS).map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
+          </select>
+        </label>
+      </div>
+
+      {lista.isPending && <p>Cargando…</p>}
+      {lista.error && <p role="alert" className="error">{lista.error.message}</p>}
+      {lista.data && lista.data.reportes.length === 0 && <p>No hay reportes con ese filtro.</p>}
+
+      {lista.data && lista.data.reportes.length > 0 && (
+        <>
+          <p className="pista">{lista.data.total} reportes · página {pagina} de {paginas}</p>
+          <div className="tabla-ancha">
+            <table>
+              <thead>
+                <tr><th>Recibido</th><th>Tipo</th><th>Municipio y zona</th><th>Descripción</th><th>Estado</th><th>Acción</th></tr>
+              </thead>
+              <tbody>
+                {lista.data.reportes.map((r) => (
+                  <tr key={r.id}>
+                    <td>{fecha.format(new Date(r.creado_en))}</td>
+                    <td>{TIPOS[r.tipo] ?? r.tipo} {r.simulado && <span className="simulado">Simulado</span>}</td>
+                    <td>{r.municipio ? titulo(r.municipio) : r.cod_divipola}<br /><small>{r.celda_geo ?? 'sin zona'}</small></td>
+                    <td>{r.descripcion ?? <em>Sin descripción</em>}</td>
+                    <td>
+                      <span className={`estado estado-${r.estado}`}>{ESTADOS[r.estado]}</span>
+                      {r.motivo_estado && <><br /><small>{r.motivo_estado}</small></>}
+                    </td>
+                    <td className="acciones">
+                      {SIGUIENTES[r.estado].length === 0 && <small>Cerrado</small>}
+                      {SIGUIENTES[r.estado].map((s) => (
+                        <button key={s.a} type="button" onClick={() => { setCambio({ reporte: r, a: s.a }); setMotivo(''); guardar.reset() }}>
+                          {s.texto}
+                        </button>
+                      ))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="paginas">
+            <button type="button" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>← Anterior</button>
+            <button type="button" disabled={pagina >= paginas} onClick={() => setPagina(pagina + 1)}>Siguiente →</button>
+          </div>
+        </>
+      )}
+
+      {cambio && (
+        <form className="cambio-estado" onSubmit={enviar}>
+          <h2>Pasar a «{ESTADOS[cambio.a]}»</h2>
+          <p>{TIPOS[cambio.reporte.tipo]} · {cambio.reporte.descripcion ?? 'sin descripción'}</p>
+          <label>
+            Motivo (obligatorio, queda en la auditoría)
+            <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} minLength={5} maxLength={280} required rows={3} autoFocus />
+          </label>
+          {guardar.error && <p role="alert" className="error">{guardar.error.message}</p>}
+          <div className="paginas">
+            <button type="submit" className="boton" disabled={guardar.isPending || motivo.trim().length < 5}>
+              {guardar.isPending ? 'Guardando…' : 'Guardar cambio'}
+            </button>
+            <button type="button" onClick={() => setCambio(null)}>Cancelar</button>
+          </div>
+        </form>
+      )}
+    </section>
+  )
+}

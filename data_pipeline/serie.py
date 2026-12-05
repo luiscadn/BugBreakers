@@ -21,7 +21,7 @@ import datetime as dt
 import numpy as np
 import pandas as pd
 
-from .comunes import codigo_por_nombre, divipola, inicio_semana_epi, semana_epi, semanas_del_anio
+from .comunes import codigo_por_nombre, divipola, inicio_semana_epi, poblacion, semana_epi, semanas_del_anio
 from .paths import PROCESSED, RAW, ROOT
 
 ANIO_INI, ANIO_FIN = 2007, 2024
@@ -158,7 +158,8 @@ def construir() -> tuple[pd.DataFrame, list[str]]:
 
     # Variables del territorio
     alt = pd.read_csv(RAW / "altitud.csv", dtype={"cod_mpio": str})
-    df = df.merge(alt, on="cod_mpio", how="left")
+    df = df.merge(alt, on="cod_mpio", how="left").merge(poblacion(), on="cod_mpio", how="left")
+    df["incidencia_100k"] = (df["casos"] / df["poblacion"] * 1e5).where(df["poblacion"] > 0)
     oni = pd.read_csv(RAW / "oni.csv")
     oni["mes"] = oni["SEAS"].map({s: i + 1 for i, s in enumerate(
         ["DJF", "JFM", "FMA", "MAM", "AMJ", "MJJ", "JJA", "JAS", "ASO", "SON", "OND", "NDJ"])})
@@ -177,8 +178,10 @@ def construir() -> tuple[pd.DataFrame, list[str]]:
     cal.append("- Altitud: Open-Meteo Elevation en el centroide DIVIPOLA (1.122 de 1.122).")
     cal.append("- ONI: trimestre centrado 2 meses antes de la semana (el último publicado entonces).")
     cal.append(f"- IRCA: del año anterior (se publica anual). Filas sin IRCA: {df['irca_prev'].isna().mean():.1%}.")
-    cal.append("- **Pendiente:** población y `pct_urbano` (Excel manual del DANE). Sin ellos no hay incidencia; "
-               "`casos_hist_semana` usa casos, no tasa.")
+    sin_pob = df.loc[df["poblacion"].isna(), "cod_mpio"].unique()
+    cal.append(f"- Población y `pct_urbano`: Censo 2018 sumado desde la grilla de 1 km del DANE (degurba 3 y 2 = urbano). "
+               f"Es el conteo del censo, no la proyección de cada año: la incidencia de 2024 queda algo alta. "
+               f"Sin población: {', '.join(f'`{c}`' for c in sin_pob) or 'ninguno'} (municipio creado después del censo).")
 
     # Canal endémico y etiqueta
     df = df.sort_values(["cod_mpio", "anio", "semana"]).reset_index(drop=True)
@@ -207,7 +210,8 @@ def construir() -> tuple[pd.DataFrame, list[str]]:
     cols = ["cod_mpio", "cod_dpto", "anio", "semana", "fecha_inicio", "fuente_casos", "casos",
             "casos_hist_semana", "canal_p75", "brote", "lluvia_sem", "temp_sem", "humedad_sem",
             "lluvia_2s", "lluvia_4s", "temp_2s", "humedad_2s", "lluvia_2s_pct", "lluvia_4s_pct",
-            "temp_2s_pct", "humedad_2s_pct", "temp_anom", "altitud_m", "oni_anom", "irca_prev"]
+            "temp_2s_pct", "humedad_2s_pct", "temp_anom", "altitud_m", "oni_anom", "irca_prev",
+            "poblacion", "pct_urbano", "incidencia_100k"]
     return df[cols].round(2), cal
 
 

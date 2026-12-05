@@ -47,6 +47,18 @@ class PrediccionRiesgo(Base):
     emitida_en: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=_ahora)
 
 
+class CasoSemana(Base):
+    """Casos observados (dengue + dengue grave) por municipio y semana epidemiológica, desde municipio_semana.csv.
+    Para el mapa y la serie del panel: casos recientes, incidencia y comparación con el canal endémico."""
+    __tablename__ = "caso_semana"
+    cod_divipola: Mapped[str] = mapped_column(ForeignKey("municipio.cod_divipola"), primary_key=True)
+    anio: Mapped[int] = mapped_column(Integer, primary_key=True)
+    semana_epi: Mapped[int] = mapped_column(Integer, primary_key=True)
+    casos: Mapped[int] = mapped_column(Integer)
+    incidencia_100k: Mapped[float | None] = mapped_column(Float)
+    canal_p75: Mapped[float | None] = mapped_column(Float)
+
+
 class _RegistroCiudadano:
     """Campos comunes de lo que llega por /v1/sync. `id` es el UUID creado en el teléfono (idempotencia)."""
     id: Mapped[str] = mapped_column(String(36), primary_key=True)

@@ -76,13 +76,17 @@ class EntradaLugar(BaseModel):
     usar_clima_real: bool = True
 
 
-def semana_epi(fecha: dt.date) -> int:
-    """Semana epidemiológica (domingo a sábado; la semana 1 contiene el 4 de enero). Igual que data_pipeline.comunes."""
+def anio_semana_epi(fecha: dt.date) -> tuple[int, int]:
+    """(año, semana) epidemiológica: domingo a sábado; la semana 1 contiene el 4 de enero. Igual que data_pipeline.comunes."""
     def inicio(a: int) -> dt.date:
         e4 = dt.date(a, 1, 4)
         return e4 - dt.timedelta(days=(e4.weekday() + 1) % 7)
     a = fecha.year + (fecha >= inicio(fecha.year + 1)) - (fecha < inicio(fecha.year))
-    return (fecha - inicio(a)).days // 7 + 1
+    return a, (fecha - inicio(a)).days // 7 + 1
+
+
+def semana_epi(fecha: dt.date) -> int:
+    return anio_semana_epi(fecha)[1]
 
 
 @router.post("/riesgo/evaluar")
@@ -91,7 +95,7 @@ def riesgo(e: EntradaLugar, db: Session = Depends(get_db)) -> dict:
     clima_pct = None
     if e.usar_clima_real:
         try:
-            clima_pct = reciente(e.cod_divipola, db)["percentiles"]
+            clima_pct = reciente(e.cod_divipola, db)
         except Exception:  # sin clima real se usan las respuestas del cuestionario
             clima_pct = None
     return evaluar_lugar(paquete, e.respuestas.model_dump(), clima_pct, semana_epi(dt.date.today()))

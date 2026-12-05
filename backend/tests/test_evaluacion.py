@@ -48,3 +48,6 @@ def test_riesgo_con_reglas_de_entorno(client):
 def test_semana_epi():
     assert semana_epi(dt.date(2026, 12, 4)) == 48
     assert semana_epi(dt.date(2024, 12, 29)) == 1  # ya es la semana 1 de 2025
+    from app.features.evaluacion.router import anio_semana_epi
+    assert anio_semana_epi(dt.date(2024, 12, 29)) == (2025, 1)
+    assert anio_semana_epi(dt.date(2021, 1, 2)) == (2020, 53)

@@ -1,0 +1,46 @@
+{
+  "nombre": "modelo_riesgo_conectado",
+  "version": "1.0.0",
+  "modelo": "Gradient Boosting",
+  "entrada_onnx": "X",
+  "variables": [
+    "sem_sin",
+    "sem_cos",
+    "lluvia_2s",
+    "lluvia_4s",
+    "lluvia_anom_4s",
+    "temp_anom_2s",
+    "hum_anom_2s",
+    "elevacion",
+    "log_casos_hist_semana",
+    "log_casos_hist_anual",
+    "oni",
+    "irca_prev",
+    "log_casos_rez",
+    "log_casos_4s_rez",
+    "tendencia_rez",
+    "sobre_canal_rez",
+    "razon_canal_rez"
+  ],
+  "rezago_semanas": 2,
+  "definicion_variables_nuevas": {
+    "log_casos_rez": "log(1 + casos del municipio en la semana t-2)",
+    "log_casos_4s_rez": "log(1 + casos sumados de t-5 a t-2)",
+    "tendencia_rez": "log(1 + casos t-2) - log(1 + casos t-4)",
+    "sobre_canal_rez": "1 si en t-2 hubo brote (casos > límite del canal y >= 3), si no 0",
+    "razon_canal_rez": "log(1 + casos t-2) - log(1 + límite del canal en t-2)"
+  },
+  "salida": "probabilidades[:, 1] = brote en 2 a 4 semanas",
+  "umbrales": {
+    "medio": 0.2652
+  },
+  "uso": "solo con internet y casos recientes desde la API; sin eso, usar modelo_riesgo.onnx",
+  "metricas_test": {
+    "recall": 0.9229,
+    "precisión": 0.7976,
+    "F1": 0.8557,
+    "PR-AUC": 0.9399,
+    "ROC-AUC": 0.8909,
+    "Brier": 0.1323
+  }
+}
