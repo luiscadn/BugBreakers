@@ -289,7 +289,7 @@ def poblacion_grilla(out: Path) -> pd.DataFrame:
     """Personas y viviendas (Censo 2018) por municipio y grado de urbanización, sumadas en el servidor del DANE
     desde la grilla de 1 km (G3). degurba_l1 (verificado con Cali y Bogotá): 3 = ciudad, 2 = intermedio, 1 = rural.
 
-    Reemplaza al Excel manual de proyecciones mientras no esté: es el conteo del censo, no la proyección del año.
+    Reemplaza al Excel manual de proyecciones: es el conteo del censo, no la proyección de cada año.
     """
     stats = json.dumps([{"statisticType": "sum", "onStatisticField": c, "outStatisticFieldName": c}
                         for c in ("personas", "viviendas")])
@@ -405,9 +405,6 @@ def main() -> int:
             errors.append(name)
             print(f"  ! {name} falló: {e}")
 
-    print("\nPoblación DANE (manual): descargar 'Proyecciones municipales 2018-2042' de "
-          "https://www.dane.gov.co/index.php/estadisticas-por-tema/demografia-y-poblacion/proyecciones-de-poblacion "
-          "y guardarlo en data/raw/dane_poblacion_municipal.xlsx")
     if errors:
         print(f"\nFallaron: {', '.join(errors)}. Vuelva a correr con --only {','.join(errors)}")
         return 1
