@@ -444,7 +444,7 @@ Las palabras clave fallan cuando la persona lo dice de otra forma o con errores 
   - No detectó 2 de 24 signos de alarma de la prueba ("hizo deposición negra", "le dio un ataque y temblaba").
   - **Las frases las redactó el equipo con ayuda de IA; no son preguntas de usuarios reales.** Las cifras dicen si entiende otras formas de decir lo mismo, no cómo le irá con personas. Para eso hay que guardar (con consentimiento) preguntas reales y volver a medir.
 - Pruebas: `src/tests/app/zancu_modelo.test.ts`: paridad con Python (40 casos), el modelo nunca quita un aviso de urgencias ni cambia un "no diagnostico", y la comparación de la tabla.
-- Para mejorarlo: agregar frases a `ml/zancu/frases_entrenamiento.json` (nunca copiar las de prueba), correr el script y `npm test`.
+- Para mejorarlo: `python ml/zancu/entrenador.py`, un bot en la terminal al que le escribes frases, te dice qué entendió, lo corriges y vuelve a entrenar (detalle en `ml/README.md`). Después, `npm test`.
 
 ### Decisiones de las pantallas (Juan José)
 
