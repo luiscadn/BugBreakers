@@ -139,14 +139,14 @@ export default function Flujo({ preguntas, onTerminar, onCancelar, nombre, guard
         <button type="button" onClick={atras} className="btn-fantasma -ml-3 flex items-center gap-1 rounded-control">
           <Icono nombre="atras" className="h-5 w-5" /> {i === 0 ? 'Salir' : 'Atrás'}
         </button>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           {guardarComo && i > 0 && (
-            <button type="button" className="min-h-tactil rounded-pill px-2 text-aux font-bold text-turquesa-texto underline-offset-4 hover:underline"
+            <button type="button" className="min-h-tactil whitespace-nowrap rounded-pill px-2 text-aux font-bold text-turquesa-texto underline-offset-4 hover:underline"
               onClick={() => { borrarAvance(guardarComo); window.clearTimeout(temporizador.current); setElegida(null); setResp({}); setDx(-8); setI(0) }}>
               Empezar de nuevo
             </button>
           )}
-          <p className="rounded-pill bg-blanco px-3 py-1 text-aux font-bold text-petroleo shadow-tarjeta" aria-live="polite">{textoAvance(i, total, preguntas.length)}</p>
+          <p className="whitespace-nowrap rounded-pill bg-blanco px-3 py-1 text-aux font-bold text-petroleo shadow-tarjeta" aria-live="polite">{textoAvance(i, total, preguntas.length)}</p>
         </div>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-petroleo/[.08]" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={i + 1}

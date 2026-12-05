@@ -62,15 +62,22 @@ export default function Layout() {
   const tocaRonda = !!ronda && rondaVencida(ronda)
   // "Volver" en todo menos el inicio y los cuestionarios (tienen su propio "Atrás").
   const conVolver = !['/', '/lugar', '/sintomas/preguntas'].includes(pathname)
-  const conZancu = !['/zancu', '/lugar', '/sintomas/preguntas'].includes(pathname)
+  // Zancu: el círculo en todas las pantallas (también Mi zona), menos su propio chat y el cuestionario de síntomas.
+  const conZancu = pathname !== '/zancu' && pathname !== '/sintomas/preguntas'
+  // Solo "habla" (el globo de saludo) en el inicio, una vez por sesión.
+  const enInicio = pathname === '/'
   const [globo, setGlobo] = useState(false)
   useEffect(() => {
-    if (!conZancu) return
-    try { if (sessionStorage.getItem('arca:globo-zancu')) return; sessionStorage.setItem('arca:globo-zancu', '1') } catch { return }
-    const a = window.setTimeout(() => setGlobo(true), 3200)
+    if (!enInicio) { setGlobo(false); return }
+    try { if (sessionStorage.getItem('arca:globo-zancu')) return } catch { return }
+    // Se marca como visto solo cuando de verdad aparece (si se sale antes, saluda la próxima vez).
+    const a = window.setTimeout(() => {
+      setGlobo(true)
+      try { sessionStorage.setItem('arca:globo-zancu', '1') } catch { /* modo privado */ }
+    }, 3200)
     const b = window.setTimeout(() => setGlobo(false), 9500)
     return () => { window.clearTimeout(a); window.clearTimeout(b) }
-  }, [conZancu])
+  }, [enInicio])
   const volver = () => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
     if (idx > 0) ir(-1); else ir('/')
@@ -120,7 +127,7 @@ export default function Layout() {
       {conZancu && (
         <div className="pointer-events-none fixed bottom-[calc(64px+env(safe-area-inset-bottom)+14px)] left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 px-4">
           <div className="flex items-end justify-end gap-2">
-            {globo && (
+            {globo && enInicio && (
               <p className="globo-entra pointer-events-auto mb-3 max-w-[200px] rounded-[18px] rounded-br-md bg-petroleo px-4 py-2.5 text-aux font-bold text-marfil shadow-marca">
                 ¡Hola! Soy Zancu. Pregúntame lo que quieras sobre el dengue.
               </p>
