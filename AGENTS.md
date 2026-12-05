@@ -131,6 +131,13 @@ docs/              documento de solución, guía del reto, contratos.md
 9. Al terminar una tarea de `docs/tareas.md`, marcar su casilla (`- [ ]` → `- [x]`) en el mismo commit o PR, solo en la sección de la persona dueña, y al final de la línea decir dónde quedó documentada.
 10. **Skills de Supabase** (en el repo, no hay que instalar nada): `.claude/skills/` para Claude Code y `.agents/skills/` para Codex, Cursor y otros. `supabase` sirve para todo lo de Supabase (base, auth, CLI, errores) y `supabase-postgres-best-practices` para tablas, índices, consultas y conexiones de PostgreSQL. El MCP de Supabase del proyecto está en `.mcp.json`: Claude Code lo ofrece al abrir el repo y cada persona inicia sesión con su propia cuenta de Supabase (`/mcp`), que debe estar invitada al proyecto. Nunca se pegan claves ni cadenas de conexión en el repo. Para actualizarlas: `npx skills add supabase/agent-skills`; después se reemplazan los enlaces de `.claude/skills/` por copias, porque apuntan a rutas absolutas.
 11. **Toda tarea se documenta** en el mismo cambio: cómo se usa, cómo se prueba y qué falta en el README de la carpeta; formatos en `docs/contratos.md`; decisiones en la sección "Decisiones" del README; problemas de datos en `data_pipeline/reporte_calidad.md`. Ver "Cómo marcar el avance y documentar" en `docs/tareas.md`.
+12. **Dependencias al día en el mismo cambio.** Quien agrega una librería (un `import` o paquete nuevo) la agrega también, en el mismo commit, al archivo de dependencias de su parte:
+    - `backend/requirements.txt`: con versión fija (`paquete==x.y.z`). Es lo único que instala Render, así que la API no puede depender de nada que no esté ahí.
+    - `scripts/requirements.txt`: lo usan `scripts/` y `data_pipeline/`.
+    - `frontend/app/package.json` y `frontend/panel/package.json`: siempre con `npm install <paquete>`, y se sube también el `package-lock.json`.
+    - Notebooks de Colab: una celda `pip install` al inicio con lo que no venga en Colab.
+    - Para comprobarlo: crear un entorno limpio (`python -m venv .venv`, instalar el requirements y correr pytest) o borrar `node_modules` y correr `npm ci`. Si algo falla por un import, falta en el archivo.
+    - Si se necesita una variable de entorno nueva, va en `.env.example` (sin el valor real) y en `render.yaml`.
 
 ---
 
