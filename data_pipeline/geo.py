@@ -3,6 +3,8 @@
 Entrada: data/raw/geo/*.geojson y data/raw/divipola.csv (los baja scripts/download_data.py).
 Salida (se versiona, es estático de producción):
   frontend/panel/public/geo/{departamentos,municipios,comunas}.geojson
+  frontend/panel/public/geo/centros_salud.geojson  (OSM de todo el país, con su municipio)
+  frontend/panel/public/geo/agua.geojson           (inundaciones y crecientes de la UNGRD por municipio)
   frontend/app/public/geo/{departamentos,municipios}.geojson
   frontend/app/public/municipios_coords.json
 """
@@ -102,6 +104,66 @@ def _exposicion(feats: list[dict]) -> None:
                                densidad_km2=round(s["personas"] / area) if s["personas"] and area else None)
 
 
+def _municipio_de(puntos: list[tuple[float, float]], mun: dict) -> list[str | None]:
+    """Código del municipio que contiene cada punto (lon, lat); None si cae fuera de Colombia."""
+    from shapely import STRtree
+    from shapely.geometry import Point, shape
+
+    formas = [shape(f["geometry"]) for f in mun["features"]]
+    codigos = [f["properties"]["cod_mpio"] for f in mun["features"]]
+    arbol = STRtree(formas)
+    salida = []
+    for lon, lat in puntos:
+        pt = Point(lon, lat)
+        salida.append(next((codigos[i] for i in arbol.query(pt) if formas[i].covers(pt)), None))
+    return salida
+
+
+def centros_salud(mun: dict) -> dict:
+    """Hospitales y clínicas de OSM como puntos, con el municipio que los contiene (para contarlos en la ficha)."""
+    path = RAW / "centros_osm_colombia.csv"
+    if not path.exists():
+        raise FileNotFoundError(f"Falta {path}. Corra: python scripts/download_data.py --only centros_osm_colombia")
+    c = pd.read_csv(path)
+    cods = _municipio_de(list(zip(c.lon, c.lat)), mun)
+    return {"type": "FeatureCollection", "features": [
+        {"type": "Feature",
+         "properties": {"nombre": r.nombre if isinstance(r.nombre, str) else None,
+                        "tipo": "Clínica" if r.amenity == "clinic" else "Hospital",
+                        "urgencias": r.urgencias == "yes", "cod_mpio": cod},
+         "geometry": {"type": "Point", "coordinates": [r.lon, r.lat]}}
+        for r, cod in zip(c.itertuples(), cods) if cod]}
+
+
+EVENTOS_AGUA = {"INUNDACION", "CRECIENTE SUBITA", "AVENIDA TORRENCIAL"}
+
+
+def agua(coords: list[dict], meses: int = 12) -> dict:
+    """Inundaciones, crecientes súbitas y avenidas torrenciales de los últimos `meses` con dato (UNGRD), por municipio.
+
+    Agua que queda quieta después de una inundación = criaderos. Se pinta en el centroide del municipio.
+    """
+    path = RAW / "emergencias_ungrd.csv"
+    if not path.exists():
+        raise FileNotFoundError(f"Falta {path}. Corra: python scripts/download_data.py --only emergencias_ungrd")
+    e = pd.read_csv(path, dtype=str)
+    e["evento"] = e.evento.str.upper().str.normalize("NFKD").str.encode("ascii", "ignore").str.decode("ascii").str.strip()
+    e["fecha"] = pd.to_datetime(e.fecha, errors="coerce")
+    e["cod"] = e.codificaci_n_segun_divipola.str.extract(r"(\d+)")[0].str.zfill(5)
+    e["personas"] = pd.to_numeric(e.personas, errors="coerce").fillna(0)
+    hasta = e.fecha.max()
+    e = e[e.evento.isin(EVENTOS_AGUA) & (e.fecha > hasta - pd.DateOffset(months=meses))]
+    por = {c["cod"]: c for c in coords}
+    g = e.groupby("cod").agg(eventos=("evento", "size"), personas=("personas", "sum"), ultima=("fecha", "max"))
+    return {"type": "FeatureCollection", "desde": (hasta - pd.DateOffset(months=meses)).date().isoformat(),
+            "hasta": hasta.date().isoformat(), "features": [
+        {"type": "Feature",
+         "properties": {"cod_mpio": cod, "eventos": int(r.eventos), "personas": int(r.personas),
+                        "ultima": r.ultima.date().isoformat()},
+         "geometry": {"type": "Point", "coordinates": [por[cod]["lon"], por[cod]["lat"]]}}
+        for cod, r in g.iterrows() if cod in por]}
+
+
 def municipios_coords() -> list[dict]:
     d = pd.read_csv(RAW / "divipola.csv", dtype={"cod_mpio": str, "cod_dpto": str})
     d["cod_mpio"] = d["cod_mpio"].str.zfill(5)
@@ -129,3 +191,5 @@ def run() -> None:
         _escribir(base / "geo" / "municipios.geojson", mun)
     _escribir(PANEL_PUBLIC / "geo" / "comunas.geojson", com)
     _escribir(APP_PUBLIC / "municipios_coords.json", coords)
+    _escribir(PANEL_PUBLIC / "geo" / "centros_salud.geojson", centros_salud(mun))
+    _escribir(PANEL_PUBLIC / "geo" / "agua.geojson", agua(coords))
